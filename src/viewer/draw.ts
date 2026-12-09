@@ -9,7 +9,7 @@ import { depMarkup } from '../render/deps';
 import { buildPins, buildRows, gridMarkup, rowHTML } from '../render/grid';
 import { layoutPills, markersMarkup, pillsMarkup } from '../render/markers';
 import { bgMarkup, headerMarkup } from '../render/timeline';
-import { OVER_ROWS, ROW, Xr, chartW, headH, projectView, zoomMode } from '../render/view';
+import { COL_KEYS, OVER_ROWS, ROW, Xr, chartW, headH, projectView, zoomMode } from '../render/view';
 import type { Ctx } from './context';
 import { syncTaskPanel, fillPanel } from './panel';
 import { textOf } from '../i18n';
@@ -202,12 +202,16 @@ function ensureView(c: Ctx): number {
 
 export function applyCols(c: Ctx): void {
   const w = c.S.colW,
+    hidden = c.S.hiddenCols,
     st = c.host.style;
   st.setProperty(
     '--cols',
-    `${w.wbs}px minmax(${w.name}px,1fr) ${w.owner}px ${w.start}px ${w.end}px ${w.dur}px`,
+    COL_KEYS.filter((k) => !hidden.has(k))
+      .map((k) => (k === 'name' ? `minmax(${w.name}px,1fr)` : `${w[k]}px`))
+      .join(' '),
   );
-  st.setProperty('--c-wbs', w.wbs + 'px');
+  st.setProperty('--c-wbs', (hidden.has('wbs') ? 0 : w.wbs) + 'px');
+  for (const k of COL_KEYS) if (k !== 'name') c.host.classList.toggle('nocol-' + k, hidden.has(k));
 }
 
 export function applySizes(c: Ctx): void {
@@ -216,6 +220,7 @@ export function applySizes(c: Ctx): void {
   host.style.setProperty('--head-h', headH(c) + 'px');
   host.style.setProperty('--pin-h', pinH(c) + 'px');
   els.sheet.classList.toggle('haspins', S.pinRows.length > 0);
+  els.sheet.setAttribute('aria-rowcount', String(S.rows.length + 1)); // the drawn rows carry their index
   els.pinWrap.style.width = chartW(c) + 'px';
   host.style.setProperty('--gw', S.gw + 'px');
   els.hdrWrap.style.width = chartW(c) + 'px';

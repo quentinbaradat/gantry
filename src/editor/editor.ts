@@ -160,6 +160,9 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
     modal: (t: string, b: string, btns: Parameters<typeof showModal>[3]) => showModal(c, t, b, btns),
   }) as EditorCtx;
   Object.assign(c.S, createDocState(), { editing: null });
+  // the chart takes the keyboard focus, so that it scrolls by keyboard when it has no control in it
+  c.els.sc.tabIndex = 0;
+  c.els.sc.setAttribute('aria-label', c.t.chartLabel);
   installHooks(c);
   installEditPanels(c);
   installPointerEditing(c);

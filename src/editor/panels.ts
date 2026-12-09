@@ -142,7 +142,7 @@ function fillMarkersPanel(c: EditorCtx): void {
     ? items
         .map(
           (m) =>
-            `<div class="mk-item" data-open="${esc(m.id)}"><div class="mk-c" style="background:${safeColor(m.color)}"></div><div class="mk-t"><b>${esc(m.label)}</b><small>${T.date(m.date)}${m.end != null ? ' → ' + T.date(m.end) : ''}</small></div><button class="xbtn" data-del="${esc(m.id)}" title="${T.delete}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
+            `<div class="mk-item" data-open="${esc(m.id)}"><div class="mk-c" style="background:${safeColor(m.color)}"></div><button type="button" class="mk-t"><b>${esc(m.label)}</b><small>${T.date(m.date)}${m.end != null ? ' → ' + T.date(m.end) : ''}</small></button><button class="xbtn" data-del="${esc(m.id)}" title="${T.delete}" aria-label="${T.delete}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
         )
         .join('')
     : `<p class="hint" style="padding:0 6px">${T.noMarkers}</p>`;

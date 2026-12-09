@@ -6,12 +6,16 @@
 import { clamp } from '../core/text';
 import type { Ctx } from './context';
 import { cancelDrag } from './drag';
-import { refreshSelection } from './draw';
-import { togglePin, revealRow } from './navigation';
+import { getTask, isSummary } from '../core/project-index';
+import { ROW, headH } from '../render/view';
+import { pinH, refreshSelection } from './draw';
+import { revealRow, toggleCollapse, togglePin } from './navigation';
 import { closePanel, openPanel } from './panel';
 import { clearSelection, selectOnly } from './selection';
 
 const MODIFIERS = new Set(['Alt', 'Shift', 'Control']);
+/** Keys a focused button keeps (it is pressed with them). The others still act on the selection, as they always did. */
+const CONTROL_KEYS = new Set(['Enter', ' ']);
 
 export function installKeyboard(c: Ctx): void {
   const { listen } = c.life;
@@ -46,9 +50,22 @@ export function installKeyboard(c: Ctx): void {
     const mod = e.ctrlKey || e.metaKey,
       k = e.key.toLowerCase();
     if (inField) {
-      if (e.key === 'Escape') kt.blur();
+      // Escape leaves the field (it commits as it loses the focus); in the panel, the focus
+      // stays in the panel, on its close button (a second Escape closes the panel)
+      if (e.key === 'Escape') {
+        kt.blur();
+        if (S.panel.mode && c.els.panel.contains(kt))
+          c.els.panel.querySelector<HTMLElement>('#panelClose')?.focus({ preventScroll: true });
+      }
       return;
     }
+    // a focused control (a toolbar button, a link) keeps Enter and Space: they press it
+    if (
+      kt !== c.els.sc &&
+      kt.closest?.('button, a[href], [role="button"], [role="menuitem"]') &&
+      CONTROL_KEYS.has(e.key)
+    )
+      return;
     if (hooks.key?.(e, mod, k)) return;
     if (mod && k === 'a') {
       e.preventDefault();
@@ -59,7 +76,18 @@ export function installKeyboard(c: Ctx): void {
     switch (e.key) {
       case 'ArrowUp':
       case 'ArrowDown': {
-        if (!S.sel.size) return;
+        if (!S.sel.size) {
+          // nothing selected, the chart has the focus: the first (down) or last (up) row in view
+          const sc = c.els.sc;
+          if (!(kt === sc || sc.contains(kt)) || !S.rows.length || e.altKey || mod) return;
+          e.preventDefault();
+          const top = Math.ceil(sc.scrollTop / ROW),
+            shown = Math.max(1, Math.floor((sc.clientHeight - headH(c) - pinH(c)) / ROW));
+          const id = S.rows[clamp(e.key === 'ArrowDown' ? top : top + shown - 1, 0, S.rows.length - 1)]!.t.id;
+          selectOnly(c, id);
+          revealRow(c, id);
+          return;
+        }
         e.preventDefault();
         const ids = [...S.sel].map((id) => S.rowIndex.get(id)).filter((v): v is number => v != null);
         if (!ids.length) return;
@@ -71,6 +99,19 @@ export function installKeyboard(c: Ctx): void {
         const id = S.rows[i]!.t.id;
         selectOnly(c, id);
         revealRow(c, id);
+        break;
+      }
+      case 'ArrowLeft':
+      case 'ArrowRight': {
+        // one group selected: left folds it, right unfolds it (else the keys scroll); in the
+        // editor, where the arrows move tasks, with Ctrl
+        if (S.sel.size !== 1 || S.filter || e.altKey || e.shiftKey) return;
+        const id = [...S.sel][0]!,
+          t = getTask(c.idx, id);
+        const fold = e.key === 'ArrowLeft';
+        if (!t || !isSummary(c.idx, t) || !!t.collapsed === fold) return;
+        e.preventDefault();
+        toggleCollapse(c, id);
         break;
       }
       case 'Enter':
@@ -91,6 +132,11 @@ export function installKeyboard(c: Ctx): void {
         e.preventDefault();
         break;
       case 'Escape':
+        // the innermost first: the panel the focus is in, a popup, the selection, the panel
+        if (S.panel.mode && c.els.panel.contains(kt)) {
+          closePanel(c);
+          break;
+        }
         hooks.closePopups?.();
         if (S.sel.size || S.selDep || S.selMarker) clearSelection(c);
         else if (S.panel.mode) closePanel(c);

@@ -43,7 +43,7 @@ export const LIGHT_COLORS: ThemeColors = {
   bg2: '#f7f8fa',
   tx: '#1f2733',
   tx2: '#566172',
-  tx3: '#7f8a9a',
+  tx3: '#636e7d',
   line2: '#d3d8e1',
   grid: '#eff1f5',
   grid2: '#dde1e9',
@@ -112,6 +112,8 @@ export interface ViewState {
   pinHidden: number;
   /** Column widths; `name` is a minimum (it takes the free space). */
   colW: Record<ColKey, number>;
+  /** Grid columns not shown (the viewer's columns option and narrow layout; never `name`). */
+  hiddenCols: Set<ColKey>;
   panel: PanelState;
   /** Header lane of each marker pill. */
   lanes: Map<string, number>;
@@ -138,6 +140,7 @@ export const createViewState = (): ViewState => ({
   pinIndex: new Map(),
   pinHidden: 0,
   colW: { wbs: 62, name: 150, owner: 104, start: 86, end: 86, dur: 58 },
+  hiddenCols: new Set(),
   panel: { mode: null, id: null },
   lanes: new Map(),
   laneCount: 0,

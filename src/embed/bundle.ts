@@ -20,6 +20,8 @@ export type { Lang } from '../i18n';
 
 /** The newest file format this viewer reads. */
 export const formatVersion = CURRENT_VERSION;
+/** The release version of this viewer (package.json). */
+export { VERSION as version } from '../core/version';
 
 const script = document.currentScript;
 if (!script?.hasAttribute('data-manual')) {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Gantt planner project, format version 2",
+  "title": "Gantry plan file (format id gantt-planner), version 2",
   "description": "A .gantt.json file as written by the app (format 2). Rules a schema cannot express are checked by the app when it opens the file: task ids are unique, a parent is the id of a task that is not a milestone, the hierarchy and the dependencies have no cycle, a dependency joins two existing tasks, start and end are both set or both null, end >= start. Unknown fields are allowed and ignored. Absent optional fields take the default given here.",
   "type": "object",
   "required": ["format", "version", "tasks"],

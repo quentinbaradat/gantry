@@ -18,7 +18,7 @@
  * - the viewer takes the site's colours and font, and follows Material's light / dark
  *   palette switch (and Bootstrap's colour mode in the plain "mkdocs" theme);
  * - the language is the page's: the nearest lang attribute (data-lang to force one).
- * Guide: docs/EMBEDDING.md in the gantt-planner repository.
+ * Gantry, MIT licence. Guide: docs/EMBEDDING.md in the Gantry repository.
  */
 (function () {
   'use strict';
@@ -82,7 +82,9 @@
     for (var name in TOKENS) {
       var t = TOKENS[name];
       if (!cs.getPropertyValue(t.probe).trim()) continue;
-      var css = '.gantt-view{';
+      // the site's palette may give the secondary text or the accent too little contrast (a
+      // light primary colour): the viewer corrects them up to WCAG AA (docs/THEMING.md)
+      var css = '.gantt-view{--gantt-min-contrast:4.5;';
       for (var k in t.map) css += k + ':' + t.map[k] + ';';
       var st = document.createElement('style');
       st.id = 'gantt-mkdocs-tokens';

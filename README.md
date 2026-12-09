@@ -1,52 +1,95 @@
-# gantt-planner
+# Gantry
 
-A Gantt planning tool delivered as one self-contained HTML file, in French or English (the browser's language by default; a switch in the toolbar). It opens from disk with no server and no network access, edits a plan, saves and opens it as JSON, autosaves in the browser's `localStorage`, and exports PNG, CSV and XLSX or prints.
+Gantry is a Gantt chart editor that is one HTML file. It opens from disk in a browser, with no server, no account and no network access. It saves plans as JSON files that can be kept in version control, and it shows them read-only in other web pages, wikis and MkDocs sites.
 
-Project files (`.gantt.json`) are written in format 2, described by `gantt.schema.json` (shipped next to the page in `dist/`). Format 1 files and autosaves from earlier versions still open; the earlier versions cannot open format 2 files. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-file-format).
+![The editor with its demo project](docs/images/editor.png)
 
-## Build
+What it does:
 
-Requires Node 22.12 or later. Run `npm install` once (build and test tools only; the page has no runtime dependency).
+- **Plans**: tasks, groups up to 7 levels deep, milestones, and dependencies that can shift successors automatically.
+- **Calendar**: optional working days (Monday to Friday), markers, and the today line.
+- **View**: pinned rows, resizable columns, zoom from days to quarters, search.
+- **Files**:
+  - undo and redo;
+  - save and open `.gantt.json` files, written directly in Chrome and Edge, downloaded elsewhere;
+  - autosave in the browser.
+- **Exports**: PNG, Excel (.xlsx), CSV, print and PDF.
+- **Interface**: French or English, light or dark (following the system by default).
+- **Read-only viewer**: one script for other pages. It scrolls, zooms, filters, folds, shows a task's details and exports a PNG. It takes the host page's colours through CSS tokens and adapts to narrow columns.
+- **Validation**: a command-line checker for plan files in CI.
 
-```sh
-npm run dev      # dev server on src/ (opens /app/index.html), reloads on change
-npm run build    # dist/gantt.html (the editor, one self-contained file), dist/gantt.schema.json,
-                 # dist/gantt-viewer.js (the read-only viewer and embed, one minified script),
-                 # dist/gantt-viewer.html (the viewer as a standalone page, for iframes),
-                 # dist/gantt-validate.mjs (checks plan files, for CI)
+![A plan shown read-only in a narrow documentation column](docs/images/viewer.png)
+
+## Use it
+
+1. Download `gantt.html` from the latest release.
+2. Open it in Chrome, Edge, Firefox or Safari. It starts with a demo project.
+3. Save your plan with Ctrl+S, and open it again with Ctrl+O.
+
+The [user guide](docs/guide.md) ([en français](docs/guide.fr.md)) covers the features and the keyboard shortcuts.
+
+## Show a plan in another page
+
+Put the plan file next to the page and add:
+
+```html
+<div class="gantt-view" data-src="plans/project.gantt.json"></div>
+<script src="gantt-viewer.js"></script>
 ```
 
-Plans can be shown read-only in other pages: a `<div class="gantt-view" data-src="plans/x.gantt.json">` and one script tag, an MkDocs site (two files, `integrations/mkdocs/`), or an iframe. See [docs/EMBEDDING.md](docs/EMBEDDING.md).
+The viewer takes its height from the plan, fits narrow columns and follows the system's light or dark setting (in MkDocs, the site's palette). It also works as an iframe (`gantt-viewer.html?src=…`) and in MkDocs (two files, `integrations/mkdocs/`). [docs/EMBEDDING.md](docs/EMBEDDING.md) has the options, the JavaScript API, MkDocs, security and Content-Security-Policy notes. `gantt-validate.mjs` checks plan files in a CI job.
 
-The code is strict TypeScript in layers (`src/core`, `render`, `viewer`, `embed`, `io`, `editor`, `cli`, `app`). `createEditor(container, options)` (`src/editor/editor.ts`) builds an independent editor inside any element (also inside a shadow root) and returns a handle with `destroy()`; `createViewer(container, { project })` (`src/viewer/viewer.ts`) builds a read-only chart from the same base, without the editing and file code; host pages load it from `dist/gantt-viewer.js` (`GanttViewer.createViewer`). Both take `lang: 'fr' | 'en'` and `theme: 'auto' | 'light' | 'dark'`; host pages can restyle them with `--gantt-*` CSS tokens ([docs/THEMING.md](docs/THEMING.md)). [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers, the instance context and its hooks.
+The file names are generic (`gantt-*`, the `GanttViewer` global, the `--gantt-*` CSS tokens), so a page that uses them does not depend on the product name. A release has:
 
-`reference/gantt-0.html` is the original single file, kept as a baseline for comparison (see Tests).
+| File                          | What                               |
+| ----------------------------- | ---------------------------------- |
+| `gantt.html`                  | the editor                         |
+| `gantt-viewer.js`             | the read-only viewer and embed     |
+| `gantt-viewer.html`           | the viewer as a standalone page    |
+| `gantt-validate.mjs`          | the plan-file checker (Node 22)    |
+| `gantt.schema.json`           | the JSON Schema of the file format |
+| `gantry-mkdocs-<version>.zip` | the MkDocs glue and page template  |
+| `LICENSE`                     | the licence                        |
+| `SHA256SUMS.txt`              | checksums                          |
 
-## Tests
+## Build and test
 
-Unit tests use Vitest in Node (`tests/unit/`); file fixtures are in `tests/fixtures/`. Browser tests use Playwright Test (`tests/e2e/`) against `dist/gantt.html` opened from `file://` (built automatically; set `GANTT_URL` to a URL or a path to test another page, e.g. `GANTT_URL=reference/gantt-0.html`).
+Node 22.12 or later:
 
 ```sh
-npx playwright install firefox webkit   # once; the chrome and msedge projects use the installed Chrome and Edge
-npm run check            # typecheck + lint (ESLint, Prettier) + unit tests + build + size budgets
-npm run test:unit        # unit tests only
-npm test                 # check + browser tests in Chrome
-npm run test:e2e         # all projects: chrome, msedge, firefox, webkit (about 10 minutes)
-npm run test:e2e:webkit  # one project (also :chrome, :msedge, :firefox)
-npm run test:perf        # only the @perf timing budgets
-npm run mkdocs:build     # the MkDocs example in its four test variants (needs Python, see below)
-npm run test:mkdocs      # the MkDocs integration, four browsers (skipped if not built)
+npm install
+npm run build     # dist/: gantt.html, gantt-viewer.js, gantt-viewer.html, gantt-validate.mjs, gantt.schema.json
+npm run check     # type-check, lint, unit tests, build, size budgets
+npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 ```
 
-The MkDocs checks need Python 3 with the pinned MkDocs and Material: `python -m venv integrations/mkdocs/.venv`, then `integrations/mkdocs/.venv/Scripts/python -m pip install -r integrations/mkdocs/example/requirements.txt` (`bin/python` outside Windows). `scripts/mkdocs-example.mjs` finds that virtualenv (or `MKDOCS_PYTHON`). CI runs them in the `mkdocs` job.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the set-up (browsers, Python for the MkDocs checks), the layer rule, strings and languages, file-format changes, the tests and their run times, and the size budgets. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes the code.
 
-- The suite is the 234 checks of the original script (229 outside Chromium: touch input and PDF need Chromium and are reported as skipped), plus checks added since (format 1 compatibility; several instances, shadow root and `destroy()`; the read-only viewer and its bundles; the editor in a transformed container; the English UI and the language switch; host page isolation and themes; the embed, the standalone page and the CLI over http (`tests/embed/`, served by `scripts/serve.mjs`); the timeline header of a newly opened file; the dialog focus trap; on test pages built from `tests/pages/` into `dist-test/`). Each check is a named soft assertion; a reporter prints, per project, the checks run per legacy section against `tests/e2e/parity/legacy-checks.json`, the added checks apart, and the console errors.
-- Specs reach the page only through `window.ganttApp`, a test and debug surface (`src/app/debug-api.ts`), not a public API.
-- It runs on one worker: the drags use real pointer input and two checks are timing budgets.
-- `@perf`: 600-task full render (median < 40 ms) and drag work per frame (p95 < 10 ms). `PERF_SLACK` multiplies both (CI uses 2). The test retries twice; a pass after a retry shows as flaky.
-- Screenshots, downloads and the report go to `test-results/` and `playwright-report/`.
-- `tests/tools/excel/`: local-only checks that need Excel on Windows. `tests/legacy/` holds the original script, superseded by `tests/e2e`.
+## Status
 
-## Plan
+- Version 1.0.0, not yet released. See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app (`reference/gantt-0.html`).
+- Plans are saved in format 2. Format 1 files from the original still open; the original cannot open format 2 files.
+- Tested:
+  - in current Chrome, Edge, Firefox and WebKit, on Windows;
+  - the MkDocs integration with MkDocs 1.6 and Material 9.8.
 
-See [PLAN.md](PLAN.md) for goals, target architecture and phases.
+  Material announces its end of life for May 2027.
+
+- The CI, release and Pages workflows (`.github/workflows/`) are written to run the same suites on Linux. They have not run from this repository yet.
+- Accessibility: keyboard use and the structure exposed to assistive technology are tested, and axe-core finds no violation in the tested states. No screen reader has been tried. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+- The project plan and its decisions are in [PLAN.md](PLAN.md).
+- The package is not published to npm (`"private": true`; the npm name `gantry` belongs to another project). Use the release files.
+
+## Documentation
+
+- [User guide](docs/guide.md) / [Guide d'utilisation](docs/guide.fr.md)
+- [Embedding](docs/EMBEDDING.md): the viewer in web pages, iframes and MkDocs
+- [Theming](docs/THEMING.md): the `--gantt-*` tokens
+- [Accessibility](docs/ACCESSIBILITY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Each built file starts with a one-line licence notice.

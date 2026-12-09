@@ -58,6 +58,7 @@ export const frEdit = {
   multiEditor: (n: number) =>
     `${n} éléments sélectionnés. Glissez-les ensemble sur la frise, ou utilisez les flèches du clavier.`,
   calendar: 'Calendrier',
+  editToolbar: "Outils d'édition",
   summaryHint: "Les dates et l'avancement sont calculés à partir des sous-tâches.",
   removePred: 'Retirer',
   addPred: '+ Ajouter un prédécesseur…',
@@ -115,9 +116,10 @@ export const frEdit = {
   save: 'Enregistrer',
   openFailed: "Impossible d'ouvrir ce fichier",
   opened: (name: string) => `Projet ouvert : ${name}`,
-  fileType: 'Projet Gantt',
+  fileType: 'Planning Gantry',
   /* --- Help --- */
   helpTitle: 'Aide et raccourcis',
+  helpVersion: (v: string, format: number) => `Gantry ${v} · format de fichier ${format} · licence MIT`,
   /** [keys, description]; keys use + between keys, as in Ctrl+Z; '' for a text-only row. */
   helpRows: [
     ['Glisser une barre', 'Déplacer (bords : début / fin, triangle : avancement, point : lien)'],
@@ -130,16 +132,24 @@ export const frEdit = {
     ['{←} {→}', 'Décaler de 1 jour'],
     ['{Maj+←} {Maj+→}', 'Modifier la fin'],
     ['{Alt+←} {Alt+→}', 'Modifier le début'],
-    ['{Échap}', 'Annuler le glissement en cours'],
+    ['{↑} {↓}', 'Choisir la ligne au-dessus / en dessous (depuis le diagramme : la première ligne affichée)'],
+    ['{Ctrl+←} {Ctrl+→}', 'Replier / déplier le groupe choisi'],
+    ['{Ctrl+A}', 'Sélectionner toutes les lignes'],
+    [
+      '{Échap}',
+      'Annuler le glissement en cours, sinon fermer le panneau, le menu ou la boîte de dialogue, sinon désélectionner',
+    ],
     ['{Ctrl+Z} {Ctrl+Y}', 'Annuler / rétablir'],
     ['{Ctrl+S} {Ctrl+O}', 'Enregistrer / ouvrir'],
     ['{Suppr}', 'Supprimer la sélection'],
     ['{Ctrl+D}', 'Dupliquer'],
+    ['{Inser}', 'Ajouter une tâche'],
     ['{Tab} {Maj+Tab}', 'Indenter / désindenter'],
     ['{F2} {Entrée}', 'Renommer / détails'],
     ['{P}', 'Épingler / détacher la ligne'],
     ['Bord de colonne', 'Glisser : redimensionner · double-clic : ajuster au contenu'],
     ['{Ctrl} + molette', 'Zoomer sur la frise'],
+    ['{?}', 'Cette aide'],
   ] as [string, string][],
 
   /* --- CSV --- */

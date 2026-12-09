@@ -34,13 +34,13 @@
   --rowg: var(--_rowg, #fafbfc);
   --tx: var(--gantt-text, #1f2733);
   --tx2: var(--_tx2, #566172);
-  --tx3: var(--gantt-muted, #7f8a9a);
+  --tx3: var(--gantt-muted, #636e7d);
   --acc: var(--gantt-accent, #4661e6);
   --acc2: var(--_acc2, #3550d4);
   --acc-s: var(--_acc-s, #edf0fe);
   --acc-s2: var(--_acc-s2, #dfe5fd);
   --today: var(--gantt-today, #d6455d);
-  --danger: #d6455d;
+  --danger: #c93c54;
   --hover: var(--_hover, rgba(70, 97, 230, 0.05));
   --sel: var(--gantt-selection, var(--_sel, rgba(70, 97, 230, 0.1)));
   --shadow: 0 8px 28px rgba(22, 30, 50, 0.16), 0 2px 6px rgba(22, 30, 50, 0.08);
@@ -63,7 +63,7 @@
   --rowg: var(--_rowg, #1b2028);
   --tx: var(--gantt-text, #e7eaf0);
   --tx2: var(--_tx2, #a7b0be);
-  --tx3: var(--gantt-muted, #7d8796);
+  --tx3: var(--gantt-muted, #8e98a7);
   --acc: var(--gantt-accent, #7b90f5);
   --acc2: var(--_acc2, #94a6f8);
   --acc-s: var(--_acc-s, #262e4a);
@@ -76,6 +76,28 @@
 .gantt,
 .gantt * {
   box-sizing: border-box;
+}
+/* Keyboard focus: visible on every control (text fields show theirs with a border) */
+.gantt :is(button, a, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+/* Text for assistive technology only */
+.gantt .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gantt *,
+  .gantt *::before,
+  .gantt *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 .gantt {
   position: relative;
@@ -214,7 +236,7 @@
 }
 .gantt .btn.on {
   background: var(--acc-s);
-  color: var(--acc);
+  color: var(--acc2);
 }
 .gantt .btn.primary {
   background: var(--acc);
@@ -223,6 +245,11 @@
 .gantt .btn.primary:hover {
   background: var(--acc2);
   color: #fff;
+}
+/* the dark theme's accent is light: dark text on it (white would be 3:1) */
+.gantt[data-theme='dark'] .btn.primary,
+.gantt[data-theme='dark'] .btn.primary:hover {
+  color: #10131a;
 }
 .gantt .btn.outline {
   border-color: var(--line2);
@@ -860,14 +887,62 @@
   }
 }
 
+/*
+ * The viewer's toolbar wraps in a narrow container instead of scrolling: every action stays
+ * on screen, in the order of the markup (the Tab order); the plan name takes the first row,
+ * the search box stays (it is the only way to filter).
+ */
+@container gantt (max-width: 720px) {
+  .gantt.viewer #topbar {
+    height: auto;
+    min-height: 50px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 7px 10px;
+    overflow: visible;
+  }
+  .gantt.viewer .brand,
+  .gantt.viewer #topbar .spacer {
+    display: none;
+  }
+  .gantt.viewer #projName {
+    order: -2;
+    flex: 1 1 60%;
+    min-width: 0;
+  }
+  .gantt.viewer .searchwrap {
+    display: flex;
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+  .gantt.viewer #search {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Hidden grid columns (the viewer's columns option and narrow layout) */
+.gantt.nocol-wbs :is(.c-wbs, .hc-wbs),
+.gantt.nocol-owner :is(.c-owner, .hc-owner),
+.gantt.nocol-start :is(.c-start, .hc-start),
+.gantt.nocol-end :is(.c-end, .hc-end),
+.gantt.nocol-dur :is(.c-dur, .hc-dur) {
+  display: none;
+}
+
 /* Viewer options: no toolbar, no grid; the chart area takes the keyboard focus */
 .gantt.notoolbar #topbar,
 .gantt.nogrid #split {
   display: none;
 }
-/* the grid cells stay (the sheet is a CSS grid placed in order), in a 0px column */
+/* the grid cells stay (the sheet is a CSS grid placed in order), in a 0px column; the task
+   table stays readable by assistive technology (clipped, not hidden) */
 .gantt.nogrid #corner,
-.gantt.nogrid #gridBody,
+.gantt.nogrid #gridBody {
+  clip-path: inset(50%);
+  pointer-events: none;
+  border: 0;
+}
 .gantt.nogrid #pinGrid {
   visibility: hidden;
   border: 0;

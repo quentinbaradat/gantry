@@ -115,8 +115,8 @@ export const fr = {
   today: "Aujourd'hui",
   /** File name when the project has no usable name. */
   fileBase: 'projet',
-  /** Window title: "Nom — Gantt". */
-  windowTitle: (name: string) => `${name} — Gantt`,
+  /** Window title: "Nom — Gantry" (the product name, the same in every language). */
+  windowTitle: (name: string) => `${name} — Gantry`,
 
   /* --- Item kinds --- */
   kindTask: 'Tâche',
@@ -187,19 +187,10 @@ export const fr = {
   tipDate: 'Date',
   /* --- Embedded viewer (src/embed) --- */
   regionLabel: (name: string) => `Planning : ${name}`,
-  chartLabel: 'Diagramme de Gantt (flèches : sélection, Échap : désélectionner)',
+  chartLabel:
+    'Diagramme de Gantt (haut et bas : choisir une tâche, gauche et droite : replier ou déplier, Entrée : détails, P : épingler, Échap : désélectionner)',
+  gridLabel: 'Tâches',
   bFullscreen: 'Plein écran',
   bExitFullscreen: 'Quitter le plein écran (Échap)',
   bJson: 'Télécharger le planning (JSON)',
-  loading: 'Chargement du planning…',
-  errTitle: 'Impossible d’afficher le planning',
-  errNotFound: (url: string) => `Fichier introuvable : ${url}`,
-  errHttp: (url: string, status: number) => `Le serveur a répondu ${status} pour ${url}`,
-  errNetwork: (url: string) => `Erreur réseau en chargeant ${url}`,
-  errNoSource:
-    'Aucun planning indiqué : ajoutez data-src, ou le planning dans un élément template ou un élément script de type application/json.',
-  errRefused: (url: string) =>
-    `Adresse refusée (seuls http, https et les chemins relatifs sont acceptés) : ${url}`,
-  errNewer: (version: number, supported: number) =>
-    `Ce planning a été enregistré au format ${version} par une version plus récente de l’éditeur ; ce visualiseur ne lit que le format ${supported} et antérieurs. Le visualiseur du site doit être mis à jour.`,
 };

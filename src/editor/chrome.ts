@@ -10,7 +10,7 @@ export const EDITOR_CHROME: Chrome = {
     <button class="btn icon" id="bOpen" data-ic="open" data-i18n-title="bOpen"></button>
     <button class="btn" id="bSave" data-ic="save" data-i18n-title="bSaveTitle"><span class="tx" data-i18n="bSave"></span></button>
     <button class="btn" id="bSaveAs" data-ic="saveas" data-i18n-title="bSaveAsTitle"><span class="tx" data-i18n="bSaveAs"></span></button>
-    <button class="btn" id="bExport" data-ic="export" data-i18n-title="bExportTitle"><span class="tx" data-i18n="bExport"></span></button>
+    <button class="btn" id="bExport" aria-haspopup="menu" aria-expanded="false" data-ic="export" data-i18n-title="bExportTitle"><span class="tx" data-i18n="bExport"></span></button>
     <div class="sep"></div>
     <button class="btn icon" id="bUndo" data-ic="undo" data-i18n-title="bUndo"></button>
     <button class="btn icon" id="bRedo" data-ic="redo" data-i18n-title="bRedo"></button>
@@ -21,7 +21,7 @@ export const EDITOR_CHROME: Chrome = {
     <button class="btn icon" id="bTheme" data-ic="moon" data-i18n-title="bTheme"></button>
     <button class="btn icon" id="bHelp" data-ic="help" data-i18n-title="bHelp"></button>
   </header>
-  <div id="toolbar" class="bar-top">
+  <div id="toolbar" class="bar-top" role="region" data-i18n-aria="editToolbar">
     <button class="btn" id="bAddTask" data-ic="plus" data-i18n-title="bAddTaskTitle"><span class="tx" data-i18n="bAddTask"></span></button>
     <button class="btn" id="bAddGroup" data-ic="folder" data-i18n-title="bAddGroupTitle"><span class="tx" data-i18n="bAddGroup"></span></button>
     <button class="btn" id="bAddMs" data-ic="diamond" data-i18n-title="bAddMsTitle"><span class="tx" data-i18n="bAddMs"></span></button>
@@ -44,7 +44,7 @@ export const EDITOR_CHROME: Chrome = {
     <button class="btn" id="bFit" data-ic="fit" data-i18n-title="bFitTitle"><span class="tx" data-i18n="bFit"></span></button>
     <button class="btn" id="bToday" data-ic="today" data-i18n-title="bTodayTitle"><span class="tx" data-i18n="bToday"></span></button>
   </div>`,
-  gridExtras: '<div id="dropRow"></div><div id="dropLine"></div>',
+  gridExtras: '<div id="dropRow" aria-hidden="true"></div><div id="dropLine" aria-hidden="true"></div>',
   empty: 'emptyEditor',
   overlays: `<div id="float"></div><div id="tip"></div><div id="dragChip"></div><div id="toasts" aria-live="polite"></div>
 <div id="modalBack"><div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalFoot"></div></div></div>

@@ -8,6 +8,7 @@
  *     --check    fail when a valid file is not in canonical form (CI)
  *     --lang fr  messages in French (default English)
  *     --quiet    print failures only
+ *     --version  print the version
  *
  * Exit code: 0 when every file is valid (and canonical with --check), 1 otherwise, 2 on
  * a usage error.
@@ -17,14 +18,17 @@ import { join, relative, sep } from 'node:path';
 import { todayN } from '../core/dates';
 import { CURRENT_VERSION, readProject, writeProject } from '../core/format';
 import { createIdGenerator } from '../core/ids';
+import { VERSION } from '../core/version';
 import { type Lang, errorText, isLang, strings } from '../i18n';
 
-const USAGE = `Usage: gantt-validate [--format | --check] [--lang en|fr] [--quiet] <file or glob>...
-Validates plan files (.gantt.json) with the viewer's own loader.
+const USAGE = `gantt-validate, from Gantry ${VERSION} (MIT licence)
+Usage: gantt-validate [--format | --check] [--lang en|fr] [--quiet] <file or glob>...
+Validates plan files (.gantt.json) with the viewer's own loader (file format ${CURRENT_VERSION}).
   --format   rewrite each valid file in canonical form (format 1 files become format ${CURRENT_VERSION})
   --check    fail when a valid file is not in canonical form
   --lang     message language: en (default) or fr
   --quiet    print failures only
+  --version  print the version and the newest file format read
 Globs: * and ? within a name, ** across folders (quote them so the shell leaves them).`;
 
 /** Glob pattern to a regular expression over '/'-separated relative paths. */
@@ -139,6 +143,9 @@ export async function main(argv: string[]): Promise<number> {
         return 2;
       }
       lang = v;
+    } else if (a === '--version' || a === '-v') {
+      console.log(`gantt-validate (Gantry) ${VERSION}, file format ${CURRENT_VERSION}`);
+      return 0;
     } else if (a === '--help' || a === '-h') {
       console.log(USAGE);
       return 0;

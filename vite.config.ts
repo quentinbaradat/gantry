@@ -2,6 +2,7 @@
 // and dist/gantt.schema.json: the JSON Schema of the file format.
 // `npm run dev` serves the same page from src/ with reloads on change.
 import { defineConfig } from 'vite';
+import { define, licenseLine } from './scripts/vite/version.ts';
 import { fileURLToPath } from 'node:url';
 import { singleFile } from './scripts/vite/single-file.ts';
 import { shipFile } from './scripts/vite/ship-file.ts';
@@ -9,10 +10,14 @@ import { shipFile } from './scripts/vite/ship-file.ts';
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
+  define,
   root: path('./src'),
   base: './',
   publicDir: false,
-  plugins: [singleFile('gantt.html'), shipFile(path('./src/core/gantt.schema.json'), 'gantt.schema.json')],
+  plugins: [
+    singleFile('gantt.html', licenseLine('gantt.html')),
+    shipFile(path('./src/core/gantt.schema.json'), 'gantt.schema.json'),
+  ],
   server: { open: '/app/index.html' },
   // No dependencies to pre-bundle.
   optimizeDeps: { noDiscovery: true, include: [] },

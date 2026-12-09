@@ -11,6 +11,8 @@ import { SAMPLE } from '../../src/i18n/sample';
 import { sampleProject } from '../../src/core/project';
 import { createIdGenerator } from '../../src/core/ids';
 import { frEdit } from '../../src/i18n/fr-edit';
+import { EMBED_TEXT } from '../../src/i18n/embed';
+import { PAGE_TEXT } from '../../src/i18n/viewer-page';
 
 // The whole tables (viewer part + editor part)
 const fr = editStrings('fr'),
@@ -27,6 +29,12 @@ const call = (f: (...a: never[]) => unknown, path: string): unknown => {
     daysLong: [3, true],
     fieldDurationUnit: [true],
     windowTitle: ['P'],
+    errNewer: [3, 2, '1.0.0'],
+    errNotFound: ['u'],
+    errHttp: ['u', 500],
+    errNetwork: ['u'],
+    errRefused: ['u'],
+    helpVersion: ['1.0.0', 2],
     range: ['a', 'b', 2],
     projectStats: ['a', 'b', 2, 1],
     movedTasks: [2, '+1'],
@@ -77,6 +85,17 @@ describe('language tables', () => {
       expect(view.filter((k) => k in frEdit)).toEqual([]);
       expect(Object.keys(enEdit).sort()).toEqual(Object.keys(frEdit).sort());
     }
+  });
+
+  it('the embed and standalone-page tables (milestone 6: moved out of the shared one): same keys, no empty value', () => {
+    for (const table of [EMBED_TEXT, PAGE_TEXT] as Record<string, unknown>[]) {
+      const shape = (t: unknown) => leaves(t).map(([p]) => p);
+      expect(shape(table.en)).toEqual(shape(table.fr));
+      for (const [lang, t] of Object.entries(table))
+        for (const [p, v] of leaves(t))
+          expect(typeof v === 'string' ? v.trim() : String(v), `${lang}: ${p}`).not.toBe('');
+    }
+    expect(EMBED_TEXT.en.errNewer(3, 2, '1.0.0')).toMatch(/format 3.*version 1\.0\.0.*format 2/);
   });
 
   it('have no empty value', () => {

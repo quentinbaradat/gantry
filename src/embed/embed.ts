@@ -13,8 +13,10 @@
  * thrown at the page. Options: src/embed/options.ts. Guide: docs/EMBEDDING.md.
  */
 import { CURRENT_VERSION } from '../core/format';
+import { VERSION } from '../core/version';
 import { clamp } from '../core/text';
 import { type Lang, type ViewStrings, errorText, isLang, strings } from '../i18n';
+import { EMBED_TEXT, type EmbedText } from '../i18n/embed';
 import { ROW } from '../render/view';
 import { type ThemeMode, isThemeMode } from '../viewer/theme';
 import { type ViewPrefs, type ViewerInstance, createViewer, viewerLang } from '../viewer/viewer';
@@ -157,6 +159,9 @@ class Mounted implements MountHandle {
   fixedFull = false;
   private shadow: ShadowRoot;
   private box: HTMLDivElement;
+  /** Announces errors, and the plan after a reload (a live region, present from the start). */
+  private live: HTMLDivElement;
+  private shown = false;
   private printBox: HTMLDivElement;
   private opts: Resolved;
   private given: EmbedOptions;
@@ -179,10 +184,14 @@ class Mounted implements MountHandle {
     this.box.className = 'gv-box';
     this.printBox = document.createElement('div');
     this.printBox.className = 'gv-print';
+    this.live = document.createElement('div');
+    this.live.className = 'gv-live';
+    this.live.setAttribute('aria-live', 'polite');
     this.shadow.replaceChildren(
       ...(s ? [] : [Object.assign(document.createElement('style'), { textContent: EMBED_CSS })]),
       this.box,
       this.printBox,
+      this.live,
     );
     this.lang = viewerLang(el, this.opts.lang);
     this.theme = this.opts.theme;
@@ -191,6 +200,9 @@ class Mounted implements MountHandle {
 
   private get t(): ViewStrings {
     return strings(this.lang);
+  }
+  private get text(): EmbedText {
+    return EMBED_TEXT[this.lang];
   }
 
   private markTheme(): void {
@@ -222,7 +234,8 @@ class Mounted implements MountHandle {
 
   private fail(detail: string): MountState {
     this.state = 'error';
-    this.message('error', this.t.errTitle, detail);
+    this.message('error', this.text.errTitle, detail);
+    this.live.textContent = `${this.text.errTitle} ${detail}`;
     if (this.opts.height === 'auto') this.setHeight(140);
     console.warn(`gantt-viewer: ${this.url ?? 'inline plan'}: ${detail}`);
     return this.state;
@@ -234,7 +247,7 @@ class Mounted implements MountHandle {
       this.markTheme();
       // reserve the space while loading: the fixed height, or a guess for the auto height
       this.setHeight(this.opts.height === 'auto' ? 360 : null);
-      this.message('loading', this.t.loading);
+      this.message('loading', this.text.loading);
       let doc: unknown;
       const inline = this.element.querySelector(
         ':scope > script[type="application/json"], :scope > template',
@@ -242,7 +255,7 @@ class Mounted implements MountHandle {
       if (this.opts.project !== undefined) doc = this.opts.project;
       else if (this.opts.src) {
         const u = resolveSource(this.opts.src, baseFor(this.element));
-        if (!u) return this.fail(this.t.errRefused(this.opts.src));
+        if (!u) return this.fail(this.text.errRefused(this.opts.src));
         this.url = u.href;
         this.abort = new AbortController();
         let res: Response;
@@ -250,14 +263,14 @@ class Mounted implements MountHandle {
           res = await fetch(u, { signal: this.abort.signal, credentials: 'same-origin' });
         } catch (e) {
           if (this.destroyed) return this.state;
-          return this.fail(this.t.errNetwork(this.url) + (e instanceof Error ? ` (${e.message})` : ''));
+          return this.fail(this.text.errNetwork(this.url) + (e instanceof Error ? ` (${e.message})` : ''));
         }
-        if (res.status === 404 || res.status === 410) return this.fail(this.t.errNotFound(this.url));
-        if (!res.ok) return this.fail(this.t.errHttp(this.url, res.status));
+        if (res.status === 404 || res.status === 410) return this.fail(this.text.errNotFound(this.url));
+        if (!res.ok) return this.fail(this.text.errHttp(this.url, res.status));
         doc = await res.text();
       } else if (inline)
         doc = (inline instanceof HTMLTemplateElement ? inline.content : inline).textContent ?? '';
-      else return this.fail(this.t.errNoSource);
+      else return this.fail(this.text.errNoSource);
       if (this.destroyed) return this.state;
       this.show(doc);
       return this.state;
@@ -266,7 +279,11 @@ class Mounted implements MountHandle {
       const p = e as { code?: string; params?: { version?: number; supported?: number } };
       if (p?.code === 'newerVersion')
         return this.fail(
-          this.t.errNewer(Number(p.params?.version), Number(p.params?.supported ?? CURRENT_VERSION)),
+          this.text.errNewer(
+            Number(p.params?.version),
+            Number(p.params?.supported ?? CURRENT_VERSION),
+            VERSION,
+          ),
         );
       return this.fail(errorText(this.t, e));
     }
@@ -288,6 +305,7 @@ class Mounted implements MountHandle {
       png: o.png,
       grid: o.grid,
       ...(o.gridWidth ? { gridWidth: o.gridWidth } : {}),
+      ...(o.columns ? { columns: o.columns } : {}),
       zoom: o.zoom,
       collapsed: o.collapsed,
       ...(o.download && this.url ? { downloadUrl: this.url } : {}),
@@ -300,29 +318,47 @@ class Mounted implements MountHandle {
     });
     this.viewer = viewer;
     this.state = 'ready';
+    // a page load does not announce each plan; a reload (or a file opened) does
+    this.live.textContent = this.shown ? (viewer.element.getAttribute('aria-label') ?? '') : '';
+    this.shown = true;
     this.fit();
     // a new width may change the rows' height (narrow layout); the height is ours to set, so
     // it is not watched, and the change waits for the next frame (no ResizeObserver loop)
+    // The toolbar's height is watched too: it wraps in a narrow container, and a web font
+    // arriving late can change where.
     this.lastWidth = this.element.clientWidth;
+    const bar = this.shadow.querySelector<HTMLElement>('#topbar');
+    let barH = bar?.offsetHeight ?? 0;
     this.sizeObs = new ResizeObserver(() => {
-      const w = this.element.clientWidth;
-      if (w === this.lastWidth) return;
+      const w = this.element.clientWidth,
+        h = bar?.offsetHeight ?? 0;
+      if (w === this.lastWidth && h === barH) return;
       this.lastWidth = w;
+      barH = h;
       requestAnimationFrame(() => this.fit());
     });
     this.sizeObs.observe(this.element);
+    if (bar) this.sizeObs.observe(bar);
+    void document.fonts?.ready.then(() => this.fit());
   }
 
-  /** The auto height: the rows' height, within maxHeight (CSS clamps it). */
+  /**
+   * The auto height: the rows' height, within maxHeight (CSS clamps it). The chart is laid
+   * out again at once for the new height (its own ResizeObserver would do it a frame later:
+   * until then its empty rows were sized for the old height, and a scroll bar showed), and
+   * the height measured again, since the layout can change what it needs (a horizontal
+   * scroll bar appearing). Stable after two passes.
+   */
   private fit(): void {
-    if (
-      !this.viewer ||
-      this.opts.height !== 'auto' ||
-      this.fixedFull ||
-      document.fullscreenElement === this.element
-    )
+    const v = this.viewer;
+    if (!v || this.opts.height !== 'auto' || this.fixedFull || document.fullscreenElement === this.element)
       return;
-    this.setHeight(this.viewer.contentHeight());
+    for (let pass = 0; pass < 3; pass++) {
+      const want = Math.ceil(v.contentHeight()) + 2; // + the border
+      if (this.element.style.height === want + 'px') break;
+      this.setHeight(want - 2);
+      v.relayout();
+    }
   }
 
   syncFullscreen(): void {

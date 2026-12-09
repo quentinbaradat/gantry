@@ -95,6 +95,7 @@ test('Embed: declarative and inline mounting, roles, idempotence, unmount', asyn
   });
   eq(again, { same: true, n: 3, hosts: 1 }, 'mounting a mounted element again returns the same handle and adds nothing');
   eq(await page.evaluate(() => GanttViewer.formatVersion), 2, 'GanttViewer.formatVersion: the newest format it reads');
+  eq(await page.evaluate(() => GanttViewer.version), (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version, 'GanttViewer.version: the package version (milestone 6)');
 
   // unmount: the element is as before
   const after = await page.evaluate(() => {
@@ -117,7 +118,9 @@ test('Embed: options as attributes and as an object, invalid values', async ({ b
      <div class="gantt-view" id="b" data-src="${PLANS}/v1-sample.gantt.json" data-png="false" data-download="true" data-zoom="month" data-collapsed="all" data-lang="fr" data-theme="dark" data-grid-width="260"></div>
      <div class="gantt-view" id="c" data-src="${PLANS}/v1-sample.gantt.json" data-zoom="huge" data-height="tall" data-toolbar="maybe" data-theme="blue" data-lang="de"></div>`,
   );
-  eq(await inShadow(page, 'a', `[getComputedStyle(root.querySelector('#topbar')).display, getComputedStyle(root.querySelector('#gridBody')).visibility, el.getBoundingClientRect().height]`), ['none', 'hidden', 300], 'data-toolbar=false, data-grid=false, data-height=300px');
+  // milestone 6 changed this check: without the grid, the task table is clipped to nothing
+  // instead of visibility: hidden, so that assistive technology still reads it
+  eq(await inShadow(page, 'a', `[getComputedStyle(root.querySelector('#topbar')).display, getComputedStyle(root.querySelector('#gridBody')).clipPath, Math.round(root.querySelector('#gridBody').getBoundingClientRect().width), el.getBoundingClientRect().height]`), ['none', 'inset(50%)', 0, 300], 'data-toolbar=false, data-grid=false, data-height=300px');
   const b = await inShadow<{ png: boolean; json: string | null; ppd: number; rows: number; lang: string; theme: string; dark: boolean; gw: number }>(page, 'b', `({ png: !root.querySelector('#bPng') || root.querySelector('#bPng').hidden, json: root.querySelector('#bJson').hidden ? null : root.querySelector('#bJson').getAttribute('href'), ppd: el && GanttViewer.handleOf(el).viewer.debug.state.ppd, rows: GanttViewer.handleOf(el).viewer.debug.state.rows.length, lang: GanttViewer.handleOf(el).viewer.lang, theme: GanttViewer.handleOf(el).viewer.theme, dark: el.hasAttribute('data-gv-dark'), gw: GanttViewer.handleOf(el).viewer.debug.state.gw })`);
   eq(b, { png: true, json: `${ORIGIN}${PLANS}/v1-sample.gantt.json`, ppd: 4.4, rows: 4, lang: 'fr', theme: 'dark', dark: true, gw: 260 }, 'png=false, download=true (a link to the file), zoom=month, collapsed=all, lang, theme, grid-width');
   const c = await inShadow<{ ppd: number; lang: string; theme: string; bar: string }>(page, 'c', `({ ppd: GanttViewer.handleOf(el).viewer.debug.state.ppd, lang: GanttViewer.handleOf(el).viewer.lang, theme: GanttViewer.handleOf(el).viewer.theme, bar: getComputedStyle(root.querySelector('#topbar')).display })`);
@@ -214,16 +217,82 @@ test('Embed: auto height, narrow container, width changes', async ({ browser }) 
   );
   const small = await inShadow<{ h: number; scroll: boolean }>(page, 'small', `({ h: el.getBoundingClientRect().height, scroll: root.querySelector('#scroller').scrollHeight > root.querySelector('#scroller').clientHeight + 1 })`);
   ok(small.h < 300 && !small.scroll, 'a small plan takes the height its rows need, no inner scroll bar', small);
+  // milestone 6: the height was set before the chart was laid out again for it, a frame or
+  // more later under load (the check above failed 9 times in 30 on WebKit under CPU load);
+  // it is now laid out in the same task, so the state read at once is the settled one
+  await page.waitForTimeout(500);
+  const later = await inShadow<{ h: number; scroll: boolean }>(page, 'small', `({ h: el.getBoundingClientRect().height, scroll: root.querySelector('#scroller').scrollHeight > root.querySelector('#scroller').clientHeight + 1 })`);
+  eq(later, small, 'and it stays so (the state read at once was the settled one)');
   const big = await inShadow<{ h: number; scroll: boolean }>(page, 'big', `({ h: el.getBoundingClientRect().height, scroll: root.querySelector('#scroller').scrollHeight > root.querySelector('#scroller').clientHeight + 1 })`);
   ok(Math.abs(big.h - 400) < 1 && big.scroll, 'a large one stops at data-max-height and scrolls inside', big);
-  const narrow = await inShadow<{ w: number; inner: number; search: string; bar: string; full: boolean }>(page, 'narrow', `({ w: el.getBoundingClientRect().width, inner: root.querySelector('.gantt').getBoundingClientRect().width, search: getComputedStyle(root.querySelector('.searchwrap')).display, bar: getComputedStyle(root.querySelector('#topbar')).overflowX, full: root.querySelector('#topbar').scrollWidth > root.querySelector('#topbar').clientWidth })`);
-  ok(narrow.w === 340 && narrow.inner <= 340 && narrow.search === 'none' && narrow.bar === 'auto', 'a 340 px column: the viewer fits it (container query, not the window width); the toolbar scrolls sideways', narrow);
-  measure('narrow toolbar wider than 340 px (scrolls)', narrow.full);
+  // milestone 6 changed this check: the narrow toolbar wraps instead of scrolling sideways
+  // and keeps the search box (it was hidden below 520 px, and the bar scrolled)
+  const narrow = await inShadow<{ w: number; inner: number; search: string; wraps: boolean; over: boolean }>(page, 'narrow', `({ w: el.getBoundingClientRect().width, inner: root.querySelector('.gantt').getBoundingClientRect().width, search: getComputedStyle(root.querySelector('.searchwrap')).display, wraps: getComputedStyle(root.querySelector('#topbar')).flexWrap === 'wrap', over: root.querySelector('#topbar').scrollWidth > root.querySelector('#topbar').clientWidth })`);
+  ok(narrow.w === 340 && narrow.inner <= 340 && narrow.search !== 'none' && narrow.wraps && !narrow.over, 'a 340 px column: the viewer fits it (container query, not the window width); the toolbar wraps, nothing overflows', narrow);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page does not scroll sideways');
   // the container widens: the layout follows
   await page.evaluate(() => { (document.getElementById('narrow')!.parentElement as HTMLElement).style.width = '900px'; });
   await page.waitForTimeout(300);
   eq(await inShadow(page, 'narrow', `[Math.round(el.getBoundingClientRect().width), getComputedStyle(root.querySelector('.searchwrap')).display !== 'none']`), [900, true], 'it follows its container when it widens');
+  eq(errors, [], 'no page error');
+  await close();
+});
+
+/** Each visible toolbar control: inside the bar and the viewer, and not covered (it is what a click at its centre hits). */
+const TOOLBAR_PROBE = `(() => {
+  const bar = root.querySelector('#topbar'), b = bar.getBoundingClientRect(), host = el.getBoundingClientRect();
+  const ctl = [...bar.querySelectorAll('button, a.btn, input')].filter((x) => !x.closest('[hidden]') && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+  const bad = ctl.filter((x) => {
+    const r = x.getBoundingClientRect();
+    const hit = root.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.right > host.right + 0.5 || !(hit === x || x.contains(hit));
+  }).map((x) => x.id || x.dataset.z);
+  const name = root.querySelector('#projName').getBoundingClientRect(), full = root.querySelector('#bFull').getBoundingClientRect();
+  return { n: ctl.length, bad, fullShown: full.width > 0 && full.bottom <= b.bottom + 0.5 && name.width > 0, barH: Math.round(b.height), ids: ctl.map((x) => x.id || x.dataset.z) };
+})()`;
+
+test('Embed: columns sized to the names, narrow layouts, data-columns, toolbar at 320 / 480 / 690 px', async ({ browser }) => {
+  const { ok, eq } = checks();
+  const PLAN = '/integrations/mkdocs/example/docs/plans/customer-portal.gantt.json';
+  const cut = `[...root.querySelectorAll('#gridBody .lbl')].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent)`;
+  const shownHeads = `[...root.querySelectorAll('#corner .cols > div')].filter((d) => d.getClientRects().length).map((d) => d.textContent.trim())`;
+  const { page, errors, warnings, close } = await open(browser, BLANK, { width: 1440, height: 900 });
+  await mountHTML(page, `<div class="gantt-view" id="wide" data-src="${PLAN}" data-lang="en"></div>`);
+  eq(await inShadow(page, 'wide', cut), [], '1440 px: every task name is shown in full (the name column fits its content)');
+  eq(await inShadow(page, 'wide', shownHeads), ['No.', 'Task', 'Owner', 'Start', 'End', 'Duration'], '1440 px: all the columns');
+  const tb = await inShadow<{ bad: string[]; barH: number }>(page, 'wide', TOOLBAR_PROBE);
+  ok(tb.bad.length === 0 && tb.barH <= 51, '1440 px: one toolbar row, every control on screen', tb);
+
+  for (const w of [690, 480, 320]) {
+    await page.evaluate((px) => {
+      document.getElementById('main')!.innerHTML = `<div style="width:${px}px"><div class="gantt-view" id="n" data-src="${'/integrations/mkdocs/example/docs/plans/customer-portal.gantt.json'}" data-lang="en"></div></div>`;
+      return GanttViewer.mountAll()[0]!.ready;
+    }, w);
+    const g = await inShadow<{ grid: number; host: number; heads: string[] }>(page, 'n', `({ grid: root.querySelector('#corner').getBoundingClientRect().width, host: el.getBoundingClientRect().width, heads: ${shownHeads} })`);
+    ok(g.grid <= g.host * 0.6 + 1 && g.heads.includes('Task'), `${w} px: the grid takes at most 60% of the width, the task names stay`, g);
+    if (w === 690) {
+      eq(await inShadow(page, 'n', cut), [], '690 px: the names still show in full');
+      eq(g.heads, ['Task', 'Owner', 'Start'], '690 px: duration, number and end columns give way first');
+    } else ok(!g.heads.includes('Duration') && !g.heads.includes('No.'), `${w} px: the lower-priority columns are hidden`, g.heads);
+    const t = await inShadow<{ bad: string[]; fullShown: boolean; ids: string[] }>(page, 'n', TOOLBAR_PROBE);
+    ok(t.bad.length === 0, `${w} px: every toolbar control is inside the viewer and not covered`, t);
+    ok(t.fullShown, `${w} px: the full-screen button shows (the controls keep the Tab order: no reordering)`, t);
+    for (const id of ['search', 'bCollapse', 'bExpand', 'bFit', 'bToday', 'bDetails', 'bPng', 'bTheme', 'bFull'])
+      if (!t.ids.includes(id)) ok(false, `${w} px: ${id} is shown`, t.ids);
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} px: the page does not scroll sideways`);
+  }
+
+  // the columns option, and its check
+  await page.evaluate(() => {
+    document.getElementById('main')!.innerHTML = `<div class="gantt-view" id="c" data-src="/integrations/mkdocs/example/docs/plans/customer-portal.gantt.json" data-lang="en" data-columns="name,start,end"></div>
+      <div class="gantt-view" id="d" data-src="/integrations/mkdocs/example/docs/plans/customer-portal.gantt.json" data-lang="en" data-columns="end, owner"></div>
+      <div class="gantt-view" id="e" data-src="/integrations/mkdocs/example/docs/plans/customer-portal.gantt.json" data-lang="en" data-columns="name,colour"></div>`;
+    return Promise.all(GanttViewer.mountAll().map((h) => h.ready));
+  });
+  eq(await inShadow(page, 'c', shownHeads), ['Task', 'Start', 'End'], 'data-columns="name,start,end" shows those columns');
+  eq(await inShadow(page, 'd', shownHeads), ['Task', 'Owner', 'End'], 'the task name is always shown; the order is the grid\'s');
+  eq(await inShadow(page, 'e', shownHeads), ['No.', 'Task', 'Owner', 'Start', 'End', 'Duration'], 'an unknown column name: the default columns');
+  ok(warnings.some((x) => /data-columns/.test(x)), 'and a console warning names the attribute', warnings);
   eq(errors, [], 'no page error');
   await close();
 });
@@ -434,7 +503,7 @@ test('Standalone page: ?src, options, refused sources, opening a file', async ({
   };
   let o = await open(browser, `${PAGE}?src=${encodeURIComponent(`${PLANS}/v1-sample.gantt.json`)}&lang=fr&theme=dark&zoom=month&toolbar=false`);
   let r = await st(o.page);
-  eq([r.state, r.title, r.lang, r.theme, r.ppd, r.h, r.toolbar], ['ready', 'Refonte du portail client — Gantt', 'fr', 'dark', 4.4, 800, 'none'], '?src= with lang, theme, zoom, toolbar: full window');
+  eq([r.state, r.title, r.lang, r.theme, r.ppd, r.h, r.toolbar], ['ready', 'Refonte du portail client — Gantry', 'fr', 'dark', 4.4, 800, 'none'], '?src= with lang, theme, zoom, toolbar: full window');
   eq(o.errors, [], 'no page error');
   await o.close();
 
@@ -456,10 +525,10 @@ test('Standalone page: ?src, options, refused sources, opening a file', async ({
 
   // no src: the landing; open a file, drop a file
   o = await open(browser, PAGE);
-  eq(await o.page.evaluate(() => [document.getElementById('landing')!.hidden, document.getElementById('plan')!.hidden, document.title]), [false, true, 'Plan viewer'], 'without src: the open/drop screen');
+  eq(await o.page.evaluate(() => [document.getElementById('landing')!.hidden, document.getElementById('plan')!.hidden, document.title]), [false, true, 'Gantry plan viewer'], 'without src: the open/drop screen');
   await o.page.setInputFiles('#lFile', join(ROOT, 'tests', 'embed', 'plans', 'small.gantt.json'));
   r = await st(o.page);
-  eq([r.state, r.title], ['ready', 'Corpus — Gantt'], 'opening a local file shows it');
+  eq([r.state, r.title], ['ready', 'Corpus — Gantry'], 'opening a local file shows it');
   const dropped = readFileSync(join(ROOT, 'tests', 'fixtures', 'format', 'v1', 'sample.gantt.json'), 'utf8');
   await o.page.evaluate((text) => {
     const dt = new DataTransfer();
@@ -468,7 +537,7 @@ test('Standalone page: ?src, options, refused sources, opening a file', async ({
   }, dropped);
   await o.page.waitForTimeout(400);
   r = await st(o.page);
-  eq([r.state, r.title], ['ready', 'Refonte du portail client — Gantt'], 'dropping a file replaces it');
+  eq([r.state, r.title], ['ready', 'Refonte du portail client — Gantry'], 'dropping a file replaces it');
   eq(o.errors, [], 'no page error (files)');
   await o.close();
 });
@@ -552,6 +621,15 @@ test('Validation CLI: valid, invalid, cyclic, newer, --format of a v1 file, --ch
   ok(r.code === 1 && /FAIL tests\/embed\/plans\/cycle\.gantt\.json: .*loop/.test(r.out) && /FAIL tests\/embed\/plans\/bad-json\.gantt\.json: .*JSON/.test(r.out) && /FAIL tests\/embed\/plans\/newer\.gantt\.json: .*version 3/.test(r.out) && /2 of 5 files valid/.test(r.out), 'a glob: each failure named with its file and reason, exit 1', r);
   r = run(['tests/fixtures/**/dependency-*.gantt.json', '--lang', 'fr']);
   ok(r.code === 1 && /boucle de dépendances/.test(r.out) && /dependency-unknown-task/.test(r.out), '** globs and French messages', r);
+  // milestone 6: one version, from package.json
+  const version = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+  r = run(['--version']);
+  eq([r.code, r.out.trim()], [0, `gantt-validate (Gantry) ${version}, file format 2`], '--version prints the package version');
+  // each shipped file travels alone: it names the product, its version and the licence
+  for (const file of ['gantt.html', 'gantt-viewer.html', 'gantt-viewer.js', 'gantt-validate.mjs']) {
+    const head = readFileSync(join(ROOT, 'dist', file), 'utf8').slice(0, 400);
+    ok(head.includes(`${file}: Gantry ${version}. Copyright (c) 2026 Quentin Baradat. Released under the MIT License`), `dist/${file} starts with its licence banner`, head.slice(0, 200));
+  }
   r = run(['nope/*.json']);
   ok(r.code === 1 && /no file matches/.test(r.out), 'a pattern that matches nothing fails', r);
   r = run(['--bogus']);

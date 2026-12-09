@@ -29,16 +29,16 @@ const RS = 'data-i18n-title="colResize"';
 export function shellHTML(ch: Chrome): string {
   return `<div id="app">
 ${ch.bars}
-  <main id="main">
+  <div id="main">
     <div id="viewport">
       <div id="scroller">
-        <div id="sheet">
-          <div id="corner"><div id="cornerInfo"></div><div class="cols"><div><span data-i18n="colWbs"></span><span class="col-rs" data-col="wbs" ${RS}></span></div><div><span data-i18n="colName"></span><span class="col-rs" data-col="name" ${RS}></span></div><div><span data-i18n="colOwner"></span><span class="col-rs" data-col="owner" ${RS}></span></div><div><span data-i18n="colStart"></span><span class="col-rs" data-col="start" ${RS}></span></div><div><span data-i18n="colEnd"></span><span class="col-rs" data-col="end" ${RS}></span></div><div class="h-dur"><span data-i18n="colDur"></span><span class="col-rs" data-col="dur" ${RS}></span></div></div></div>
-          <div id="hdrWrap"><svg id="hdr" xmlns="http://www.w3.org/2000/svg"><g id="hBg"></g><g id="hOv"></g><g id="hPills"></g></svg></div>
-          <div id="pinGrid"><div id="pinRows"></div></div>
-          <div id="pinWrap"><svg id="pinChart" xmlns="http://www.w3.org/2000/svg"><g id="pinBg"></g><g id="pinSel"></g><g id="pinMarkers"></g><g id="pinBars"></g><g id="pinOv"></g></svg></div>
-          <div id="gridBody"><div id="gridRows"></div>${ch.gridExtras}</div>
-          <div id="chartWrap">
+        <div id="sheet" role="table" data-i18n-aria="gridLabel" aria-describedby="cornerInfo">
+          <div id="corner" role="rowgroup"><div id="cornerInfo" aria-hidden="true"></div><div class="cols" role="row" aria-rowindex="1"><div class="hc-wbs" role="columnheader"><span data-i18n="colWbs"></span><span class="col-rs" data-col="wbs" ${RS}></span></div><div class="hc-name" role="columnheader"><span data-i18n="colName"></span><span class="col-rs" data-col="name" ${RS}></span></div><div class="hc-owner" role="columnheader"><span data-i18n="colOwner"></span><span class="col-rs" data-col="owner" ${RS}></span></div><div class="hc-start" role="columnheader"><span data-i18n="colStart"></span><span class="col-rs" data-col="start" ${RS}></span></div><div class="hc-end" role="columnheader"><span data-i18n="colEnd"></span><span class="col-rs" data-col="end" ${RS}></span></div><div class="h-dur hc-dur" role="columnheader"><span data-i18n="colDur"></span><span class="col-rs" data-col="dur" ${RS}></span></div></div></div>
+          <div id="hdrWrap" aria-hidden="true"><svg id="hdr" xmlns="http://www.w3.org/2000/svg"><g id="hBg"></g><g id="hOv"></g><g id="hPills"></g></svg></div>
+          <div id="pinGrid" aria-hidden="true"><div id="pinRows"></div></div>
+          <div id="pinWrap" aria-hidden="true"><svg id="pinChart" xmlns="http://www.w3.org/2000/svg"><g id="pinBg"></g><g id="pinSel"></g><g id="pinMarkers"></g><g id="pinBars"></g><g id="pinOv"></g></svg></div>
+          <div id="gridBody" role="rowgroup"><div id="gridRows" role="none"></div>${ch.gridExtras}</div>
+          <div id="chartWrap" aria-hidden="true">
             <svg id="chart" xmlns="http://www.w3.org/2000/svg">
               <g id="lyBg"></g><g id="lySel"></g><rect id="rowHover" x="0" width="0" height="34" fill="var(--hover)" style="pointer-events:none;display:none"></rect>
               <g id="lyMarkers"></g><g id="lyDeps"></g><g id="lyBars"></g><g id="lyOver"></g>
@@ -49,16 +49,16 @@ ${ch.bars}
       <div id="split" data-i18n-title="split"></div>
       <div id="empty" data-i18n-html="${ch.empty}"></div>
     </div>
-    <aside id="panel"><div id="panelHead"><span id="panelTitle"></span><button class="xbtn" id="panelClose" data-i18n-title="close" data-i18n-aria="close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="panelBody"></div></aside>
-  </main>
-  <footer id="status"><span id="stCount"></span><span id="stHint"></span></footer>
+    <div id="panel" role="region" aria-labelledby="panelTitle"><div id="panelHead"><span id="panelTitle"></span><button class="xbtn" id="panelClose" data-i18n-title="close" data-i18n-aria="close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="panelBody"></div></div>
+  </div>
+  <div id="status"><span id="stCount"></span><span id="stHint"></span></div>
 </div>
 ${ch.overlays}`;
 }
 
 /** The read-only viewer's bar and overlays. */
 export const VIEWER_CHROME: Chrome = {
-  bars: `  <header id="topbar" class="bar-top">
+  bars: `  <div id="topbar" class="bar-top">
     <div class="brand" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h9M8 12h11M6 18h7"/></svg></div>
     <div id="projName" class="ro"><span id="projNameText"></span></div>
     <div class="spacer"></div>
@@ -75,7 +75,7 @@ export const VIEWER_CHROME: Chrome = {
     <a class="btn icon" id="bJson" data-ic="download" data-i18n-title="bJson" hidden></a>
     <button class="btn icon" id="bTheme" data-ic="moon" data-i18n-title="bTheme"></button>
     <button class="btn icon" id="bFull" data-ic="maximize" data-i18n-title="bFullscreen" hidden></button>
-  </header>`,
+  </div>`,
   gridExtras: '',
   empty: 'emptyViewer',
   overlays: '<div id="tip"></div><div id="toasts" aria-live="polite"></div>',

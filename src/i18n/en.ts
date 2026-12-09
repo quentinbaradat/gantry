@@ -84,7 +84,7 @@ export const en: ViewStrings = {
   marker: 'Marker',
   today: 'Today',
   fileBase: 'project',
-  windowTitle: (name) => `${name} — Gantt`,
+  windowTitle: (name) => `${name} — Gantry`,
 
   kindTask: 'Task',
   kindGroup: 'Group',
@@ -147,18 +147,10 @@ export const en: ViewStrings = {
   tooManyPins: (n) => `At most ${n} pinned rows at this window size.`,
   tipDate: 'Date',
   regionLabel: (name) => `Plan: ${name}`,
-  chartLabel: 'Gantt chart (arrow keys: select, Escape: clear)',
+  chartLabel:
+    'Gantt chart (up and down: select a task, left and right: fold or unfold, Enter: details, P: pin, Escape: clear)',
+  gridLabel: 'Tasks',
   bFullscreen: 'Full screen',
   bExitFullscreen: 'Exit full screen (Esc)',
   bJson: 'Download the plan (JSON)',
-  loading: 'Loading the plan…',
-  errTitle: 'This plan cannot be shown',
-  errNotFound: (url) => `File not found: ${url}`,
-  errHttp: (url, status) => `The server answered ${status} for ${url}`,
-  errNetwork: (url) => `Network error while loading ${url}`,
-  errNoSource:
-    'No plan given: add data-src, or the plan in a template element or a script element of type application/json.',
-  errRefused: (url) => `Address refused (only http, https and relative paths are accepted): ${url}`,
-  errNewer: (version, supported) =>
-    `This plan was saved in format ${version} by a newer version of the editor; this viewer reads format ${supported} and older. The site's viewer needs to be updated.`,
 };

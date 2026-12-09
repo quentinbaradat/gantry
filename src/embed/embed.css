@@ -35,12 +35,12 @@
   text-align: center;
   font: 14px/1.5 var(--gantt-font-family, -apple-system, 'Segoe UI', Inter, Roboto, sans-serif);
   letter-spacing: normal;
-  color: var(--gantt-muted, #7f8a9a);
+  color: var(--gantt-muted, #636e7d);
   background: var(--gantt-surface, #ffffff);
   overflow-wrap: anywhere;
 }
 :host([data-gv-dark]) .gv-msg {
-  color: var(--gantt-muted, #7d8796);
+  color: var(--gantt-muted, #8e98a7);
   background: var(--gantt-surface, #171b22);
 }
 .gv-msg strong {
@@ -51,7 +51,7 @@
   color: var(--gantt-text, #e7eaf0);
 }
 .gv-msg.gv-err strong {
-  color: #d6455d;
+  color: #c93c54;
 }
 :host([data-gv-dark]) .gv-msg.gv-err strong {
   color: #ef6f84;
@@ -119,4 +119,14 @@
     break-inside: avoid;
     margin: 0 0 4mm;
   }
+}
+
+/* The live region (errors, reloads): for assistive technology only */
+.gv-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

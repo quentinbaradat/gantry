@@ -254,6 +254,77 @@ for (const name of Object.keys(VARIANTS)) {
       await o.close();
     });
 
+    test('accessibility: axe-core on the viewers, both palettes, and a pale primary colour', async ({
+      browser,
+    }) => {
+      // only the viewers are checked: the theme's own page is not ours (its count is recorded)
+      const o = await open(browser, url(name, 'guide/inline'));
+      const axe = async (include: string | null) => {
+        if (!(await o.page.evaluate(() => 'axe' in window)))
+          await o.page.addScriptTag({ path: join(ROOT, 'node_modules', 'axe-core', 'axe.min.js') });
+        return o.page.evaluate(async (inc) => {
+          const ax = (
+            window as unknown as {
+              axe: {
+                run: (
+                  c: unknown,
+                  o: unknown,
+                ) => Promise<{ violations: { id: string; nodes: { target: unknown }[] }[] }>;
+              };
+            }
+          ).axe;
+          const r = await ax.run(inc ? { include: [[inc]] } : document, { resultTypes: ['violations'] });
+          return r.violations.map(
+            (v) =>
+              `${v.id}: ${v.nodes
+                .slice(0, 3)
+                .map((n) => JSON.stringify(n.target))
+                .join(' ')}`,
+          );
+        }, include);
+      };
+      const each = async (label: string) => {
+        const ids = await o.page.evaluate(() =>
+          GanttViewer.mountedHandles().map((h, i) => (h.element.id ||= `gv-a11y-${i}`)),
+        );
+        for (const id of ids) expect.soft(await axe(`#${id}`), `axe: ${label}, viewer #${id}`).toEqual([]);
+      };
+      await each('light');
+      test.info().annotations.push({
+        type: 'measure',
+        description: `whole page, theme's own findings (light): ${JSON.stringify(await axe(null))}`,
+      });
+      if (material) {
+        for (
+          let i = 0;
+          i < 3 &&
+          (await o.page.evaluate(() => document.body.getAttribute('data-md-color-scheme'))) !== 'slate';
+          i++
+        ) {
+          await o.page.locator('form[data-md-component=palette] label:visible').first().click();
+          await o.page.waitForTimeout(300);
+        }
+        await each('slate');
+        // a light primary colour (Material's "yellow") as the accent: the guard darkens it
+        await o.page.evaluate(() => {
+          document.body.setAttribute('data-md-color-scheme', 'default');
+          document.body.setAttribute('data-md-color-primary', 'yellow');
+        });
+        await o.page.waitForTimeout(300);
+        expect
+          .soft(
+            await o.page.evaluate(() =>
+              getComputedStyle(document.body).getPropertyValue('--md-primary-fg-color').trim().toLowerCase(),
+            ),
+            'Material yellow is in use',
+          )
+          .toBe('#ffec3d');
+        await each('default scheme, yellow primary');
+      }
+      expect.soft(o.errors, 'no page error').toEqual([]);
+      await o.close();
+    });
+
     test('the host page is unaffected: its styles and its keyboard shortcuts', async ({ browser }) => {
       const o = await open(browser, url(name, 'guide/inline'));
       // computed styles of the page's own elements, with the viewers and after removing them

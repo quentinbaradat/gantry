@@ -1,0 +1,52 @@
+# Gantry changelog
+
+All notable changes, from the user's point of view. Versions follow [Semantic Versioning](https://semver.org/); the version is in `package.json`.
+
+## 1.0.0 (unreleased)
+
+The first release built from sources, and the first under the name Gantry and the MIT licence. It follows the original single-file app (`reference/gantt-0.html`), which had no name, version number or licence. The files keep generic names (`gantt.html`, `gantt-viewer.js`, `gantt-viewer.html`, `gantt-validate.mjs`), and the file format keeps its id `gantt-planner`.
+
+- The editor's help shows the version and the licence; the window title ends with "Gantry".
+- Each shipped file starts with a one-line licence notice, since it is used away from the repository.
+
+### Files
+
+- **Plans are saved in format 2** (`.gantt.json`, described by `gantt.schema.json`).
+- Files and autosaves from the original app (format 1) still open, and are saved in format 2 from then on.
+- **The original app cannot open format 2 files.** Keep a copy of a file before saving it with this version if it must still open in the original.
+- A file from a newer version is refused with a message that names its format, instead of opening wrongly.
+
+### Editor
+
+- **English** interface, besides French. It follows the browser's language, and the language list in the toolbar switches it. Exports (CSV, Excel) and new projects use the interface language.
+- **Theme "auto"**:
+  - the theme follows the system's light or dark setting until you choose one with the theme button;
+  - printing always uses the light theme.
+- **Working days**: with "Durations in working days" on, a task shifted by a dependency now keeps its number of working days. It used to be shifted by calendar days, so that 3 working days could become 5.
+- **Indent limit**: the outline has at most 7 levels, now counting the tasks under the one indented. An indent beyond that is refused with a message. It used to be refused silently, and only the indented task was counted, so its subtasks could end up deeper.
+- **Keyboard**:
+  - Up and Down select rows, also from the chart with nothing selected;
+  - Ctrl+Left and Ctrl+Right fold and unfold a group;
+  - the export menu works with the arrow keys;
+  - Escape closes the innermost panel, menu or dialog and returns the focus to what opened it;
+  - the help lists Ctrl+A, Insert and `?`, and shows the version.
+- **Dialogs** keep the keyboard focus inside while they are open.
+- **Accessibility**:
+  - text contrast meets 4.5:1 in both themes (the secondary text and the red are darker);
+  - every field of the side panel is named by its label;
+  - the task list is exposed as a table to assistive technology;
+  - transitions stop when the system asks for reduced motion.
+
+  See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what is and is not supported.
+
+### Read-only viewer (new)
+
+- `gantt-viewer.js` shows plans read-only in any web page: `<div class="gantt-view" data-src="plan.gantt.json">` and one script tag. Or use an iframe of `gantt-viewer.html`, or the MkDocs integration (`integrations/mkdocs/`).
+- In the viewer you can scroll, zoom, filter, fold, pin rows, see a task's details, export a PNG and go full screen. Nothing can be edited.
+- Its toolbar wraps in a narrow column instead of cutting off. Its task-name column is sized to the names, and lower-priority columns (duration, number, end, owner) give way first when space runs out. `data-columns` chooses the columns.
+- It follows the host page's light or dark theme and its colours (`--gantt-*` tokens). In MkDocs, site colours that would be too faint to read are corrected (other pages can ask for it with `--gantt-min-contrast`).
+- See [docs/EMBEDDING.md](docs/EMBEDDING.md).
+
+### Validation (new)
+
+- `gantt-validate.mjs` checks plan files in a repository or a CI job, with the same rules as the editor. `--format` rewrites them in canonical form, and `--version` prints the version.

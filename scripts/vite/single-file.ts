@@ -1,11 +1,12 @@
 // Vite plugin: turns the HTML build into one self-contained file. The emitted CSS
 // is inlined in a <style> where its <link> was, and the emitted JavaScript in one
 // <script type="module"> at the end of <body>, where the original classic script
-// was. Any other emitted file is an error: the page must not load anything.
+// was. Any other emitted file is an error: the page must not load anything. A banner, when
+// given, is written as an HTML comment after the doctype.
 import { posix } from 'node:path';
 import type { Plugin } from 'vite';
 
-export function singleFile(outName: string): Plugin {
+export function singleFile(outName: string, banner?: string): Plugin {
   return {
     name: 'gantt:single-file',
     enforce: 'post',
@@ -49,6 +50,12 @@ export function singleFile(outName: string): Plugin {
         html.slice(0, end) +
         `<script type="module">\n${js.endsWith('\n') ? js : js + '\n'}</script>\n` +
         html.slice(end);
+      if (banner) {
+        if (banner.includes('--')) this.error('the banner contains "--", which an HTML comment cannot hold');
+        const doctype = /^<!doctype html>\n?/i.exec(html);
+        if (!doctype) this.error(`${page.fileName} does not start with <!doctype html>`);
+        html = `${doctype[0].trimEnd()}\n<!-- ${banner} -->\n${html.slice(doctype[0].length)}`;
+      }
       delete bundle[page.fileName];
       const rest = Object.keys(bundle);
       if (rest.length)

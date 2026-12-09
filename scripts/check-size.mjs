@@ -21,11 +21,21 @@ const ROOT = join(import.meta.dirname, '..');
  *   trap and the indent message, the light print path.
  * - gantt-viewer.html and gantt-validate.mjs: new files (the standalone page is the embed
  *   bundle plus its page; the CLI is core + i18n, not minified so it can be read).
+ * Raised at milestone 6 (measured: gantt.html 309,754, gantt-viewer.js 108,423,
+ * gantt-viewer.html 111,266, gantt-validate.mjs 34,993, licence banners included: about
+ * 150 to 220 bytes each):
+ * - gantt-viewer.js +7 kB: accessibility (table roles and row descriptions, the keyboard
+ *   additions, focus return, field labels, the contrast guard, the live region, focus and
+ *   reduced-motion CSS) about 4 kB; the column layout (names, narrow widths, data-columns)
+ *   and the wrapping toolbar about 2.5 kB; the version string.
+ * - gantt.html +10 kB (not minified): the same shared code, plus the menus' keyboard, the
+ *   help's new rows and version line in both languages.
+ * - gantt-validate.mjs is smaller: the embed's texts left the shared table.
  */
 const BUDGETS = {
-  'dist/gantt.html': 308_000,
-  'dist/gantt-viewer.js': 105_000,
-  'dist/gantt-viewer.html': 107_000,
+  'dist/gantt.html': 319_000,
+  'dist/gantt-viewer.js': 112_000,
+  'dist/gantt-viewer.html': 115_000,
   'dist/gantt-validate.mjs': 37_000,
 };
 

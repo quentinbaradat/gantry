@@ -54,7 +54,7 @@ export const EDIT_MARKUP: EditMarkup = {
   colorDot: (col, t) =>
     `<span class="cdot" data-act="color" title="${whole(t).fieldColor}" style="background:${col}"></span>`,
   addRow: (n, t) =>
-    `<div class="row addrow" data-act="add" style="top:${n * ROW}px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${whole(t).addRow}</div>`,
+    `<div class="row addrow" data-act="add" aria-hidden="true" style="top:${n * ROW}px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${whole(t).addRow}</div>`,
 };
 
 /** The live chart, editing part: handles, cursors, drag feedback. */

@@ -1,4 +1,5 @@
-// Shared helpers for the browser suite. Ported from the legacy tests/legacy/test.mjs:
+// Shared helpers for the browser suite. Ported from the original test script
+// (tests/legacy/test.mjs, removed at milestone 6, in the git history):
 // same page setup, same pointer helpers, same check semantics.
 //
 // Each legacy check is one named soft assertion made through `checks()`: a failing

@@ -12,7 +12,6 @@ export default tseslint.config(
       'reference/**',
       'gantt.html',
       'tests/e2e/**',
-      'tests/legacy/**',
       'tests/tools/**',
       'test-results/**',
       'playwright-report/**',

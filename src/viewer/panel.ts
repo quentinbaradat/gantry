@@ -9,8 +9,14 @@ import type { Ctx } from './context';
 import { onResize, onScroll, updateToolbar, vpW } from './draw';
 import { applyIcons } from './ui';
 
+/** The element that had the focus when the panel opened: it gets it back when it closes. */
+const opener = new WeakMap<Ctx, HTMLElement>();
+
 export function openPanel(c: Ctx, mode: string, id?: string | null): void {
   const { S, V, els, P } = c;
+  const a = c.root.activeElement;
+  if (!S.panel.mode && a instanceof HTMLElement && c.host.contains(a) && !els.panel.contains(a))
+    opener.set(c, a);
   S.panel = { mode, id: id ?? null, built: null };
   els.panel.classList.add('open');
   fillPanel(c);
@@ -36,8 +42,13 @@ export function openPanel(c: Ctx, mode: string, id?: string | null): void {
 }
 
 export function closePanel(c: Ctx): void {
+  const a = c.root.activeElement,
+    back = opener.get(c);
+  opener.delete(c);
   c.S.panel = { mode: null, id: null };
   c.els.panel.classList.remove('open');
+  // the focus was in the panel (now hidden): back to what opened it, else the chart
+  if (a && c.els.panel.contains(a)) (back?.isConnected ? back : c.els.sc).focus({ preventScroll: true });
   updateToolbar(c);
   onResize(c);
 }
@@ -64,7 +75,32 @@ export function buildOnce(c: Ctx, key: string, fn: () => void): void {
     c.S.panel.built = key;
     fn();
     applyIcons(c, c.els.panelBody);
+    labelFields(c.els.panelBody);
   }
+}
+
+let fieldIds = 0;
+/**
+ * Ties each field's label to its control (the markup puts them side by side in a `.f`), and
+ * names the hidden date pickers, the controls labelled by a `.flabel` and the bare checkboxes.
+ */
+function labelFields(root: HTMLElement): void {
+  for (const f of root.querySelectorAll<HTMLElement>('.f')) {
+    const label = f.querySelector<HTMLElement>(':scope > label, :scope > .flabel');
+    const ctl = f.querySelector<HTMLElement>(
+      'input:not([type="date"]):not([type="radio"]), select, textarea',
+    );
+    if (!label || !ctl) continue;
+    label.id ||= `gf${++fieldIds}`;
+    if (label.tagName === 'LABEL' && !ctl.id) {
+      ctl.id = `gf${++fieldIds}`;
+      label.setAttribute('for', ctl.id);
+    } else if (label.tagName === 'LABEL') label.setAttribute('for', ctl.id);
+    else ctl.setAttribute('aria-labelledby', label.id);
+  }
+  // the picker beside its button, which has the name
+  for (const d of root.querySelectorAll<HTMLElement>('input[type="date"]'))
+    d.setAttribute('aria-label', d.previousElementSibling?.getAttribute('title') ?? '');
 }
 
 /** Read-only details of one task. */

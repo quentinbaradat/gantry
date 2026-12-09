@@ -33,7 +33,11 @@ async function show(project?: unknown): Promise<void> {
   plan.hidden = false;
   handle = mount(plan, project === undefined ? {} : { project, src: undefined, download: false });
   await handle.ready;
-  document.title = handle.viewer?.name ? `${handle.viewer.name} — Gantt` : T.title;
+  document.title = handle.viewer?.name ? `${handle.viewer.name} — Gantry` : T.title;
+  // the page's heading, for assistive technology (the plan name shows in the toolbar)
+  const h1 = document.getElementById('planTitle')!;
+  h1.textContent = handle.viewer?.name || T.title;
+  h1.hidden = false;
 }
 
 async function openFile(f: File | undefined): Promise<void> {

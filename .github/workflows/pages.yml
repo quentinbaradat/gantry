@@ -1,0 +1,60 @@
+name: Demo on GitHub Pages
+
+# Off by default: runs only when started by hand (Actions > Demo on GitHub Pages > Run
+# workflow), and needs Pages enabled with "GitHub Actions" as the source in the repository
+# settings. Publishes the editor at the site root and the example MkDocs site at /example/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: python -m pip install -r integrations/mkdocs/example/requirements.txt
+      - run: npm run build
+      - name: The editor and the viewer page
+        run: |
+          mkdir -p _site
+          cp dist/gantt.html _site/index.html
+          cp dist/gantt-viewer.html dist/gantt-viewer.js dist/gantt.schema.json _site/
+      - name: The example MkDocs site, with its site_url set to where it is published
+        env:
+          MKDOCS_PYTHON: python
+          NO_MKDOCS_2_WARNING: '1'
+        run: |
+          node scripts/mkdocs-example.mjs
+          cd integrations/mkdocs/example
+          printf 'INHERIT: mkdocs.yml\nsite_url: %s/example/\n' "${{ steps.pages.outputs.base_url }}" > .build-pages.yml
+          python -m mkdocs build --strict -f .build-pages.yml -d "$GITHUB_WORKSPACE/_site/example"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

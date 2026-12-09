@@ -60,6 +60,8 @@ export function resolveColors(c: Ctx): void {
     }
     c.host.appendChild(probe);
   }
+  // the contrast guard's corrections of the last pass go first: the page's tokens are read again
+  for (const k of GUARDED) c.host.style.removeProperty(k.token);
   const out = { ...c.S.colors } as ThemeColors;
   const read = (i: number) => getComputedStyle(probe.children[i]!).color;
   // the surface first: the other colours are laid over it when translucent
@@ -69,7 +71,49 @@ export function resolveColors(c: Ctx): void {
     const h = cssColorToHex(read(i), under);
     if (h) out[k] = h;
   });
+  guardContrast(c, out);
   c.S.colors = out;
+}
+
+/**
+ * The host page's tokens may give text too little contrast (a site palette mapped onto them:
+ * a light primary colour as the accent, a pale secondary text). A page that asks for it with
+ * the token --gantt-min-contrast (a ratio: 4.5 is WCAG AA for normal text; the MkDocs glue
+ * sets it) gets the muted text and the accent (also used as text) taken toward the main text
+ * colour until they reach that ratio on the backgrounds they are shown on. Only a token the
+ * page set is corrected (the built-in themes pass as they are), and a page that sets its
+ * colours without asking keeps them exactly.
+ */
+const GUARDED: { key: 'tx3' | 'acc'; token: string; on: (keyof ThemeColors)[] }[] = [
+  { key: 'tx3', token: '--gantt-muted', on: ['bg', 'bg2', 'rowg'] },
+  { key: 'acc', token: '--gantt-accent', on: ['bg'] },
+];
+const lum = (h: string) => {
+  const v = [1, 3, 5]
+    .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * v[0]! + 0.7152 * v[1]! + 0.0722 * v[2]!;
+};
+export const contrast = (a: string, b: string): number => {
+  const x = lum(a),
+    y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+const mix = (a: string, b: string, t: number) =>
+  hex([1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t));
+
+function guardContrast(c: Ctx, out: ThemeColors): void {
+  const cs = getComputedStyle(c.host);
+  const min = Math.min(7, parseFloat(cs.getPropertyValue('--gantt-min-contrast')));
+  if (!(min > 1)) return;
+  for (const g of GUARDED) {
+    if (!cs.getPropertyValue(g.token).trim()) continue; // not set by the page
+    const worst = () => Math.min(...g.on.map((k) => contrast(out[g.key], out[k])));
+    if (worst() >= min) continue;
+    const from = out[g.key];
+    for (let t = 0.1; t <= 1.001 && worst() < min; t += 0.1) out[g.key] = mix(from, out.tx, t);
+    c.host.style.setProperty(g.token, out[g.key]);
+  }
 }
 
 /** Light or dark, without redrawing (the caller renders). */

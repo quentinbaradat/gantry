@@ -11,7 +11,7 @@ export interface PageText {
 
 export const PAGE_TEXT: Record<Lang, PageText> = {
   fr: {
-    title: 'Visualiseur de planning',
+    title: 'Visualiseur de planning Gantry',
     intro:
       'Affiche un planning (.gantt.json) en lecture seule. Rien n’est envoyé : le fichier est lu dans ce navigateur.',
     open: 'Ouvrir un planning…',
@@ -19,7 +19,7 @@ export const PAGE_TEXT: Record<Lang, PageText> = {
     local: 'Fichier local',
   },
   en: {
-    title: 'Plan viewer',
+    title: 'Gantry plan viewer',
     intro: 'Shows a plan (.gantt.json), read-only. Nothing is uploaded: the file is read in this browser.',
     open: 'Open a plan…',
     drop: 'or drop a .gantt.json file on this page',

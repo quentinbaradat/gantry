@@ -1,12 +1,13 @@
 node_modules/
 dist/
+# The original single file, as it was at the root: a copy of reference/gantt-0.html
+/gantt.html
 
 # Browser test output (Playwright Test: per-test screenshots, downloads, check-counts.json)
 test-results/
 playwright-report/
 blob-report/
-# Legacy suite output and local Excel-check workbooks
-/tests/legacy/shots/
+# Local Excel-check workbooks
 /tests/tools/excel/workbooks/
 dist-test/
 # MkDocs integration: the Python virtualenv, the viewer copied into the example, built sites
@@ -15,3 +16,10 @@ dist-test/
 /integrations/mkdocs/example/site/
 /integrations/mkdocs/example/.build-*.yml
 /integrations/mkdocs/build/
+# Release assembly (the release workflow builds it in CI) and stray local files
+/release/
+*.log
+*.tgz
+.DS_Store
+Thumbs.db
+__pycache__/

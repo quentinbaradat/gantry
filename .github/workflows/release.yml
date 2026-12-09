@@ -1,0 +1,54 @@
+name: Release
+
+# On a version tag (v1.2.3, matching package.json): the full CI (checks, browser suite in
+# four browsers, MkDocs checks), then the build, attached to a GitHub release with checksums.
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: The tag matches package.json
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$v" || { echo "tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npm run size
+      - name: Assemble the release files
+        run: |
+          mkdir -p release/mkdocs/overrides
+          cp dist/gantt.html dist/gantt-viewer.js dist/gantt-viewer.html dist/gantt-validate.mjs dist/gantt.schema.json LICENSE release/
+          # the MkDocs glue and page template, with the viewer they were tested with
+          cp integrations/mkdocs/gantt-mkdocs.js dist/gantt-viewer.js release/mkdocs/
+          cp integrations/mkdocs/overrides/planning.html release/mkdocs/overrides/
+          cp docs/EMBEDDING.md LICENSE release/mkdocs/
+          (cd release/mkdocs && zip -r "../gantry-mkdocs-$VERSION.zip" .)
+          rm -r release/mkdocs
+          (cd release && sha256sum * > SHA256SUMS.txt)
+          ls -l release
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## " v "( |$)" { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md || echo "See CHANGELOG.md." > notes.md
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --title "Gantry $VERSION" --notes-file notes.md --verify-tag

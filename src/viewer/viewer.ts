@@ -23,10 +23,11 @@ import {
   type ZoomMode,
   headH,
 } from '../render/view';
-import { onScroll, pinH, renderAll, resetView } from './draw';
+import type { Ctx } from './context';
+import { onScroll, pinH, reindex, renderAll, resetView } from './draw';
 import { exportPNG } from './export-png';
 import { type Instance, createBase, setLanguage } from './instance';
-import { COL_MIN, fitProject, scrollToProject } from './navigation';
+import { COL_MIN, colContentW, fitProject, scrollToProject } from './navigation';
 import { VIEWER_CHROME } from './shell';
 import { type ThemeMode, isThemeMode, setThemeMode } from './theme';
 import { ICONS, applyIcons } from './ui';
@@ -73,6 +74,11 @@ export interface ViewerOptions {
   /** The task grid left of the chart (default true), and its width in pixels. */
   grid?: boolean;
   gridWidth?: number;
+  /**
+   * The grid columns to show (the task name always is). Default: all that fit; in a narrow
+   * container the duration, number, end, owner and start columns go first, in that order.
+   */
+  columns?: readonly ColKey[];
   /** Initial zoom (default 'week'); 'fit' shows the whole plan. */
   zoom?: ZoomOption;
   /** Folded groups: 'file' (as saved in the file, default), 'all', 'none'. */
@@ -105,6 +111,8 @@ export interface ViewerInstance extends Instance {
   viewPrefs(): ViewPrefs;
   /** The height (px) that shows every row without a vertical scroll bar. */
   contentHeight(): number;
+  /** Lays the chart out again for the container's current size, now (the embed calls it after setting the height). */
+  relayout(): void;
   /** The whole plan in the light theme, as SVG images of at most `pageRows` rows each (print). */
   printPages(pageRows: number): { pages: string[]; W: number };
   /** The full-screen button's state (the embed sets it). */
@@ -127,6 +135,36 @@ export function viewerLang(container: Element | ShadowRoot, option?: unknown): L
 }
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** The columns a narrow viewer gives up first. The task name is never hidden. */
+export const COLUMN_DROP_ORDER: readonly ColKey[] = ['dur', 'wbs', 'end', 'owner', 'start'];
+
+/**
+ * The viewer's default grid: the task names in full (up to about a third of the width),
+ * then the other columns at their content width while the grid stays within 60% of the
+ * container (and leaves the chart at least 220 px); what does not fit is hidden, in
+ * COLUMN_DROP_ORDER. `columns` fixes the set instead; `gridWidth` the width.
+ */
+function layoutColumns(c: Ctx, columns: readonly ColKey[] | undefined, gridWidth: number | undefined): void {
+  const { S } = c;
+  const W = c.host.clientWidth || innerWidth;
+  const maxGrid = gridWidth ?? Math.max(160, Math.round(Math.min(W * 0.6, W - 220)));
+  const nat = {} as Record<ColKey, number>;
+  for (const k of COL_KEYS) nat[k] = Math.max(COL_MIN[k], colContentW(c, k, true));
+  nat.owner = Math.min(nat.owner, 180);
+  const nameW = Math.min(nat.name, Math.max(160, Math.round(W * 0.38)));
+  let shown: ColKey[] = columns ? COL_KEYS.filter((k) => k === 'name' || columns.includes(k)) : [...COL_KEYS];
+  const others = () => shown.reduce((a, k) => a + (k === 'name' ? 0 : nat[k]), 0);
+  if (!columns)
+    for (const k of COLUMN_DROP_ORDER) {
+      if (others() + nameW + 1 <= maxGrid) break;
+      shown = shown.filter((x) => x !== k);
+    }
+  S.hiddenCols = new Set(COL_KEYS.filter((k) => !shown.includes(k)));
+  for (const k of shown) if (k !== 'name') S.colW[k] = nat[k];
+  S.gw = gridWidth ?? Math.min(others() + nameW + 1, maxGrid);
+  S.colW.name = Math.max(COL_MIN.name, S.gw - 1 - others());
+}
 
 /**
  * A read-only chart of `options.project` in `container`. Throws a FormatError (a code and
@@ -153,12 +191,15 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
   host.setAttribute('aria-label', name());
   els.sc.tabIndex = 0;
   els.sc.setAttribute('aria-label', c.t.chartLabel);
+  // the details panel scrolls: it takes the focus to be scrolled by keyboard
+  els.panel.querySelector<HTMLElement>('#panelBody')!.tabIndex = 0;
   // a press in the chart focuses it (the pointer code may prevent the default focus)
   els.sc.addEventListener('pointerdown', () => {
     if (!els.sc.contains(c.root.activeElement)) els.sc.focus({ preventScroll: true });
   });
 
   // Options
+  host.classList.add('viewer');
   if (options.toolbar === false) host.classList.add('notoolbar');
   const bPng = host.querySelector<HTMLElement>('#bPng');
   if (options.png === false) bPng?.setAttribute('hidden', '');
@@ -174,13 +215,18 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
     bFull.hidden = false;
     bFull.addEventListener('click', () => options.onFullscreen?.());
   }
+  const gridWidth = fin(options.gridWidth) ? clamp(Math.round(options.gridWidth), 180, 2400) : undefined;
+  const columns = Array.isArray(options.columns) ? options.columns : undefined;
   if (options.grid === false) {
     host.classList.add('nogrid');
     S.gw = 0;
-  } else
-    S.gw = fin(options.gridWidth)
-      ? clamp(Math.round(options.gridWidth), 180, 2400)
-      : clamp(Math.round((host.clientWidth || innerWidth) * 0.42), 200, 640);
+  } else {
+    reindex(c); // the column widths are measured on the plan
+    layoutColumns(c, columns, gridWidth);
+  }
+  /** The widths the automatic layout chose, until the reader changes them. */
+  const widths = () => JSON.stringify([S.gw, S.colW]);
+  let auto = options.grid === false ? '' : widths();
   if (options.zoom && options.zoom !== 'fit') S.ppd = ZOOMS[options.zoom];
   if (options.collapsed === 'all' || options.collapsed === 'none') {
     renderAll(c); // indexes the document
@@ -197,6 +243,7 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
         const w = v.colW[k];
         if (fin(w)) S.colW[k] = clamp(w, COL_MIN[k], 2400);
       }
+    if (fin(v.gw) || v.colW) auto = ''; // the reader's own widths: kept
     if (Array.isArray(v.collapsed)) {
       renderAll(c);
       const keep = new Set(v.collapsed);
@@ -215,6 +262,24 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
   } else if (options.zoom === 'fit' && !v?.ppd) fitProject(c);
   else scrollToProject(c);
   observeResize();
+  // A new container width lays the columns out again, unless the reader resized them
+  if (auto) {
+    let lastW = host.clientWidth;
+    const ro = new ResizeObserver(() => {
+      const w = host.clientWidth;
+      if (!auto || w === lastW || !w) return;
+      lastW = w;
+      if (widths() !== auto) {
+        auto = '';
+        return;
+      }
+      layoutColumns(c, columns, gridWidth);
+      auto = widths();
+      renderAll(c);
+    });
+    ro.observe(host);
+    c.life.signal.addEventListener('abort', () => ro.disconnect(), { once: true });
+  }
   if (options.onViewChange) {
     const cb = options.onViewChange;
     c.hooks.viewChanged = () => cb();
@@ -260,6 +325,12 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
           days = e.max - e.min + 12;
         const { pages, W } = buildExportSVG(c, clamp(1250 / days, 0.5, 40), { light: true, pageRows });
         return { pages: pages ?? [], W };
+      },
+      enumerable: true,
+    },
+    relayout: {
+      value: () => {
+        if (!c.destroyed) renderAll(c);
       },
       enumerable: true,
     },

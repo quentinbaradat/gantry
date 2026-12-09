@@ -1,0 +1,130 @@
+# Gantry user guide
+
+How to use the Gantry editor, `gantt.html`. It is one file that opens in a browser from disk: no server, no account, no network. The guide also exists [in French](guide.fr.md).
+
+## Start
+
+- Open `gantt.html` in Chrome, Edge, Firefox or Safari. The first time, it shows a demo project.
+- **New project** (toolbar) starts an empty one. **Project properties** (click the project name) sets its name, start date and description.
+- The interface follows the browser's language (French or English). The language list in the toolbar changes it.
+- The theme follows the system's light or dark setting. The moon button switches it, and the choice is kept.
+
+## Tasks, groups and milestones
+
+- **Add a task**:
+  - the **Task** button or the Insert key;
+  - the "Add a task" row at the bottom of the list;
+  - drag on an empty part of the timeline to draw a bar, or double-click there for a quick task.
+- **Rename**: double-click the name, or select the row and press F2. The other cells are edited the same way.
+- **Details**: double-click a bar, or select it and press Enter. The panel on the right has every field:
+  - name, type, owner, dates, duration, progress, colour, notes;
+  - predecessors.
+- **Groups**:
+  - the **Group** button adds one;
+  - Tab indents the selected rows under the row above, Shift+Tab outdents them;
+  - a group's dates and progress are computed from its subtasks;
+  - the arrow in front of a group folds it, and "Collapse all" and "Expand all" are in the toolbar;
+  - the outline has at most 7 levels: an indent beyond that is refused, with a message.
+- **Milestones**: the **Milestone** button, or "Type" in the panel. A milestone is one day, drawn as a diamond.
+- **Move and resize** with the mouse:
+  - drag a bar to move it, and drag its edges to change the start or the end;
+  - drag the triangle to set the progress.
+
+  With the keyboard: Left and Right move the selection by one day. Shift changes the end, Alt the start.
+
+- **Several rows**: Ctrl+click or Shift+click, or Shift+drag on empty space (lasso), or Ctrl+A. They move together.
+- **Reorder**: drag the grip at the left of a row, or Ctrl+drag a bar up or down.
+- **Duplicate** (Ctrl+D) copies the selection with its subtasks. **Delete** (Del) removes it.
+
+## Dependencies and automatic shifting
+
+- **Link two tasks**: drag from the dot at the end of a bar onto the next task. Or add a predecessor in the task panel.
+- **Remove a link**: click it, then "Delete the link". Or use the remove button beside the predecessor in the panel.
+- **Auto-shift** (toolbar, or in the project properties): when a task moves later, the tasks that depend on it move too, keeping their durations. A link that cannot be kept (a successor starting too early) is drawn in red.
+- A link that would make a loop is refused.
+
+## Working days
+
+- Turn on **Durations in working days (Monday to Friday)** in the project properties.
+- Durations then count weekdays only, and a task does not start on a weekend.
+- A task shifted by a dependency keeps its number of working days.
+
+## Markers and the today line
+
+- **Markers** (toolbar) lists the vertical markers: a date, or a range with an end date, with a label, a colour and a style.
+- Double-click the timeline header to add a marker on that date. Drag a marker to move it.
+- "Show the “Today” line" is in the same panel.
+
+## Pinning, columns and zoom
+
+- **Pin a row** (P, or the pin button in the row): it stays in a band at the top while the list scrolls.
+- **Columns**:
+  - drag a column's edge to resize it, or double-click the edge to fit the content;
+  - drag the line between the list and the timeline to share the width.
+- **Zoom**:
+  - Day, Week, Month and Quarter;
+  - **Fit** shows the whole project, and **Today** scrolls to today;
+  - Ctrl+wheel zooms around the pointer.
+- **Search** (the box in the toolbar) filters the rows by name or owner.
+
+## Undo, files and autosave
+
+- **Undo and redo**: Ctrl+Z and Ctrl+Y, or the toolbar arrows. The last 200 changes.
+- **Autosave**: every change is kept in the browser (its local storage) and comes back when the page is opened again. It is not a file; save to keep or share the plan. A dot beside the name shows unsaved changes.
+- **Save** (Ctrl+S) and **Save as** (Ctrl+Shift+S):
+  - in Chrome and Edge, the file is written where you choose;
+  - in the other browsers, it is downloaded.
+
+  Plans are `.gantt.json` files (format 2, described by `gantt.schema.json`).
+
+- **Open** (Ctrl+O), or drop a `.json` file on the page.
+- Files from earlier versions (format 1) open and are saved in format 2. Earlier versions of the app cannot open format 2 files.
+
+## Exports and printing
+
+**Export** (toolbar):
+
+- **PNG image of the plan**;
+- **Excel workbook** (summary, schedule, tasks, milestones, dependencies);
+- **Task list (CSV)**;
+- **Print / PDF**. Printing always uses the light theme.
+
+## Read-only copies
+
+To show a plan read-only on a web page, a wiki or an MkDocs site, see [EMBEDDING.md](EMBEDDING.md). For keyboard use and assistive technology, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+## Keyboard shortcuts
+
+The same list as the editor's help (`?`), generated from it:
+
+<!-- shortcuts:start (generated from src/i18n/en-edit.ts helpRows: npm run docs:shortcuts) -->
+<!-- prettier-ignore-start -->
+| Keys or gesture | Action |
+| --- | --- |
+| Drag a bar | Move (edges: start / end, triangle: progress, dot: link) |
+| Drag on empty space | Draw a bar · double-click: quick task |
+| <kbd>Alt</kbd> while dragging | Snap to weeks |
+| <kbd>Shift</kbd> while dragging | Snap to task and marker edges |
+| <kbd>Ctrl</kbd> / <kbd>Shift</kbd> + click | Multiple selection |
+| <kbd>Shift</kbd> + drag (empty space) | Lasso selection |
+| <kbd>Ctrl</kbd> + drag a bar | Reorder vertically |
+| <kbd>←</kbd> <kbd>→</kbd> | Shift by 1 day |
+| <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>Shift</kbd>+<kbd>→</kbd> | Change the end |
+| <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>Alt</kbd>+<kbd>→</kbd> | Change the start |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Select the row above / below (from the chart: the first row in view) |
+| <kbd>Ctrl</kbd>+<kbd>←</kbd> <kbd>Ctrl</kbd>+<kbd>→</kbd> | Fold / unfold the selected group |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Select all the rows |
+| <kbd>Esc</kbd> | Cancel the current drag, else close the panel, menu or dialog, else clear the selection |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> <kbd>Ctrl</kbd>+<kbd>O</kbd> | Save / open |
+| <kbd>Del</kbd> | Delete the selection |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate |
+| <kbd>Insert</kbd> | Add a task |
+| <kbd>Tab</kbd> <kbd>Shift</kbd>+<kbd>Tab</kbd> | Indent / outdent |
+| <kbd>F2</kbd> <kbd>Enter</kbd> | Rename / details |
+| <kbd>P</kbd> | Pin / unpin the row |
+| Column edge | Drag: resize · double-click: fit to content |
+| <kbd>Ctrl</kbd> + wheel | Zoom the timeline |
+| <kbd>?</kbd> | This help |
+<!-- prettier-ignore-end -->
+<!-- shortcuts:end -->

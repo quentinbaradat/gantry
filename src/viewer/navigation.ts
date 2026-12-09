@@ -120,12 +120,15 @@ const COL_HEAD = {
 export const gwMax = (c: Ctx): number => Math.max(260, c.els.sc.clientWidth - 160);
 const gridInnerW = (c: Ctx) => c.S.gw - 1; // the grid pane has a 1px right border
 const shownColW = (c: Ctx, k: ColKey) =>
-  k === 'name'
-    ? Math.max(
-        c.S.colW.name,
-        gridInnerW(c) - COL_KEYS.reduce((a, x) => a + (x === 'name' ? 0 : c.S.colW[x]), 0),
-      )
-    : c.S.colW[k];
+  c.S.hiddenCols.has(k)
+    ? 0
+    : k === 'name'
+      ? Math.max(
+          c.S.colW.name,
+          gridInnerW(c) -
+            COL_KEYS.reduce((a, x) => a + (x === 'name' || c.S.hiddenCols.has(x) ? 0 : c.S.colW[x]), 0),
+        )
+      : c.S.colW[k];
 
 export interface ColContext {
   key: ColKey;
@@ -170,14 +173,20 @@ export function setColW(c: Ctx, ctx: ColContext, w: number): void {
   c.host.style.setProperty('--gw', S.gw + 'px');
 }
 
-/** Width that shows every value of a column in full, for all rows (not only the drawn ones). */
-export function colContentW(c: Ctx, key: ColKey): number {
+/**
+ * Width that shows every value of a column in full, for all rows (not only the drawn ones);
+ * with `allTasks`, for every task of the plan, folded or filtered out too.
+ */
+export function colContentW(c: Ctx, key: ColKey, allTasks = false): number {
   const { S, idx, P } = c;
   const F = `13px ${FONT}`,
     B = `600 13px ${FONT}`,
     N = `12.5px ${FONT}`;
   let m = Math.ceil(textW(c.t[COL_HEAD[key]], `600 11.5px ${FONT}`)) + 28;
-  for (const r of [...S.rows, ...S.pinRows]) {
+  const rows = allTasks
+    ? P.tasks.map((t) => ({ t, lvl: idx.depth.get(t.id) ?? 0 }))
+    : [...S.rows, ...S.pinRows];
+  for (const r of rows) {
     const t = r.t,
       sum = isSummary(idx, t);
     let w: number;

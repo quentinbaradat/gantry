@@ -1,4 +1,4 @@
-# Theming and embedding
+# Gantry: theming and embedding
 
 An instance (editor or viewer) is one element, `<div class="gantt">`, inside the container given to `createEditor` or `createViewer`. Everything it draws, and all of its CSS, is inside that element.
 
@@ -17,18 +17,19 @@ The instance element carries `data-theme="light"` or `data-theme="dark"`.
 
 The host page sets these CSS custom properties on the instance's container or any ancestor (they inherit, also into a shadow root). Every token is optional. An unset token keeps the theme's own value, so setting none changes nothing.
 
-| Token                 | Used for                                                                                                                  | Light                                                  | Dark                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------- |
-| `--gantt-surface`     | background of the chart, grid, panels and menus                                                                           | `#ffffff`                                              | `#171b22`                   |
-| `--gantt-text`        | main text                                                                                                                 | `#1f2733`                                              | `#e7eaf0`                   |
-| `--gantt-muted`       | secondary text: dates, durations, hints, header labels                                                                    | `#7f8a9a`                                              | `#7d8796`                   |
-| `--gantt-border`      | borders and separators                                                                                                    | `#e4e7ed`                                              | `#2c333f`                   |
-| `--gantt-accent`      | buttons in their active state, focus, selection outline, links                                                            | `#4661e6`                                              | `#7b90f5`                   |
-| `--gantt-today`       | the "today" line and pill                                                                                                 | `#d6455d`                                              | `#ef6f84`                   |
-| `--gantt-weekend`     | weekend columns                                                                                                           | `#f5f6f9`                                              | `#1c2129`                   |
-| `--gantt-selection`   | the band across the chart behind selected rows (grid cells use a soft accent)                                             | `rgba(70, 97, 230, 0.1)`                               | `rgba(123, 144, 245, 0.14)` |
-| `--gantt-font-family` | all text                                                                                                                  | `-apple-system, 'Segoe UI', Inter, Roboto, sans-serif` | same                        |
-| `--gantt-font-size`   | the base size, for the text that does not set its own size (many chrome elements do: panel titles, menus, the status bar) | `13px`                                                 | same                        |
+| Token                  | Used for                                                                                                                  | Light                                                  | Dark                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------- |
+| `--gantt-surface`      | background of the chart, grid, panels and menus                                                                           | `#ffffff`                                              | `#171b22`                   |
+| `--gantt-text`         | main text                                                                                                                 | `#1f2733`                                              | `#e7eaf0`                   |
+| `--gantt-muted`        | secondary text: dates, durations, hints, header labels                                                                    | `#636e7d`                                              | `#8e98a7`                   |
+| `--gantt-border`       | borders and separators                                                                                                    | `#e4e7ed`                                              | `#2c333f`                   |
+| `--gantt-accent`       | buttons in their active state, focus, selection outline, links                                                            | `#4661e6`                                              | `#7b90f5`                   |
+| `--gantt-today`        | the "today" line and pill                                                                                                 | `#d6455d`                                              | `#ef6f84`                   |
+| `--gantt-weekend`      | weekend columns                                                                                                           | `#f5f6f9`                                              | `#1c2129`                   |
+| `--gantt-selection`    | the band across the chart behind selected rows (grid cells use a soft accent)                                             | `rgba(70, 97, 230, 0.1)`                               | `rgba(123, 144, 245, 0.14)` |
+| `--gantt-min-contrast` | asks for the contrast guard (see Contrast): a ratio such as `4.5`                                                         | unset (no guard)                                       | same                        |
+| `--gantt-font-family`  | all text                                                                                                                  | `-apple-system, 'Segoe UI', Inter, Roboto, sans-serif` | same                        |
+| `--gantt-font-size`    | the base size, for the text that does not set its own size (many chrome elements do: panel titles, menus, the status bar) | `13px`                                                 | same                        |
 
 A token applies to both themes. To give the dark theme other values, set them under your own dark selector, for example `.dark-docs .chart { --gantt-surface: #0d1117 }`.
 
@@ -50,6 +51,15 @@ Example:
   const v = GanttViewer.createViewer(document.getElementById('plan'), { project: text, theme: 'auto' });
 </script>
 ```
+
+## Contrast
+
+The built-in themes give text at least 4.5:1 against its background (checked with axe-core, docs/ACCESSIBILITY.md). Tokens set by the host page can lower that: a site palette mapped onto them may give a light accent (Material's yellow primary colour) or pale secondary text. A page that sets `--gantt-min-contrast` (a ratio, such as `4.5`, WCAG AA for normal text) has two tokens guarded:
+
+- `--gantt-muted`, against the surface, the header background and the summary rows;
+- `--gantt-accent`, against the surface (it is also a text colour: the active zoom button, links).
+
+When one of them, as resolved, is below that ratio, it is mixed toward `--gantt-text` in steps of 10% until it passes, and the corrected value is set on the instance element (so the colours derived from it follow). The guard runs each time the colours are read again: at start, on a theme change, and on `setTheme()` with the same mode (what the MkDocs glue calls on a palette switch). Only a token the page set is corrected. Without `--gantt-min-contrast`, the tokens are used exactly as given. The MkDocs glue sets it to 4.5, since it maps a site palette it does not choose. The other tokens are not checked: a page that sets `--gantt-text` and `--gantt-surface` is responsible for their contrast.
 
 ## Exports
 
@@ -107,4 +117,4 @@ Limits of the light DOM:
 - A host rule on one of the instance's ids (`#chart`, `#app`, …) outranks the instance's rules that only use classes. The ids are unique within an instance, not within a page.
 - A host rule on a property the instance leaves unset also reaches it. The test page covers the common ones. Use a shadow root to rule all of this out.
 
-`@media (max-width: …)` rules in the instance CSS follow the viewport, not the instance's width: an instance in a narrow column of a wide page gets the wide layout.
+The narrow layouts are container queries on the instance (`container: gantt / inline-size`), so they follow the instance's width, not the window's: an instance in a narrow column of a wide page gets the narrow layout.

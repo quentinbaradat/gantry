@@ -1,6 +1,8 @@
 /** Modal dialog, help, menus and popovers (link, colour, export). All live inside the instance element. */
 import { PALETTE } from '../core/colors';
+import { CURRENT_VERSION } from '../core/format';
 import { getTask } from '../core/project-index';
+import { VERSION } from '../core/version';
 import type { ModalButton } from '../io/context';
 import { exportCSV } from '../io/csv';
 import { exportXLSX } from '../io/xlsx';
@@ -31,6 +33,10 @@ export function showModal(c: EditorCtx, title: string, bodyHTML: string, buttons
     const was = c.root.activeElement;
     returnFocus.set(c, was instanceof HTMLElement ? was : null);
     q(c, 'modalBack').style.display = 'flex';
+    // a body that scrolls (the help) takes the focus, to be scrolled by keyboard
+    const body = q(c, 'modalBody');
+    if (body.scrollHeight > body.clientHeight + 1) body.tabIndex = 0;
+    else body.removeAttribute('tabindex');
     (foot.lastChild as HTMLElement | null)?.focus();
   });
 }
@@ -84,13 +90,43 @@ ${c.t.helpRows
       ),
   )
   .join('\n')}
-  </div>`,
+  </div>
+  <p class="hint">${c.t.helpVersion(VERSION, CURRENT_VERSION)}</p>`,
     [{ label: c.t.close, value: 1, cls: 'primary' }],
   );
 }
 
+/** The control that opened a menu or popover: it gets the focus back when the menu closes with the focus in it. */
+const menuOpener = new WeakMap<Element, HTMLElement>();
+
 export function closeMenus(c: EditorCtx): void {
-  for (const m of c.host.querySelectorAll('.menu,.pop:not(#linkPop)')) m.remove();
+  const a = c.root.activeElement;
+  for (const m of c.host.querySelectorAll('.menu,.pop:not(#linkPop)')) {
+    const back = menuOpener.get(m);
+    m.remove();
+    if (a && m.contains(a) && back?.isConnected) back.focus();
+    c.host.querySelector('[aria-expanded="true"][aria-haspopup]')?.setAttribute('aria-expanded', 'false');
+  }
+}
+
+/** A menu by keyboard: the focus goes to its first item, the arrows move it, Tab leaves (and closes it). */
+function menuKeys(c: EditorCtx, m: HTMLElement, opener: Element): void {
+  if (opener instanceof HTMLElement) menuOpener.set(m, opener);
+  const items = () => [...m.querySelectorAll<HTMLElement>('button')];
+  m.addEventListener('keydown', (e) => {
+    const list = items(),
+      i = list.indexOf(c.root.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation(); // not the selection's nudge
+      list[(i + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus();
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      e.stopPropagation();
+      list[e.key === 'Home' ? 0 : list.length - 1]?.focus();
+    } else if (e.key === 'Tab') closeMenus(c);
+  });
+  items()[0]?.focus();
 }
 export function closeLinkPop(c: EditorCtx): void {
   c.host.querySelector('#linkPop')?.remove();
@@ -135,13 +171,15 @@ export function openColorPop(c: EditorCtx, id: string, anchor: Element): void {
     }
   });
   placePop(c, el, r.left, r.bottom + 4);
+  menuKeys(c, el, anchor);
 }
 
 export function openExportMenu(c: EditorCtx, anchor: Element): void {
   closeMenus(c);
   const m = document.createElement('div');
   m.className = 'menu';
-  m.innerHTML = `<button data-a="png" data-ic="image">${c.t.exportPng}</button><button data-a="xlsx" data-ic="sheet">${c.t.exportXlsx}</button><button data-a="csv" data-ic="table">${c.t.exportCsv}</button><button data-a="print" data-ic="print">${c.t.print}</button>`;
+  m.setAttribute('role', 'menu');
+  m.innerHTML = `<button role="menuitem" data-a="png" data-ic="image">${c.t.exportPng}</button><button role="menuitem" data-a="xlsx" data-ic="sheet">${c.t.exportXlsx}</button><button role="menuitem" data-a="csv" data-ic="table">${c.t.exportCsv}</button><button role="menuitem" data-a="print" data-ic="print">${c.t.print}</button>`;
   applyIcons(c, m);
   m.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;
@@ -153,6 +191,8 @@ export function openExportMenu(c: EditorCtx, anchor: Element): void {
   });
   const r = anchor.getBoundingClientRect();
   placePop(c, m, r.left, r.bottom + 4);
+  anchor.setAttribute('aria-expanded', 'true');
+  menuKeys(c, m, anchor);
 }
 
 /** A press outside the menus and popovers closes them. */

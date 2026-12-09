@@ -1,6 +1,6 @@
 # Gantt planner — project plan
 
-Status: phases 0 to 3 done (2026-12-09); phase 4 (release) not started. Sections 1 to 6 are the original proposal; where the implementation ended up different, a line starting with **As built** says so. The current description of the code is `docs/ARCHITECTURE.md`; the embedding guide is `docs/EMBEDDING.md`.
+Status: phases 0 to 4 done (2026-12-10), except what needs GitHub: the repository is not pushed, the CI and release workflows have never run, and no release is tagged. Name: Gantry. Licence: MIT. Sections 1 to 6 are the original proposal; where the implementation ended up different, a line starting with **As built** says so. The current description of the code is `docs/ARCHITECTURE.md`; the embedding guide is `docs/EMBEDDING.md`.
 
 ## 1. Where we start from
 
@@ -187,7 +187,7 @@ Roadmap view (lanes by quarter), baselines and slippage, critical path, dependen
 
 1. **TypeScript**, strict.
 2. **MkDocs theme: Material.** Plain MkDocs must keep working.
-3. **GitHub, open source.** CI on GitHub Actions. Still open: the project name and the licence.
+3. **GitHub, open source.** CI on GitHub Actions. Name: **Gantry**. Licence: **MIT** (decided 2026-12-10).
 4. **Viewer exports: PNG only.**
 5. **French and English** from 1.0. Strings are extracted in phase 2 and both languages ship; the language follows the browser, with a manual switch, and the wiki can force it per embed.
 

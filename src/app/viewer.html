@@ -4,10 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>Gantt</title>
+    <title>Gantry</title>
     <style>
       html,
-      body {
+      body,
+      main {
         height: 100%;
         margin: 0;
       }
@@ -29,6 +30,14 @@
           color: #e7eaf0;
           background: #171b22;
         }
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       #plan {
         height: 100%;
@@ -83,14 +92,17 @@
     </style>
   </head>
   <body>
-    <div id="landing" hidden>
-      <h1 id="lTitle"></h1>
-      <p id="lIntro"></p>
-      <button type="button" id="lOpen"></button>
-      <p id="lDrop"></p>
-      <input id="lFile" type="file" accept=".json,application/json" hidden />
-    </div>
-    <div id="plan" class="gantt-view" hidden></div>
+    <main>
+      <h1 id="planTitle" class="sr-only" hidden></h1>
+      <div id="landing" hidden>
+        <h1 id="lTitle"></h1>
+        <p id="lIntro"></p>
+        <button type="button" id="lOpen"></button>
+        <p id="lDrop"></p>
+        <input id="lFile" type="file" accept=".json,application/json" hidden />
+      </div>
+      <div id="plan" class="gantt-view" hidden></div>
+    </main>
     <script type="module" src="./viewer-page.ts"></script>
   </body>
 </html>

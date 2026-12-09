@@ -1,4 +1,4 @@
-# Showing plans in other pages
+# Gantry: showing plans in other pages
 
 The read-only viewer shows a plan (a `.gantt.json` file saved by the editor) inside another page: a wiki, a documentation site, an intranet page. Readers can scroll, zoom, fold, search, open the details of a task, export a PNG, go full screen and print. Nothing they do changes the file.
 
@@ -48,35 +48,37 @@ A plan can also be written in the page, for sites that cannot serve JSON files:
 ### What readers see
 
 - **While loading**: a placeholder with the height reserved (no jump when the plan arrives).
-- **The plan**: by default as tall as its rows, up to `max-height` (70% of the window), then it scrolls inside. It takes the width of its container and follows it (container queries: a 340 px column gets the narrow layout, whatever the window). The toolbar scrolls sideways when it does not fit.
+- **The plan**: by default as tall as its rows, up to `max-height` (70% of the window), then it scrolls inside. It takes the width of its container and follows it (container queries: a 340 px column gets the narrow layout, whatever the window).
+- **Narrow columns**: below 720 px the toolbar wraps onto more rows, so every action stays on screen down to 320 px. The task-name column is sized to the longest name, up to about a third of the width. The grid takes at most 60% of the width (and leaves the chart 220 px), and the other columns give way when they do not fit, in this order: duration, number, end, owner, start. The layout follows a change of width until the reader resizes a column.
 - **Errors**, in the page's language, in place of the plan: file not found, network error (or another server refusing with CORS), HTTP error, not JSON, not a valid plan (with the loader's reason: a dependency loop, a missing parent…), a plan saved by a newer version ("the site's viewer needs to be updated"), an address refused (see [Security](#security)). The same text goes to the console as a warning. Nothing is thrown at the page.
 - **Full screen**: the button at the right of the toolbar (Fullscreen API; where the browser refuses it, the viewer covers the window instead). Escape leaves it.
 - **Printing**: each viewer prints its whole plan, light whatever the theme, as images split by rows to fit the page width, not the part scrolled into view.
-- **Keyboard**: the viewer is a region named after the plan (`role="region"`); its toolbar controls are buttons with labels, and its chart area is focusable (Tab reaches it): the arrows scroll, Up and Down move the selection, Enter opens the details, P pins, Escape clears. Keys go to a viewer only while it has the focus: the page's shortcuts (a search on `/` or `s`, Backspace, arrows) work as before. Tab leaves the viewer after its controls.
+- **Keyboard and assistive technology**: the viewer is a region named after the plan; the task list is a table; the chart area is focusable (Tab reaches it after the toolbar): Up and Down select a row, Left and Right fold a group, Enter opens the details, P pins, Escape closes the innermost thing. Keys go to a viewer only while it has the focus: the page's shortcuts (a search on `/` or `s`, Backspace, arrows) work as before. Loading errors are announced. See [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **View memory**: zoom, column widths, splitter, folded groups and scroll position are kept per plan URL in `sessionStorage` (`gantt-viewer:view:<url>`) for the browser tab's life. Nothing else is stored; where storage is refused, nothing is remembered and nothing fails.
 
 ### Options
 
 Each option is a `data-*` attribute and a property of the object given to `mount()`, with the same name (`data-max-height` / `maxHeight`). The object wins over the attributes. An invalid value is ignored with a console warning (`gantt-viewer: #id: ignoring data-zoom="huge" (expected …)`) and the default applies.
 
-| Attribute         | Object      | Values                                                 | Default                                          |
-| ----------------- | ----------- | ------------------------------------------------------ | ------------------------------------------------ |
-| `data-src`        | `src`       | URL of the plan, relative to the [base](#paths)        | none                                             |
-| (inline JSON)     | `project`   | the plan, as an object or JSON text                    | none                                             |
-| `data-height`     | `height`    | `auto`, or a length: `480px`, `60vh`, `30em`, `50%`    | `auto` (the rows' height)                        |
-| `data-max-height` | `maxHeight` | a length                                               | `70vh`                                           |
-| `data-lang`       | `lang`      | `fr`, `en`                                             | the nearest `lang` attribute, else the browser's |
-| `data-theme`      | `theme`     | `auto`, `light`, `dark`                                | `auto` (the system's)                            |
-| `data-zoom`       | `zoom`      | `day`, `week`, `month`, `quarter`, `fit`               | `week`                                           |
-| `data-grid`       | `grid`      | `true`, `false`                                        | `true`                                           |
-| `data-grid-width` | `gridWidth` | pixels, 100 to 2400                                    | 42% of the width                                 |
-| `data-collapsed`  | `collapsed` | `file` (as saved), `all`, `none`                       | `file`                                           |
-| `data-toolbar`    | `toolbar`   | `true`, `false`                                        | `true`                                           |
-| `data-png`        | `png`       | `true`, `false` (the PNG export button)                | `true`                                           |
-| `data-download`   | `download`  | `true`, `false` (a link to the JSON file; needs `src`) | `false`                                          |
-| `data-remember`   | `remember`  | `true`, `false` (the view memory above)                | `true`                                           |
+| Attribute         | Object      | Values                                                                                                         | Default                                          |
+| ----------------- | ----------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `data-src`        | `src`       | URL of the plan, relative to the [base](#paths)                                                                | none                                             |
+| (inline JSON)     | `project`   | the plan, as an object or JSON text                                                                            | none                                             |
+| `data-height`     | `height`    | `auto`, or a length: `480px`, `60vh`, `30em`, `50%`                                                            | `auto` (the rows' height)                        |
+| `data-max-height` | `maxHeight` | a length                                                                                                       | `70vh`                                           |
+| `data-lang`       | `lang`      | `fr`, `en`                                                                                                     | the nearest `lang` attribute, else the browser's |
+| `data-theme`      | `theme`     | `auto`, `light`, `dark`                                                                                        | `auto` (the system's)                            |
+| `data-zoom`       | `zoom`      | `day`, `week`, `month`, `quarter`, `fit`                                                                       | `week`                                           |
+| `data-grid`       | `grid`      | `true`, `false`                                                                                                | `true`                                           |
+| `data-grid-width` | `gridWidth` | pixels, 100 to 2400                                                                                            | sized to the names (see Narrow columns)          |
+| `data-columns`    | `columns`   | a list of `no`, `name`, `owner`, `start`, `end`, `duration` (comma or space separated; an array in the object) | those that fit (see Narrow columns)              |
+| `data-collapsed`  | `collapsed` | `file` (as saved), `all`, `none`                                                                               | `file`                                           |
+| `data-toolbar`    | `toolbar`   | `true`, `false`                                                                                                | `true`                                           |
+| `data-png`        | `png`       | `true`, `false` (the PNG export button)                                                                        | `true`                                           |
+| `data-download`   | `download`  | `true`, `false` (a link to the JSON file; needs `src`)                                                         | `false`                                          |
+| `data-remember`   | `remember`  | `true`, `false` (the view memory above)                                                                        | `true`                                           |
 
-Booleans also accept `yes`/`no`, `on`/`off`, `1`/`0`, and an empty attribute for true.
+Booleans also accept `yes`/`no`, `on`/`off`, `1`/`0`, and an empty attribute for true. `data-columns` always shows the task name, keeps the grid's order whatever the order given (`data-columns="end, owner"` shows Task, Owner, End), and is ignored with a warning when it names an unknown column.
 
 ### JavaScript API
 
@@ -95,6 +97,7 @@ GanttViewer.unmountDetached(); // those whose element left the page
 GanttViewer.handleOf(el); // the handle of a mounted element, or null
 GanttViewer.mountedHandles();
 GanttViewer.formatVersion; // the newest file format this viewer reads (2)
+GanttViewer.version; // this viewer's release version ('1.0.0')
 ```
 
 Mounting an element twice returns the same handle and adds nothing. After `destroy()` or `unmountAll()`, the element is as it was (its inline plan included) and can be mounted again. `GanttViewer.createViewer(container, options)` is the lower-level chart without loading, states or shadow root (see the README).
@@ -245,7 +248,7 @@ node scripts/serve.mjs 8000 /=integrations/mkdocs/example/site
 
 ## Version compatibility
 
-- The viewer reads every older format (format 1, from the original single-file app, is migrated on the fly) and refuses a newer one with "the site's viewer needs to be updated". `GanttViewer.formatVersion` is the newest it reads.
+- The viewer reads every older format (format 1, from the original single-file app, is migrated on the fly) and refuses a newer one with "the site's viewer needs to be updated", naming its own version. `GanttViewer.formatVersion` is the newest it reads.
 - So update the site's `gantt-viewer.js` when the editor's format changes, before plans saved by the new editor are published. `gantt-validate.mjs` from the same build refuses the newer files in CI.
 - The `data-*` options and the `GanttViewer` API above are what the embed promises; `viewer.debug` is not.
 
@@ -264,7 +267,8 @@ script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'se
 - Read-only: no editing in the page. To change a plan, open its file in the editor.
 - One plan per viewer; no cross-plan views.
 - Printing a plan of many hundreds of rows makes as many page-wide images (not measured beyond the 22-task samples).
-- The toolbar does not fit a phone's width: it scrolls sideways.
+- On a phone (320 px) the toolbar takes four rows and the grid shows the task names only, truncated: the chart has about half the width.
+- Text sizes and the row height are in pixels: a larger browser default font size is not followed (page zoom is). See ACCESSIBILITY.md.
 - Under a scaling CSS transform the pointer positions are wrong (as for the editor, see ARCHITECTURE.md).
 - The standalone page's `src` must be same-origin or CORS-enabled; the viewer does not proxy.
 - Material for MkDocs announces its end of life for May 2027 (Zensical is its successor); the glue depends on Material's `document$`, `__config` and `data-md-color-scheme`.

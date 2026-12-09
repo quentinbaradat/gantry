@@ -1,0 +1,130 @@
+# Guide d'utilisation de Gantry
+
+Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s'ouvre dans un navigateur depuis le disque : pas de serveur, pas de compte, pas de réseau. Ce guide existe aussi [en anglais](guide.md).
+
+## Démarrer
+
+- Ouvrez `gantt.html` dans Chrome, Edge, Firefox ou Safari. La première fois, un projet de démonstration s'affiche.
+- **Nouveau projet** (barre d'outils) part d'un projet vide. **Propriétés du projet** (cliquez sur le nom du projet) fixe son nom, sa date de début et sa description.
+- L'interface suit la langue du navigateur (français ou anglais). La liste des langues dans la barre d'outils la change.
+- Le thème suit le réglage clair ou sombre du système. Le bouton lune le change, et ce choix est conservé.
+
+## Tâches, groupes et jalons
+
+- **Ajouter une tâche** :
+  - le bouton **Tâche** ou la touche Inser ;
+  - la ligne « Ajouter une tâche » en bas de la liste ;
+  - glissez sur une partie vide de la frise pour dessiner une barre, ou double-cliquez-y pour une tâche rapide.
+- **Renommer** : double-cliquez sur le nom, ou choisissez la ligne et appuyez sur F2. Les autres cellules se modifient de la même façon.
+- **Détails** : double-cliquez sur une barre, ou choisissez-la et appuyez sur Entrée. Le panneau de droite a tous les champs :
+  - nom, type, responsable, dates, durée, avancement, couleur, notes ;
+  - prédécesseurs.
+- **Groupes** :
+  - le bouton **Groupe** en ajoute un ;
+  - Tab indente les lignes choisies sous la ligne du dessus, Maj+Tab les désindente ;
+  - les dates et l'avancement d'un groupe sont calculés à partir de ses sous-tâches ;
+  - la flèche devant un groupe le replie, et « Tout réduire » et « Tout développer » sont dans la barre d'outils ;
+  - le plan a au plus 7 niveaux : une indentation au-delà est refusée, avec un message.
+- **Jalons** : le bouton **Jalon**, ou « Type » dans le panneau. Un jalon dure un jour et se dessine en losange.
+- **Déplacer et redimensionner** à la souris :
+  - glissez une barre pour la déplacer, et ses bords pour changer le début ou la fin ;
+  - glissez le triangle pour l'avancement.
+
+  Au clavier : gauche et droite décalent la sélection d'un jour. Maj change la fin, Alt le début.
+
+- **Plusieurs lignes** : Ctrl+clic ou Maj+clic, ou Maj+glisser dans le vide (lasso), ou Ctrl+A. Elles se déplacent ensemble.
+- **Réordonner** : glissez la poignée à gauche d'une ligne, ou Ctrl+glisser une barre vers le haut ou le bas.
+- **Dupliquer** (Ctrl+D) copie la sélection avec ses sous-tâches. **Supprimer** (Suppr) l'enlève.
+
+## Dépendances et décalage automatique
+
+- **Lier deux tâches** : glissez depuis le point au bout d'une barre jusqu'à la tâche suivante. Ou ajoutez un prédécesseur dans le panneau de la tâche.
+- **Retirer un lien** : cliquez dessus, puis « Supprimer le lien ». Ou utilisez le bouton de retrait à côté du prédécesseur dans le panneau.
+- **Décalage auto** (barre d'outils, ou dans les propriétés du projet) : quand une tâche recule, les tâches qui en dépendent reculent aussi, en gardant leur durée. Un lien qui ne peut pas être respecté (un successeur qui commence trop tôt) est dessiné en rouge.
+- Un lien qui ferait une boucle est refusé.
+
+## Jours ouvrés
+
+- Cochez **Durées en jours ouvrés (lundi à vendredi)** dans les propriétés du projet.
+- Les durées ne comptent alors que les jours de semaine, et une tâche ne commence pas un week-end.
+- Une tâche décalée par une dépendance garde son nombre de jours ouvrés.
+
+## Repères et ligne du jour
+
+- **Repères** (barre d'outils) liste les repères verticaux : une date, ou une plage avec une date de fin, avec un libellé, une couleur et un style.
+- Double-cliquez dans l'en-tête de la frise pour ajouter un repère à cette date. Glissez un repère pour le déplacer.
+- « Afficher la ligne « Aujourd'hui » » est dans le même panneau.
+
+## Épinglage, colonnes et zoom
+
+- **Épingler une ligne** (P, ou le bouton épingle de la ligne) : elle reste dans une bande en haut pendant que la liste défile.
+- **Colonnes** :
+  - glissez le bord d'une colonne pour la redimensionner, ou double-cliquez sur le bord pour l'ajuster au contenu ;
+  - glissez la ligne entre la liste et la frise pour partager la largeur.
+- **Zoom** :
+  - Jour, Semaine, Mois et Trimestre ;
+  - **Ajuster** montre tout le projet, et **Aujourd'hui** va à aujourd'hui ;
+  - Ctrl+molette zoome autour du pointeur.
+- **Recherche** (le champ de la barre d'outils) filtre les lignes par nom ou responsable.
+
+## Annuler, fichiers et sauvegarde automatique
+
+- **Annuler et rétablir** : Ctrl+Z et Ctrl+Y, ou les flèches de la barre d'outils. Les 200 dernières modifications.
+- **Sauvegarde automatique** : chaque modification est gardée dans le navigateur (son stockage local) et revient quand la page est rouverte. Ce n'est pas un fichier : enregistrez pour garder ou partager le planning. Un point à côté du nom signale des modifications non enregistrées.
+- **Enregistrer** (Ctrl+S) et **Enregistrer sous** (Ctrl+Maj+S) :
+  - dans Chrome et Edge, le fichier est écrit là où vous le choisissez ;
+  - dans les autres navigateurs, il est téléchargé.
+
+  Les plannings sont des fichiers `.gantt.json` (format 2, décrit par `gantt.schema.json`).
+
+- **Ouvrir** (Ctrl+O), ou déposez un fichier `.json` sur la page.
+- Les fichiers des versions précédentes (format 1) s'ouvrent et sont enregistrés au format 2. Les versions précédentes de l'application n'ouvrent pas les fichiers au format 2.
+
+## Exports et impression
+
+**Exporter** (barre d'outils) :
+
+- **Image PNG du planning** ;
+- **Classeur Excel** (synthèse, planning, tâches, jalons, dépendances) ;
+- **Liste des tâches (CSV)** ;
+- **Imprimer / PDF**. L'impression utilise toujours le thème clair.
+
+## Copies en lecture seule
+
+Pour montrer un planning en lecture seule dans une page web, un wiki ou un site MkDocs, voir [EMBEDDING.md](EMBEDDING.md) (en anglais). Pour le clavier et les technologies d'assistance, voir [ACCESSIBILITY.md](ACCESSIBILITY.md) (en anglais).
+
+## Raccourcis clavier
+
+La même liste que l'aide de l'éditeur (`?`), générée à partir d'elle :
+
+<!-- shortcuts:start (generated from src/i18n/fr-edit.ts helpRows: npm run docs:shortcuts) -->
+<!-- prettier-ignore-start -->
+| Touches ou geste | Action |
+| --- | --- |
+| Glisser une barre | Déplacer (bords : début / fin, triangle : avancement, point : lien) |
+| Glisser dans le vide | Dessiner une barre · double-clic : tâche rapide |
+| <kbd>Alt</kbd> en glissant | Aligner sur la semaine |
+| <kbd>Maj</kbd> en glissant | Aimanter aux bords des tâches et repères |
+| <kbd>Ctrl</kbd> / <kbd>Maj</kbd> + clic | Sélection multiple |
+| <kbd>Maj</kbd> + glisser (vide) | Sélection au lasso |
+| <kbd>Ctrl</kbd> + glisser barre | Réordonner verticalement |
+| <kbd>←</kbd> <kbd>→</kbd> | Décaler de 1 jour |
+| <kbd>Maj</kbd>+<kbd>←</kbd> <kbd>Maj</kbd>+<kbd>→</kbd> | Modifier la fin |
+| <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>Alt</kbd>+<kbd>→</kbd> | Modifier le début |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Choisir la ligne au-dessus / en dessous (depuis le diagramme : la première ligne affichée) |
+| <kbd>Ctrl</kbd>+<kbd>←</kbd> <kbd>Ctrl</kbd>+<kbd>→</kbd> | Replier / déplier le groupe choisi |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Sélectionner toutes les lignes |
+| <kbd>Échap</kbd> | Annuler le glissement en cours, sinon fermer le panneau, le menu ou la boîte de dialogue, sinon désélectionner |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Annuler / rétablir |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> <kbd>Ctrl</kbd>+<kbd>O</kbd> | Enregistrer / ouvrir |
+| <kbd>Suppr</kbd> | Supprimer la sélection |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Dupliquer |
+| <kbd>Inser</kbd> | Ajouter une tâche |
+| <kbd>Tab</kbd> <kbd>Maj</kbd>+<kbd>Tab</kbd> | Indenter / désindenter |
+| <kbd>F2</kbd> <kbd>Entrée</kbd> | Renommer / détails |
+| <kbd>P</kbd> | Épingler / détacher la ligne |
+| Bord de colonne | Glisser : redimensionner · double-clic : ajuster au contenu |
+| <kbd>Ctrl</kbd> + molette | Zoomer sur la frise |
+| <kbd>?</kbd> | Cette aide |
+<!-- prettier-ignore-end -->
+<!-- shortcuts:end -->

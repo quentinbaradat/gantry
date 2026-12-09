@@ -6,6 +6,19 @@
 import { type Lang, isLang } from '../i18n';
 import { type CollapsedOption, ZOOM_OPTIONS, type ZoomOption } from '../viewer/viewer';
 import { type ThemeMode, isThemeMode } from '../viewer/theme';
+import type { ColKey } from '../render/view';
+
+/** Column names in the columns option ("no" is the outline number). */
+const COLUMN_NAMES: Record<string, ColKey | undefined> = {
+  no: 'wbs',
+  wbs: 'wbs',
+  name: 'name',
+  owner: 'owner',
+  start: 'start',
+  end: 'end',
+  duration: 'dur',
+  dur: 'dur',
+};
 
 export interface EmbedOptions {
   /** URL of the plan (.gantt.json), resolved against the base (see configure()). */
@@ -25,6 +38,11 @@ export interface EmbedOptions {
   /** The task grid (default true), and its width in pixels. */
   grid?: boolean;
   gridWidth?: number;
+  /**
+   * The grid columns, as a comma-separated list or an array of: no, name, owner, start, end,
+   * duration (the name is always shown). Default: those that fit (see the viewer).
+   */
+  columns?: string | readonly string[];
   /** 'file' (as saved, default), 'all' or 'none'. */
   collapsed?: CollapsedOption;
   /** The toolbar (default true). */
@@ -37,10 +55,10 @@ export interface EmbedOptions {
   remember?: boolean;
 }
 
-export type Resolved = Required<Omit<EmbedOptions, 'src' | 'project' | 'lang' | 'gridWidth'>> &
-  Pick<EmbedOptions, 'src' | 'project' | 'lang' | 'gridWidth'>;
+export type Resolved = Required<Omit<EmbedOptions, 'src' | 'project' | 'lang' | 'gridWidth' | 'columns'>> &
+  Pick<EmbedOptions, 'src' | 'project' | 'lang' | 'gridWidth'> & { columns?: ColKey[] };
 
-export const DEFAULTS: Omit<Resolved, 'src' | 'project' | 'lang' | 'gridWidth'> = {
+export const DEFAULTS: Omit<Resolved, 'src' | 'project' | 'lang' | 'gridWidth' | 'columns'> = {
   height: 'auto',
   maxHeight: '70vh',
   theme: 'auto',
@@ -63,6 +81,7 @@ export const ATTRS = {
   zoom: 'data-zoom',
   grid: 'data-grid',
   gridWidth: 'data-grid-width',
+  columns: 'data-columns',
   collapsed: 'data-collapsed',
   toolbar: 'data-toolbar',
   png: 'data-png',
@@ -100,6 +119,13 @@ function check(key: Key, v: unknown): unknown {
       return (ZOOM_OPTIONS as readonly unknown[]).includes(v) ? v : undefined;
     case 'collapsed':
       return v === 'file' || v === 'all' || v === 'none' ? v : undefined;
+    case 'columns': {
+      const list = typeof v === 'string' ? v.split(/[\s,]+/).filter(Boolean) : Array.isArray(v) ? v : null;
+      if (!list || !list.length) return undefined;
+      const keys = list.map((x) => COLUMN_NAMES[String(x).toLowerCase()]);
+      if (keys.some((k) => !k)) return undefined;
+      return [...new Set<ColKey>(['name', ...(keys as ColKey[])])];
+    }
     case 'gridWidth': {
       const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : NaN;
       return n >= 100 && n <= 2400 ? n : undefined;
@@ -118,6 +144,7 @@ const EXPECTED: Record<Key, string> = {
   zoom: "'day', 'week', 'month', 'quarter' or 'fit'",
   grid: 'true or false',
   gridWidth: 'a number of pixels, 100 to 2400',
+  columns: 'a list of: no, name, owner, start, end, duration',
   collapsed: "'file', 'all' or 'none'",
   toolbar: 'true or false',
   png: 'true or false',
