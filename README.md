@@ -13,7 +13,7 @@ npm run dev      # dev server on src/ (opens /app/index.html), reloads on change
 npm run build    # vite build -> dist/gantt.html, one self-contained file, and dist/gantt.schema.json
 ```
 
-The code is TypeScript in `src/core`, `src/render` and `src/app`, plus the not-yet-migrated original script in `src/legacy`, which is one factory: `createInstance(container, options)` builds an independent editor inside any element (also inside a shadow root) and returns a handle with `destroy()`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers, the legacy scope and how to move code out of it.
+The code is strict TypeScript in layers (`src/core`, `render`, `viewer`, `io`, `editor`, `app`). `createEditor(container, options)` (`src/editor/editor.ts`) builds an independent editor inside any element (also inside a shadow root) and returns a handle with `destroy()`; `createViewer(container, { project })` (`src/viewer/viewer.ts`) builds a read-only chart from the same base, without the editing and file code. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers, the instance context and its hooks.
 
 `reference/gantt-0.html` is the original single file, kept as a baseline for comparison (see Tests).
 
@@ -31,7 +31,7 @@ npm run test:e2e:webkit  # one project (also :chrome, :msedge, :firefox)
 npm run test:perf        # only the @perf timing budgets
 ```
 
-- The suite is the 234 checks of the original script (229 outside Chromium: touch input and PDF need Chromium and are reported as skipped), plus checks added since (format 1 compatibility; several instances, shadow root and `destroy()` on test pages built from `tests/pages/` into `dist-test/`). Each check is a named soft assertion; a reporter prints, per project, the checks run per legacy section against `tests/e2e/parity/legacy-checks.json`, the added checks apart, and the console errors.
+- The suite is the 234 checks of the original script (229 outside Chromium: touch input and PDF need Chromium and are reported as skipped), plus checks added since (format 1 compatibility; several instances, shadow root and `destroy()`; the read-only viewer and its bundle; the editor in a transformed container; on test pages built from `tests/pages/` into `dist-test/`). Each check is a named soft assertion; a reporter prints, per project, the checks run per legacy section against `tests/e2e/parity/legacy-checks.json`, the added checks apart, and the console errors.
 - Specs reach the page only through `window.ganttApp`, a test and debug surface (`src/app/debug-api.ts`), not a public API.
 - It runs on one worker: the drags use real pointer input and two checks are timing budgets.
 - `@perf`: 600-task full render (median < 40 ms) and drag work per frame (p95 < 10 ms). `PERF_SLACK` multiplies both (CI uses 2). The test retries twice; a pass after a retry shows as flaky.

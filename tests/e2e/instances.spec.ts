@@ -79,7 +79,7 @@ test('Two instances on one page', async ({ browser }) => {
   await page.evaluate(() => window.handles[1].destroy());
   await page.waitForTimeout(50);
   const one = (await ev<string[]>('window.probe.liveListeners()')).length;
-  eq(await ev(`[document.querySelector('#host1').children.length, document.querySelectorAll('.gantt').length, [...document.querySelectorAll('style')].filter((s) => s.textContent.includes('.gantt{')).length]`), [0, 1, 1], 'destroy removes its DOM and styles');
+  eq(await ev(`[document.querySelector('#host1').children.length, document.querySelectorAll('.gantt').length, [...document.querySelectorAll('style')].filter((s) => /\\.gantt\\s*\\{/.test(s.textContent)).length]`), [0, 1, 1], 'destroy removes its DOM and styles');
   ok(one > 0 && one * 2 === both, 'destroy releases its window and document listeners', { both, one });
   await page.keyboard.press('Delete'); await page.mouse.move(700, 400); await page.mouse.move(900, 400); await page.setViewportSize({ width: 1400, height: 860 }); await page.waitForTimeout(100);
   eq(await ev(`[${g(0)}.project.tasks.length, window.handles[1].destroyed]`), [21, true], 'events after destroy reach no destroyed instance');

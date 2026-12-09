@@ -1,11 +1,11 @@
 import { installProbe } from './probe';
-import { createInstance } from '../../src/legacy/scope.js';
+import { createEditor } from '../../src/editor/editor';
 import { createDebugApi } from '../../src/app/debug-api';
 import { PROJECT_B } from './pages';
 
 window.probe = installProbe();
 const mount = (i: number) => {
-  const h = createInstance(document.getElementById('host' + i)!, {
+  const h = createEditor(document.getElementById('host' + i)!, {
     autosaveKey: null,
     project: i ? PROJECT_B : null,
   });

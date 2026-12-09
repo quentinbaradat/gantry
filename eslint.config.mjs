@@ -1,5 +1,4 @@
-// Lint for the typed code. The legacy JavaScript (src/legacy/*.js) and the dense
-// browser specs (tests/e2e) are not linted; tsc checks the specs.
+// Lint for the code. The dense browser specs (tests/e2e) are not linted; tsc checks them.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
@@ -12,7 +11,6 @@ export default tseslint.config(
       'dist-test/**',
       'reference/**',
       'gantt.html',
-      'src/legacy/**/*.js',
       'tests/e2e/**',
       'tests/legacy/**',
       'tests/tools/**',

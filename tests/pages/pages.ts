@@ -1,7 +1,8 @@
 // Shared by the test pages: a second, smaller project, and the window members the specs use.
-import type { LegacyInstance } from '../../src/legacy/scope.js';
+import type { EditorInstance } from '../../src/editor/editor';
 import type { GanttDebugApi } from '../../src/app/debug-api';
 import type { Probe } from './probe';
+import type { ViewerInstance } from '../../src/viewer/viewer';
 
 export const PROJECT_B = JSON.stringify({
   format: 'gantt-planner',
@@ -19,9 +20,12 @@ declare global {
   interface Window {
     probe: Probe;
     /** two.html: the instances, left to right; shadow.html: the one instance. */
-    handles: LegacyInstance[];
+    handles: EditorInstance[];
     gantts: GanttDebugApi[];
     /** Creates a new instance in host i (after destroy()). */
     remount(i: number): void;
+    /** readonly.html: the viewer and the document it was given. */
+    viewer: ViewerInstance;
+    viewerDoc: string;
   }
 }

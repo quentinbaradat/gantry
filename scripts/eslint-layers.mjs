@@ -11,9 +11,7 @@ export const ALLOWED = {
   viewer: ['viewer', 'render', 'core', 'i18n'],
   io: ['io', 'viewer', 'render', 'core', 'i18n'],
   editor: ['editor', 'io', 'viewer', 'render', 'core', 'i18n'],
-  // legacy is the not-yet-migrated code; only the app entry may import it.
-  legacy: ['legacy', 'editor', 'io', 'viewer', 'render', 'core', 'i18n'],
-  app: ['app', 'legacy', 'editor', 'io', 'viewer', 'render', 'core', 'i18n'],
+  app: ['app', 'editor', 'io', 'viewer', 'render', 'core', 'i18n'],
 };
 const NO_PACKAGES = new Set(['core', 'i18n']);
 

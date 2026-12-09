@@ -1,0 +1,56 @@
+/**
+ * What io needs on top of the viewer's context: the document's file and history state,
+ * the id generator, the autosave keys, and a modal dialog (supplied by the editor).
+ */
+import { todayN } from '../core/dates';
+import { readProject, writeProject } from '../core/format';
+import { canonical } from '../core/history';
+import type { NewId } from '../core/ids';
+import type { Project } from '../core/model';
+import type { ViewState } from '../render/view';
+import type { Ctx } from '../viewer/context';
+
+/** Document state that is not in the document: undo stacks, saved state, file. */
+export interface DocState {
+  /** Undo and redo stacks (project snapshots). */
+  undo: string[];
+  redo: string[];
+  /** Canonical form of the document as last saved; null when it has never been. */
+  savedCanon: string | null;
+  fileHandle: FileSystemFileHandle | null;
+  fileName: string | null;
+}
+
+export interface ModalButton {
+  label: string;
+  value: string | number;
+  cls?: string;
+}
+
+export type IoCtx = Ctx & {
+  S: ViewState & DocState;
+  newId: NewId;
+  /** localStorage key of the autosave (null: no autosave), and the format-1 key read once. */
+  autosaveKey: string | null;
+  autosaveKeyV1: string | null;
+  autosaveTimer: number;
+  /** Nested dragenter count of a file dragged over the page. */
+  dragDepth: number;
+  /** A modal dialog: resolves with the value of the button clicked, null on Escape. bodyHTML is escaped by the caller. */
+  modal(title: string, bodyHTML: string, buttons: ModalButton[]): Promise<string | number | null>;
+};
+
+export const createDocState = (): DocState => ({
+  undo: [],
+  redo: [],
+  savedCanon: null,
+  fileHandle: null,
+  fileName: null,
+});
+
+export const canon = (c: IoCtx): string => canonical(c.P);
+export const isDirty = (c: IoCtx): boolean => c.S.savedCanon !== canon(c);
+export const serialize = (c: IoCtx): string => writeProject(c.P);
+/** Strict validation: throws a FormatError with a user-readable French message. */
+export const deserialize = (c: IoCtx, input: unknown): Project =>
+  readProject(input, { today: todayN(), newId: c.newId });

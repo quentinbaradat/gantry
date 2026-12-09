@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Test page: the read-only viewer</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden}
+#frame{height:100%}
+/* ?framed: inside an offset container that is transformed and contained, as a host page may do */
+.framed #frame{position:absolute;left:90px;top:70px;right:30px;bottom:30px;height:auto;transform:translateX(0);contain:paint;outline:2px solid #888}
+</style>
+</head>
+<body>
+<div id="frame"><div id="host" style="height:100%"></div></div>
+<script type="module" src="./readonly.ts"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Test page: the editor in an offset, transformed and contained container</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden}
+/* as a host page may do: an offset container that is transformed and contained */
+#frame{position:absolute;left:90px;top:70px;right:30px;bottom:30px;transform:translateX(0);contain:paint;outline:2px solid #888}
+</style>
+</head>
+<body>
+<div id="frame"><div id="host" style="height:100%"></div></div>
+<script type="module" src="./framed.ts"></script>
+</body>
+</html>

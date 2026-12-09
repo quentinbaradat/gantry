@@ -11,6 +11,6 @@ export default function globalSetup() {
   const root = join(import.meta.dirname, '..', '..');
   const vite = join(root, 'node_modules', 'vite', 'bin', 'vite.js');
   execFileSync(process.execPath, [vite, 'build', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
-  for (const page of ['two', 'shadow'])
+  for (const page of ['two', 'shadow', 'readonly', 'framed'])
     execFileSync(process.execPath, [vite, 'build', '--config', 'vite.pages.config.ts', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit', env: { ...process.env, GANTT_TEST_PAGE: page } });
 }

@@ -1,5 +1,5 @@
 import { installProbe } from './probe';
-import { createInstance } from '../../src/legacy/scope.js';
+import { createEditor } from '../../src/editor/editor';
 import { createDebugApi } from '../../src/app/debug-api';
 
 window.probe = installProbe();
@@ -10,7 +10,7 @@ shadow.appendChild(box);
 window.handles = [];
 window.gantts = [];
 window.remount = (i: number) => {
-  const h = createInstance(box, { autosaveKey: null });
+  const h = createEditor(box, { autosaveKey: null });
   window.handles[i] = h;
   window.gantts[i] = createDebugApi(h);
   window.ganttApp = window.gantts[i];

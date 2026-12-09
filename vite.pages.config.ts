@@ -2,7 +2,6 @@
 // self-contained like dist/gantt.html. Test pages are not part of the product.
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { legacyScope } from './scripts/vite/legacy-scope.ts';
 import { singleFile } from './scripts/vite/single-file.ts';
 
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -12,7 +11,7 @@ export default defineConfig({
   root: path('./tests/pages'),
   base: './',
   publicDir: false,
-  plugins: [legacyScope(path('./src/legacy/scope.js')), singleFile(`${page}.html`)],
+  plugins: [singleFile(`${page}.html`)],
   optimizeDeps: { noDiscovery: true, include: [] },
   build: {
     outDir: path('./dist-test'),

@@ -21,15 +21,17 @@ import {
   addWorkdays,
 } from '../core/dates';
 import { PALETTE } from '../core/colors';
-import type { LegacyInstance } from '../legacy/scope.js';
 import type { Project, Task } from '../core/model';
-import type { ProjectExtent, UiState, ViewRange, XlsxWorkbook } from '../legacy/scope.js';
+import type { ProjectExtent } from '../core/project-index';
+import type { ViewRange } from '../render/view';
+import type { EditorDebug, EditorInstance } from '../editor/editor';
+import type { XlsxWorkbook } from '../io/xlsx';
 
 export interface GanttDebugApi {
   /** The open project (live: replaced on New / Open). */
   readonly project: Project;
   /** UI state: zoom (ppd), selection, rows, undo stacks… */
-  readonly state: UiState;
+  readonly state: EditorDebug['state'];
   /** Visible timeline range. */
   readonly view: ViewRange;
   serialize(): string;
@@ -77,7 +79,7 @@ declare global {
 }
 
 /** The debug surface of one instance (each instance has its own; the app page exposes its single one). */
-export function createDebugApi(inst: LegacyInstance): GanttDebugApi {
+export function createDebugApi(inst: EditorInstance): GanttDebugApi {
   const d = inst.debug;
   return {
     get project() {

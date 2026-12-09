@@ -1,0 +1,104 @@
+/** The task list: which rows are shown, and their markup. */
+import { safeColor } from '../core/colors';
+import { fr } from '../core/dates';
+import { childrenOf, getTask, isSummary, taskColor } from '../core/project-index';
+import { durationOf } from '../core/schedule';
+import { esc, norm } from '../core/text';
+import { type RenderCtx, type Row, ROW } from './view';
+
+export const durText = (n: number | null | undefined): string => (n == null ? '' : n + ' j');
+
+/** S.rows: the tree in display order, folded, or filtered (matches and their ancestors). */
+export function buildRows(r: RenderCtx): void {
+  const { P, idx, S } = r;
+  const f = norm(S.filter).trim();
+  let keep: Set<string> | null = null;
+  if (f) {
+    keep = new Set();
+    for (const t of P.tasks)
+      if (norm(t.name).includes(f) || norm(t.owner).includes(f)) {
+        let c = getTask(idx, t.id);
+        while (c && !keep.has(c.id)) {
+          keep.add(c.id);
+          c = getTask(idx, c.parent);
+        }
+      }
+  }
+  const rows: Row[] = [];
+  const walk = (list: readonly import('../core/model').Task[], lvl: number) => {
+    for (const t of list) {
+      if (keep && !keep.has(t.id)) continue;
+      const ks = childrenOf(idx, t.id);
+      rows.push({ t, lvl, has: ks.length > 0 });
+      if (ks.length && (keep || !t.collapsed)) walk(ks, lvl + 1);
+    }
+  };
+  walk(childrenOf(idx, null), 0);
+  S.rows = rows;
+  S.rowIndex = new Map(rows.map((x, i) => [x.t.id, i]));
+  S.filterSet = keep;
+}
+
+/** S.pinRows: pinned rows in plan order (also under a folded parent), at most `cap`. */
+export function buildPins(r: RenderCtx, cap: number): void {
+  const { idx, S } = r;
+  const out: Row[] = [];
+  const walk = (list: readonly import('../core/model').Task[]) => {
+    for (const t of list) {
+      if (t.pinned && (!S.filterSet || S.filterSet.has(t.id))) out.push({ t, lvl: 0, has: false });
+      walk(childrenOf(idx, t.id));
+    }
+  };
+  walk(childrenOf(idx, null));
+  S.pinHidden = Math.max(0, out.length - cap);
+  S.pinRows = out.slice(0, cap);
+  S.pinIndex = new Map(S.pinRows.map((x, i) => [x.t.id, i]));
+}
+
+const CHEV =
+  '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>';
+const PIN =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/></svg>';
+
+/** One grid row at index i. `pin`: in the pinned band. Editable rows have a reorder grip and a colour dot (r.edit). */
+export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string {
+  const t = row.t,
+    sum = isSummary(r.idx, t),
+    f = norm(r.S.filter).trim();
+  const dim = f && !(norm(t.name).includes(f) || norm(t.owner).includes(f));
+  const col = safeColor(taskColor(r.idx, t));
+  const tw = row.has
+    ? `<button class="tw${t.collapsed && !f ? ' closed' : ''}" data-act="toggle" title="Réduire / développer">${CHEV}</button>`
+    : '<span class="tw-sp"></span>';
+  const ic =
+    t.kind === 'milestone'
+      ? `<span class="msi" style="color:${col}">◆</span>`
+      : !sum
+        ? ''
+        : r.edit
+          ? r.edit.colorDot(col)
+          : `<span class="cdot" style="background:${col};cursor:default"></span>`;
+  const lead = pin
+    ? '<span style="width:14px;flex:none"></span>'
+    : r.edit
+      ? r.edit.grip
+      : '<span style="width:14px;flex:none"></span>';
+  const pinTitle = t.pinned ? 'Détacher la ligne' : 'Épingler la ligne';
+  return (
+    `<div class="row cols${sum ? ' group' : ''}${r.S.sel.has(t.id) ? ' sel' : ''}${dim ? ' dim' : ''}" data-id="${esc(t.id)}" style="top:${i * ROW}px">` +
+    `<div class="c c-wbs">${lead}<span>${esc(r.idx.wbs.get(t.id))}</span></div>` +
+    `<div class="c c-name" data-f="name"><span style="width:${row.lvl * 16}px;flex:none"></span>${tw}${ic}<span class="lbl" title="${esc(t.name)}">${esc(t.name)}</span><button class="pinb${t.pinned ? ' on' : ''}" data-act="pin" title="${pinTitle}" aria-label="${pinTitle}">${PIN}</button></div>` +
+    `<div class="c c-owner" data-f="owner">${esc(t.owner)}</div>` +
+    `<div class="c c-start" data-f="start">${fr(t.start)}</div><div class="c c-end" data-f="end">${fr(t.end)}</div>` +
+    `<div class="c c-dur" data-f="dur">${t.kind === 'milestone' ? '0 j' : durText(durationOf(r.P.settings, t, t.start, t.end))}</div></div>`
+  );
+}
+
+/** Rows of the drawn window, plus the editor's "add a task" row at the end. */
+export function gridMarkup(r: RenderCtx): string {
+  let s = '';
+  const n = r.S.rows.length;
+  for (let i = r.Win.r0; i < Math.min(r.Win.r1, n); i++) s += rowHTML(r, r.S.rows[i]!, i);
+  if (r.edit && !r.S.filter && r.Win.r1 >= n) s += r.edit.addRow(n);
+  return s;
+}

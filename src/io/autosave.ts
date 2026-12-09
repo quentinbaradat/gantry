@@ -1,0 +1,77 @@
+/** Autosave in localStorage: the document, whether it was saved, and the view preferences. */
+import type { IoCtx } from './context';
+import { isDirty, serialize } from './context';
+
+/** What the autosave holds (also what an embedding page passes as `project`). */
+export interface Autosave {
+  /** The document (file text, or a parsed file object). */
+  doc: unknown;
+  /** The document had unsaved changes. */
+  dirty?: boolean;
+  fileName?: string | null;
+  ui?: {
+    ppd?: number;
+    gw?: number;
+    colW?: Partial<Record<string, number>>;
+    dark?: boolean;
+    /** Scroll position and timeline range. */
+    sl?: number;
+    st?: number;
+    vs?: number;
+    ve?: number;
+  };
+}
+
+export function scheduleAutosave(c: IoCtx): void {
+  c.life.clearTimeout(c.autosaveTimer);
+  c.autosaveTimer = c.life.setTimeout(() => flushAutosave(c), 350);
+}
+
+export function flushAutosave(c: IoCtx): void {
+  c.life.clearTimeout(c.autosaveTimer);
+  if (!c.autosaveKey || c.destroyed) return;
+  const { S, V, els } = c;
+  const data: Autosave = {
+    doc: serialize(c),
+    dirty: isDirty(c),
+    fileName: S.fileName,
+    ui: {
+      ppd: S.ppd,
+      gw: S.gw,
+      colW: S.colW,
+      dark: S.dark,
+      sl: els.sc.scrollLeft,
+      st: els.sc.scrollTop,
+      vs: V.start,
+      ve: V.end,
+    },
+  };
+  try {
+    localStorage.setItem(c.autosaveKey, JSON.stringify(data));
+  } catch {
+    /* storage unavailable or full */
+  }
+}
+
+/** The last autosave, or null. The format-1 key is read only when there is no format-2 autosave. */
+export function readAutosave(c: IoCtx): Autosave | null {
+  if (!c.autosaveKey) return null;
+  try {
+    const raw =
+      localStorage.getItem(c.autosaveKey) ?? (c.autosaveKeyV1 && localStorage.getItem(c.autosaveKeyV1));
+    return raw ? (JSON.parse(raw) as Autosave) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function installAutosave(c: IoCtx): void {
+  c.life.listen(window, 'pagehide', () => flushAutosave(c));
+  c.life.listen(window, 'beforeunload', (e) => {
+    flushAutosave(c);
+    if (isDirty(c)) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+}

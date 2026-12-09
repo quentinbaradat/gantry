@@ -1,0 +1,255 @@
+/**
+ * Building one instance: the element, its lifecycle (listeners, timers and frames that
+ * destroy() removes), keyboard activation between instances, the context, and the
+ * navigation base. The read-only viewer (viewer.ts) and the editor (src/editor) both
+ * start here, with their own chrome.
+ */
+import { todayN } from '../core/dates';
+import { blankProject } from '../core/project';
+import { createIndex } from '../core/project-index';
+import { SVG_CSS, SVG_CSS_VIEW } from '../render/svg-css';
+import { type EditMarkup, ZOOMS, createViewState, type ZoomMode } from '../render/view';
+import type { Ctx, Els, Lifecycle } from './context';
+import { req } from './context';
+import { onResize, renderAll } from './draw';
+import { installDrag } from './drag';
+import { installKeyboard } from './keyboard';
+import { fitProject, goToday, setAllCollapsed, setZoom, toggleTheme } from './navigation';
+import { closePanel, installDetailsPanel, openPanel } from './panel';
+import { installPointer } from './pointer';
+import { type Chrome, shellHTML } from './shell';
+import STYLES from './styles.css?inline';
+import { applyIcons } from './ui';
+
+export interface Instance {
+  /** The instance element (`.gantt`). */
+  readonly element: HTMLElement;
+  /** Removes the element, its listeners, timers and frames. Idempotent. */
+  destroy(): void;
+  readonly destroyed: boolean;
+  /** This instance has the keyboard. */
+  readonly active: boolean;
+}
+
+function lifecycle(signal: AbortSignal, timers: Set<number>, frames: Set<number>): Lifecycle {
+  return {
+    listen(t: EventTarget, type: string, fn: (e: never) => void, o?: boolean | AddEventListenerOptions) {
+      t.addEventListener(type, fn as EventListener, {
+        ...(typeof o === 'object' ? o : { capture: !!o }),
+        signal,
+      });
+    },
+    // window.* is read at call time (tests wrap requestAnimationFrame)
+    setTimeout(fn, ms) {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        fn();
+      }, ms);
+      timers.add(id);
+      return id;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+      window.clearTimeout(id);
+    },
+    raf(fn) {
+      const id = window.requestAnimationFrame((t) => {
+        frames.delete(id);
+        fn(t);
+      });
+      frames.add(id);
+      return id;
+    },
+    caf(id) {
+      frames.delete(id);
+      window.cancelAnimationFrame(id);
+    },
+  };
+}
+
+function lookup(c: { host: HTMLElement }): Els {
+  const q = <E extends Element = HTMLElement>(id: string) => req<E>(c, '#' + id);
+  return {
+    sc: q('scroller'),
+    sheet: q('sheet'),
+    chart: q('chart'),
+    hdr: q('hdr'),
+    hdrWrap: q('hdrWrap'),
+    chartWrap: q('chartWrap'),
+    pinWrap: q('pinWrap'),
+    gridRows: q('gridRows'),
+    corner: q('corner'),
+    split: q('split'),
+    empty: q('empty'),
+    lyBg: q('lyBg'),
+    lySel: q('lySel'),
+    lyMarkers: q('lyMarkers'),
+    lyDeps: q('lyDeps'),
+    lyBars: q('lyBars'),
+    lyOver: q('lyOver'),
+    hBg: q('hBg'),
+    hOv: q('hOv'),
+    hPills: q('hPills'),
+    rowHover: q('rowHover'),
+    pinChart: q('pinChart'),
+    pinRows: q('pinRows'),
+    pinBg: q('pinBg'),
+    pinSel: q('pinSel'),
+    pinMarkers: q('pinMarkers'),
+    pinBars: q('pinBars'),
+    pinOv: q('pinOv'),
+    tip: q('tip'),
+    toasts: q('toasts'),
+    panel: q('panel'),
+    panelTitle: q('panelTitle'),
+    panelBody: q('panelBody'),
+    stCount: q('stCount'),
+    stHint: q('stHint'),
+    cornerInfo: q('cornerInfo'),
+    projNameText: q('projNameText'),
+    search: q('search'),
+  };
+}
+
+/** What an assembly (viewer or editor) adds to the base. */
+export interface Assembly {
+  chrome: Chrome;
+  /** Icon paths by name, for the chrome's [data-ic] elements. */
+  icons: Record<string, string>;
+  /** Extra page CSS and SVG CSS (the editor's). */
+  css?: string;
+  svgCss?: string;
+  /** The edit handles' markup (the editor's). */
+  edit?: EditMarkup | null;
+}
+
+/**
+ * A new instance in `container` (an element or a shadow root). The returned context has a
+ * placeholder project: the caller loads one, renders, then calls observeResize().
+ */
+export function createBase(
+  container: Element | ShadowRoot,
+  a: Assembly,
+): { c: Ctx; inst: Instance; observeResize(): void } {
+  const host = document.createElement('div');
+  host.className = 'gantt';
+  host.dataset.theme = 'light';
+  host.innerHTML = `<style>${STYLES}${a.css ?? ''}</style>${shellHTML(a.chrome)}`;
+  container.appendChild(host);
+  const st = document.createElement('style');
+  st.textContent = SVG_CSS + SVG_CSS_VIEW + (a.svgCss ?? '');
+  host.prepend(st);
+
+  const life = new AbortController(),
+    timers = new Set<number>(),
+    frames = new Set<number>();
+  const c: Ctx = {
+    P: blankProject(todayN(), ''),
+    idx: createIndex(),
+    S: createViewState(),
+    V: { start: NaN, end: NaN },
+    Win: { r0: 0, r1: 0, d0: 0, d1: 0 },
+    edit: a.edit ?? null,
+    host,
+    root: host.getRootNode() as Document | ShadowRoot,
+    els: lookup({ host }),
+    barEls: new Map(),
+    gridEls: new Map(),
+    depEls: new Map(),
+    pinBarEls: new Map(),
+    pinGridEls: new Map(),
+    D: null,
+    hooks: {},
+    panelModes: {},
+    life: lifecycle(life.signal, timers, frames),
+    active: false,
+    destroyed: false,
+    hint: a.chrome.hint,
+    hoverRow: -1,
+    tipTimer: 0,
+    tipFor: null,
+    icons: a.icons,
+  };
+
+  // Keyboard and window-level events go to one instance: the last one pressed or focused.
+  const token = {};
+  const activate = () => {
+    if (!c.active && !c.destroyed)
+      document.dispatchEvent(new CustomEvent('gantt:activate', { detail: token }));
+  };
+  c.life.listen(document, 'gantt:activate', (e) => {
+    c.active = (e as CustomEvent).detail === token;
+  });
+  host.addEventListener('pointerdown', activate, true);
+  host.addEventListener('focusin', activate);
+  activate();
+
+  let resizeObs: ResizeObserver | null = null;
+  const inst: Instance = {
+    element: host,
+    destroy() {
+      if (c.destroyed) return;
+      c.hooks.beforeDestroy?.();
+      c.destroyed = true;
+      c.active = false;
+      life.abort();
+      for (const id of timers) window.clearTimeout(id);
+      for (const id of frames) window.cancelAnimationFrame(id);
+      timers.clear();
+      frames.clear();
+      resizeObs?.disconnect();
+      host.remove();
+    },
+    get destroyed() {
+      return c.destroyed;
+    },
+    get active() {
+      return c.active;
+    },
+  };
+
+  installDrag(c);
+  installPointer(c);
+  installKeyboard(c);
+  installDetailsPanel(c);
+  bindNavigationBar(c);
+  applyIcons(c, host);
+  const observeResize = () => {
+    resizeObs = new ResizeObserver(() => onResize(c));
+    resizeObs.observe(c.els.sc);
+  };
+  return { c, inst, observeResize };
+}
+
+/** The navigation buttons both chromes have (and the viewer's PNG button). */
+function bindNavigationBar(c: Ctx): void {
+  const on = (id: string, fn: (e: MouseEvent) => void) =>
+    c.host.querySelector('#' + id)?.addEventListener('click', fn as EventListener);
+  on('bTheme', () => toggleTheme(c));
+  on('bCollapse', () => setAllCollapsed(c, true));
+  on('bExpand', () => setAllCollapsed(c, false));
+  on('bFit', () => fitProject(c));
+  on('bToday', () => goToday(c));
+  on('bDetails', () => {
+    if (c.S.sel.size) openPanel(c, 'task', [...c.S.sel][0]);
+  });
+  on('panelClose', () => closePanel(c));
+  on('zoomSeg', (e) => {
+    const z = (e.target as HTMLElement).dataset.z as ZoomMode | undefined;
+    if (z) setZoom(c, ZOOMS[z]);
+  });
+  const search = c.els.search;
+  search.addEventListener('input', () => {
+    c.S.filter = search.value;
+    renderAll(c);
+  });
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      search.value = '';
+      c.S.filter = '';
+      renderAll(c);
+      search.blur();
+      e.stopPropagation();
+    }
+  });
+}
