@@ -1,20 +1,20 @@
 /* The editor's chrome: dialogs, menus and popovers, form fields, inline editor, drag
    feedback and cursors, print. Appended after src/viewer/styles.css. */
-#toolbar {
+.gantt #toolbar {
   height: 44px;
   border-bottom: 1px solid var(--line);
   background: var(--bg2);
 }
-#dirtyDot {
+.gantt #dirtyDot {
   color: var(--acc);
   font-size: 12px;
   line-height: 1;
   visibility: hidden;
 }
-#dirtyDot.on {
+.gantt #dirtyDot.on {
   visibility: visible;
 }
-.menu {
+.gantt .menu {
   position: absolute;
   z-index: 60;
   background: var(--bg);
@@ -24,7 +24,7 @@
   padding: 5px;
   min-width: 190px;
 }
-.menu button {
+.gantt .menu button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -37,14 +37,14 @@
   text-align: left;
   color: var(--tx);
 }
-.menu button:hover {
+.gantt .menu button:hover {
   background: var(--bg3);
 }
-#pinChart .z-dep,
-#pinChart .dot-v {
+.gantt #pinChart .z-dep,
+.gantt #pinChart .dot-v {
   display: none;
 }
-.grip {
+.gantt .grip {
   width: 14px;
   height: 22px;
   display: grid;
@@ -55,14 +55,14 @@
   touch-action: none;
   flex: none;
 }
-.row:hover .grip,
-.row.sel .grip {
+.gantt .row:hover .grip,
+.gantt .row.sel .grip {
   opacity: 0.8;
 }
-.cdot:hover {
+.gantt .cdot:hover {
   outline: 2px solid var(--line2);
 }
-.cell-input {
+.gantt .cell-input {
   width: 100%;
   height: 26px;
   border: 1px solid var(--acc);
@@ -74,7 +74,7 @@
   font-weight: 400;
   font-size: 13px;
 }
-.addrow {
+.gantt .addrow {
   color: var(--tx3);
   border-bottom: 0;
   padding-left: calc(var(--c-wbs) + 2px);
@@ -84,10 +84,10 @@
   cursor: pointer;
   background: none;
 }
-.addrow:hover {
+.gantt .addrow:hover {
   color: var(--acc);
 }
-#dropLine {
+.gantt #dropLine {
   position: absolute;
   height: 2px;
   background: var(--acc);
@@ -96,7 +96,7 @@
   pointer-events: none;
   display: none;
 }
-#dropLine::before {
+.gantt #dropLine::before {
   content: '';
   position: absolute;
   left: -3px;
@@ -106,7 +106,7 @@
   border-radius: 50%;
   background: var(--acc);
 }
-#dropRow {
+.gantt #dropRow {
   position: absolute;
   left: 0;
   right: 0;
@@ -117,7 +117,7 @@
   pointer-events: none;
   display: none;
 }
-#float {
+.gantt #float {
   position: absolute;
   left: 0;
   top: 0;
@@ -133,12 +133,12 @@
   display: none;
   font-variant-numeric: tabular-nums;
 }
-#float small {
+.gantt #float small {
   opacity: 0.72;
   font-size: 11px;
   margin-left: 6px;
 }
-#dragChip {
+.gantt #dragChip {
   position: absolute;
   left: 0;
   top: 0;
@@ -157,7 +157,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#modalBack {
+.gantt #modalBack {
   position: absolute;
   inset: 0;
   background: rgba(20, 26, 40, 0.38);
@@ -167,7 +167,7 @@
   justify-content: center;
   padding: 16px;
 }
-#modal {
+.gantt #modal {
   background: var(--bg);
   border-radius: 12px;
   box-shadow: var(--shadow);
@@ -177,30 +177,30 @@
   display: flex;
   flex-direction: column;
 }
-#modal h2 {
+.gantt #modal h2 {
   font-size: 16px;
   margin: 0;
   padding: 18px 20px 6px;
 }
-#modalBody {
+.gantt #modalBody {
   padding: 6px 20px 14px;
   color: var(--tx2);
   overflow: auto;
   line-height: 1.5;
 }
-#modalFoot {
+.gantt #modalFoot {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px 16px;
 }
-#modal .keys {
+.gantt #modal .keys {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 5px 16px;
   font-size: 12.5px;
 }
-kbd {
+.gantt kbd {
   background: var(--bg3);
   border: 1px solid var(--line2);
   border-bottom-width: 2px;
@@ -210,7 +210,7 @@ kbd {
   white-space: nowrap;
   color: var(--tx);
 }
-#dropZone {
+.gantt #dropZone {
   position: absolute;
   inset: 10px;
   border: 2px dashed var(--acc);
@@ -226,7 +226,7 @@ kbd {
   font-weight: 600;
   pointer-events: none;
 }
-.pop {
+.gantt .pop {
   position: absolute;
   z-index: 70;
   background: var(--bg);
@@ -235,13 +235,13 @@ kbd {
   box-shadow: var(--shadow);
   padding: 8px;
 }
-.swatches {
+.gantt .swatches {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   max-width: 190px;
 }
-.sw {
+.gantt .sw {
   width: 22px;
   height: 22px;
   border-radius: 6px;
@@ -250,28 +250,28 @@ kbd {
   padding: 0;
   position: relative;
 }
-.sw.on {
+.gantt .sw.on {
   box-shadow:
     0 0 0 2px var(--bg),
     0 0 0 4px var(--acc);
 }
-.sw.auto {
+.gantt .sw.auto {
   background: var(--bg3);
   color: var(--tx2);
   font-size: 10px;
   line-height: 18px;
   text-align: center;
 }
-#linkPop {
+.gantt #linkPop {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 3px;
 }
-.f input[type='text'],
-.f input[type='number'],
-.f select,
-.f textarea {
+.gantt .f input[type='text'],
+.gantt .f input[type='number'],
+.gantt .f select,
+.gantt .f textarea {
   width: 100%;
   height: 32px;
   border: 1px solid var(--line2);
@@ -280,54 +280,54 @@ kbd {
   background: var(--bg);
   outline: none;
 }
-.f textarea {
+.gantt .f textarea {
   height: 92px;
   padding: 6px 8px;
   resize: vertical;
 }
-.f input:focus,
-.f select:focus,
-.f textarea:focus {
+.gantt .f input:focus,
+.gantt .f select:focus,
+.gantt .f textarea:focus {
   border-color: var(--acc);
   box-shadow: 0 0 0 3px var(--acc-s);
 }
-.f input:disabled {
+.gantt .f input:disabled {
   background: var(--bg2);
   color: var(--tx3);
 }
-.f3 {
+.gantt .f3 {
   display: grid;
   grid-template-columns: 1fr 1fr 70px;
   gap: 8px;
 }
-.chk {
+.gantt .chk {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 9px;
   cursor: pointer;
 }
-.range {
+.gantt .range {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.range input[type='range'] {
+.gantt .range input[type='range'] {
   flex: 1;
   accent-color: var(--acc);
 }
-.range output {
+.gantt .range output {
   width: 38px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.chips {
+.gantt .chips {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin-bottom: 6px;
 }
-.chip {
+.gantt .chip {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -336,13 +336,13 @@ kbd {
   padding: 3px 3px 3px 8px;
   font-size: 12.5px;
 }
-.chip span {
+.gantt .chip span {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mk-item {
+.gantt .mk-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -350,35 +350,35 @@ kbd {
   border-radius: 7px;
   cursor: pointer;
 }
-.mk-item:hover {
+.gantt .mk-item:hover {
   background: var(--bg2);
 }
-.mk-item .mk-c {
+.gantt .mk-item .mk-c {
   width: 4px;
   height: 26px;
   border-radius: 2px;
   flex: none;
 }
-.mk-item .mk-t {
+.gantt .mk-item .mk-t {
   flex: 1;
   min-width: 0;
 }
-.mk-item b {
+.gantt .mk-item b {
   display: block;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mk-item small {
+.gantt .mk-item small {
   color: var(--tx3);
   font-size: 11.5px;
 }
-.radios {
+.gantt .radios {
   display: flex;
   gap: 6px;
 }
-.radios label {
+.gantt .radios label {
   flex: 1;
   display: flex;
   align-items: center;
@@ -390,21 +390,21 @@ kbd {
   color: var(--tx2);
   font-size: 12px;
 }
-.radios input {
+.gantt .radios input {
   display: none;
 }
-.radios label.on {
+.gantt .radios label.on {
   border-color: var(--acc);
   color: var(--acc);
   background: var(--acc-s);
 }
-.datew {
+.gantt .datew {
   position: relative;
 }
-.datew input[type='text'] {
+.gantt .datew input[type='text'] {
   padding-right: 30px;
 }
-.datew button {
+.gantt .datew button {
   position: absolute;
   right: 3px;
   top: 3px;
@@ -418,11 +418,11 @@ kbd {
   display: grid;
   place-items: center;
 }
-.datew button:hover {
+.gantt .datew button:hover {
   background: var(--bg3);
   color: var(--tx);
 }
-.datew input[type='date'] {
+.gantt .datew input[type='date'] {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -456,35 +456,30 @@ kbd {
 }
 
 /* Print: landscape, no chrome, the full timeline as one SVG */
-#printRoot {
+.gantt #printRoot {
   display: none;
 }
+/* The page itself (html, body, @page) is the host page's: src/app/index.html sets it for the app. */
 @media print {
-  @page {
-    size: A4 landscape;
-    margin: 8mm;
-  }
-  html,
-  body,
   .gantt {
     height: auto;
     overflow: visible;
     background: #fff;
   }
-  #app,
-  #float,
-  #tip,
-  #toasts,
-  #modalBack,
-  #dropZone,
-  .menu,
-  .pop {
+  .gantt #app,
+  .gantt #float,
+  .gantt #tip,
+  .gantt #toasts,
+  .gantt #modalBack,
+  .gantt #dropZone,
+  .gantt .menu,
+  .gantt .pop {
     display: none !important;
   }
-  #printRoot {
+  .gantt #printRoot {
     display: block;
   }
-  #printRoot h1 {
+  .gantt #printRoot h1 {
     font:
       600 14px -apple-system,
       'Segoe UI',
@@ -494,12 +489,12 @@ kbd {
     margin: 0 0 6px;
     color: #1f2733;
   }
-  #printRoot svg {
+  .gantt #printRoot svg {
     display: block;
     width: 100%;
     height: auto;
   }
-  #printRoot.fit svg {
+  .gantt #printRoot.fit svg {
     max-height: 178mm;
   }
 }

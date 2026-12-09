@@ -4,7 +4,7 @@
  * changes once, on drop, through mutate().
  */
 import type { MoveTarget } from '../core/commands';
-import { monday, nearestMonday, fr } from '../core/dates';
+import { monday, nearestMonday } from '../core/dates';
 import type { Task } from '../core/model';
 import { childrenOf, descendantsOf, getTask, isSummary, movableLeaves, topMost } from '../core/project-index';
 import { assignDates } from '../core/schedule';
@@ -110,14 +110,14 @@ function startMove(c: EditorCtx, t: Task, e: Press): void {
           const m = nearestMonday(ps + raw);
           delta = m - ps;
           guide = m;
-          hint = 'semaine';
+          hint = c.t.snapWeek;
         } else if (this.shift) {
           const edges = t.kind === 'milestone' ? [ps] : [ps, pe + 1];
           const b = nearestSnap(c, edges, raw, snaps);
           if (b) {
             delta = b.delta;
             guide = b.at;
-            hint = 'aimant';
+            hint = c.t.snapEdge;
           }
         }
         const over = new Map<string, { start: number; end: number }>();
@@ -128,11 +128,10 @@ function startMove(c: EditorCtx, t: Task, e: Press): void {
           en = pe + delta,
           row = S.rowIndex.get(t.id) ?? 0;
         setHdrHi(c, s, en);
-        const sign = delta > 0 ? '+' : '';
         const n = items.length;
         showFloat(
           c,
-          `${rangeLabel(c, s, en, t)}${n > 1 ? `<small>${n} tâches · ${sign}${delta} j</small>` : ''}${hint ? `<small>${hint}</small>` : ''}`,
+          `${rangeLabel(c, s, en, t)}${n > 1 ? `<small>${c.t.movedTasks(n, c.t.dayOffset(delta))}</small>` : ''}${hint ? `<small>${hint}</small>` : ''}`,
           (Xr(c, s) + Xr(c, en + 1)) / 2,
           row,
         );
@@ -183,7 +182,7 @@ function startResize(c: EditorCtx, t: Task, side: 'l' | 'r', e: Press): void {
           if (this.alt) {
             s = nearestMonday(t0 + raw);
             guide = s;
-            hint = 'semaine';
+            hint = c.t.snapWeek;
           } else {
             s = t0 + Math.round(raw);
             if (this.shift) {
@@ -191,7 +190,7 @@ function startResize(c: EditorCtx, t: Task, side: 'l' | 'r', e: Press): void {
               if (b) {
                 s = b.at;
                 guide = b.at;
-                hint = 'aimant';
+                hint = c.t.snapEdge;
               }
             }
           }
@@ -201,7 +200,7 @@ function startResize(c: EditorCtx, t: Task, side: 'l' | 'r', e: Press): void {
             const m = nearestMonday(t1 + 1 + raw);
             en = m - 1;
             guide = m;
-            hint = 'semaine';
+            hint = c.t.snapWeek;
           } else {
             en = t1 + Math.round(raw);
             if (this.shift) {
@@ -209,7 +208,7 @@ function startResize(c: EditorCtx, t: Task, side: 'l' | 'r', e: Press): void {
               if (b) {
                 en = b.at - 1;
                 guide = b.at;
-                hint = 'aimant';
+                hint = c.t.snapEdge;
               }
             }
           }
@@ -256,7 +255,7 @@ function startProgressDrag(c: EditorCtx, t: Task, e: Press): void {
         v = this.alt ? Math.round(v) : Math.round(v / 5) * 5;
         val = v;
         paintBar(c, t.id, t.start!, t.end!, v);
-        showFloat(c, `Avancement : ${v} %`, base + (w * v) / 100, c.S.rowIndex.get(t.id) ?? 0);
+        showFloat(c, c.t.progressLabel(v), base + (w * v) / 100, c.S.rowIndex.get(t.id) ?? 0);
       },
       commit() {
         const v = val;
@@ -378,7 +377,7 @@ export function startMarkerDrag(
         setHdrHi(c, date, end ?? date);
         showFloat(
           c,
-          end != null ? `${fr(date)} → ${fr(end)}` : fr(date),
+          end != null ? `${c.t.date(date)} → ${c.t.date(end)}` : c.t.date(date),
           Xr(c, date),
           rowAt(els.sc.scrollTop) + 1,
         );
@@ -613,7 +612,7 @@ export function startReorder(
           block.add(t.id);
           for (const d of descendantsOf(idx, t)) block.add(d.id);
         }
-        chip.textContent = moved.length > 1 ? `${moved.length} éléments` : moved[0]!.name;
+        chip.textContent = moved.length > 1 ? c.t.nItems(moved.length) : moved[0]!.name;
         chip.style.display = 'block';
       },
       update() {

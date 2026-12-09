@@ -2,21 +2,29 @@
  * The instance markup: the plan area (grid, header, chart, pinned band, side panel,
  * status bar) is common; the bars above it and the overlays come from the assembly
  * (the viewer's, or the editor's chrome in src/editor/chrome.ts).
+ *
+ * The markup has no text of its own: elements name their text with data-i18n attributes
+ * (keys of the language table), and applyStrings fills them, again on a language change.
+ *   data-i18n="key"       text content
+ *   data-i18n-html="key"  inner HTML (the table's value is trusted markup)
+ *   data-i18n-title, data-i18n-aria, data-i18n-ph   title, aria-label, placeholder
  */
+import { type TextKey, type ViewStrings, textOf } from '../i18n';
+
 export interface Chrome {
   /** Bars above the plan. */
   bars: string;
   /** Extra layers of the grid body (drop indicators). */
   gridExtras: string;
-  /** Content of the empty-plan message. */
-  empty: string;
+  /** Text key of the empty-plan message. */
+  empty: TextKey;
   /** Elements after #app: tooltip, toasts, and the assembly's own overlays. */
   overlays: string;
-  /** Status bar hint. */
-  hint: string;
+  /** Text key of the status bar hint. */
+  hint: TextKey;
 }
 
-const RS = 'title="Glisser pour redimensionner, double-cliquer pour ajuster"';
+const RS = 'data-i18n-title="colResize"';
 
 export function shellHTML(ch: Chrome): string {
   return `<div id="app">
@@ -25,7 +33,7 @@ ${ch.bars}
     <div id="viewport">
       <div id="scroller">
         <div id="sheet">
-          <div id="corner"><div id="cornerInfo"></div><div class="cols"><div>N°<span class="col-rs" data-col="wbs" ${RS}></span></div><div>Tâche<span class="col-rs" data-col="name" ${RS}></span></div><div>Responsable<span class="col-rs" data-col="owner" ${RS}></span></div><div>Début<span class="col-rs" data-col="start" ${RS}></span></div><div>Fin<span class="col-rs" data-col="end" ${RS}></span></div><div class="h-dur">Durée<span class="col-rs" data-col="dur" ${RS}></span></div></div></div>
+          <div id="corner"><div id="cornerInfo"></div><div class="cols"><div><span data-i18n="colWbs"></span><span class="col-rs" data-col="wbs" ${RS}></span></div><div><span data-i18n="colName"></span><span class="col-rs" data-col="name" ${RS}></span></div><div><span data-i18n="colOwner"></span><span class="col-rs" data-col="owner" ${RS}></span></div><div><span data-i18n="colStart"></span><span class="col-rs" data-col="start" ${RS}></span></div><div><span data-i18n="colEnd"></span><span class="col-rs" data-col="end" ${RS}></span></div><div class="h-dur"><span data-i18n="colDur"></span><span class="col-rs" data-col="dur" ${RS}></span></div></div></div>
           <div id="hdrWrap"><svg id="hdr" xmlns="http://www.w3.org/2000/svg"><g id="hBg"></g><g id="hOv"></g><g id="hPills"></g></svg></div>
           <div id="pinGrid"><div id="pinRows"></div></div>
           <div id="pinWrap"><svg id="pinChart" xmlns="http://www.w3.org/2000/svg"><g id="pinBg"></g><g id="pinSel"></g><g id="pinMarkers"></g><g id="pinBars"></g><g id="pinOv"></g></svg></div>
@@ -38,10 +46,10 @@ ${ch.bars}
           </div>
         </div>
       </div>
-      <div id="split" title="Redimensionner"></div>
-      <div id="empty">${ch.empty}</div>
+      <div id="split" data-i18n-title="split"></div>
+      <div id="empty" data-i18n-html="${ch.empty}"></div>
     </div>
-    <aside id="panel"><div id="panelHead"><span id="panelTitle"></span><button class="xbtn" id="panelClose" title="Fermer" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="panelBody"></div></aside>
+    <aside id="panel"><div id="panelHead"><span id="panelTitle"></span><button class="xbtn" id="panelClose" data-i18n-title="close" data-i18n-aria="close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="panelBody"></div></aside>
   </main>
   <footer id="status"><span id="stCount"></span><span id="stHint"></span></footer>
 </div>
@@ -54,20 +62,34 @@ export const VIEWER_CHROME: Chrome = {
     <div class="brand" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h9M8 12h11M6 18h7"/></svg></div>
     <div id="projName" class="ro"><span id="projNameText"></span></div>
     <div class="spacer"></div>
-    <div class="searchwrap"><span data-ic="search"></span><input id="search" type="search" placeholder="Nom ou responsable…" aria-label="Filtrer" autocomplete="off"></div>
-    <button class="btn icon" id="bCollapse" data-ic="collapse" title="Tout réduire"></button>
-    <button class="btn icon" id="bExpand" data-ic="expand" title="Tout développer"></button>
-    <div class="seg" id="zoomSeg" role="group" aria-label="Zoom">
-      <button data-z="day">Jour</button><button data-z="week">Semaine</button><button data-z="month">Mois</button><button data-z="quarter">Trimestre</button>
+    <div class="searchwrap"><span data-ic="search"></span><input id="search" type="search" data-i18n-ph="searchPlaceholder" data-i18n-aria="searchLabel" autocomplete="off"></div>
+    <button class="btn icon" id="bCollapse" data-ic="collapse" data-i18n-title="bCollapse"></button>
+    <button class="btn icon" id="bExpand" data-ic="expand" data-i18n-title="bExpand"></button>
+    <div class="seg" id="zoomSeg" role="group" data-i18n-aria="zoom">
+      <button data-z="day" data-i18n="zoomDay"></button><button data-z="week" data-i18n="zoomWeek"></button><button data-z="month" data-i18n="zoomMonth"></button><button data-z="quarter" data-i18n="zoomQuarter"></button>
     </div>
-    <button class="btn" id="bFit" data-ic="fit" title="Ajuster le projet à l'écran"><span class="tx">Ajuster</span></button>
-    <button class="btn" id="bToday" data-ic="today" title="Aller à aujourd'hui"><span class="tx">Aujourd'hui</span></button>
-    <button class="btn icon" id="bDetails" data-ic="details" title="Détails de la tâche (Entrée)"></button>
-    <button class="btn icon" id="bPng" data-ic="image" title="Image PNG du planning"></button>
-    <button class="btn icon" id="bTheme" data-ic="moon" title="Mode clair / sombre"></button>
+    <button class="btn" id="bFit" data-ic="fit" data-i18n-title="bFitTitle"><span class="tx" data-i18n="bFit"></span></button>
+    <button class="btn" id="bToday" data-ic="today" data-i18n-title="bTodayTitle"><span class="tx" data-i18n="bToday"></span></button>
+    <button class="btn icon" id="bDetails" data-ic="details" data-i18n-title="bDetails"></button>
+    <button class="btn icon" id="bPng" data-ic="image" data-i18n-title="bPng"></button>
+    <button class="btn icon" id="bTheme" data-ic="moon" data-i18n-title="bTheme"></button>
   </header>`,
   gridExtras: '',
-  empty: '<strong>Ce planning est vide</strong>Aucune tâche à afficher.',
+  empty: 'emptyViewer',
   overlays: '<div id="tip"></div><div id="toasts" aria-live="polite"></div>',
-  hint: 'Glisser : faire défiler  ·  Ctrl+molette : zoomer  ·  Double-clic sur une barre : détails  ·  P : épingler la ligne',
+  hint: 'hintViewer',
 };
+
+/** Fills the data-i18n texts and attributes under `root` from the table `t`. */
+export function applyStrings(t: ViewStrings, root: ParentNode): void {
+  const get = (k: string | undefined) => (k ? textOf(t, k) : '');
+  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = get(el.dataset.i18n);
+  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-html]'))
+    el.innerHTML = get(el.dataset.i18nHtml);
+  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-title]'))
+    el.title = get(el.dataset.i18nTitle);
+  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]'))
+    el.setAttribute('aria-label', get(el.dataset.i18nAria));
+  for (const el of root.querySelectorAll<HTMLInputElement>('[data-i18n-ph]'))
+    el.placeholder = get(el.dataset.i18nPh);
+}

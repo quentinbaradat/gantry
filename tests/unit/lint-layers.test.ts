@@ -32,6 +32,15 @@ describe('layer imports (PLAN.md §4.1)', () => {
     expect(await errors('src/viewer/a.ts', "export { exportCSV } from '../io/csv';\n")).toHaveLength(1);
   });
 
+  it('lets i18n import core, and every layer but core import i18n', async () => {
+    expect(await errors('src/i18n/a.ts', "export { iso } from '../core/dates';\n")).toEqual([]);
+    expect(await errors('src/i18n/a.ts', "export { x } from '../render/view';\n")).toHaveLength(1);
+    expect(await errors('src/core/a.ts', "export { fr } from '../i18n/fr';\n")).toHaveLength(1);
+    expect(await errors('src/core/a.ts', "export { strings } from '../i18n';\n")).toHaveLength(1);
+    expect(await errors('src/render/a.ts', "export { strings } from '../i18n';\n")).toEqual([]);
+    expect(await errors('src/viewer/a.ts', "export { fr } from '../i18n/fr';\n")).toEqual([]);
+  });
+
   it('knows no legacy layer any more', async () => {
     expect(await errors('src/app/a.ts', "export { boot } from '../legacy/scope.js';\n")).toHaveLength(1);
   });

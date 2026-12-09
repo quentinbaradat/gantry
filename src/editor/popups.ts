@@ -50,30 +50,20 @@ export function showHelp(c: EditorCtx): void {
         .join(' ');
   void showModal(
     c,
-    'Aide et raccourcis',
+    c.t.helpTitle,
     `<div class="keys">
-  ${row('Glisser une barre', 'Déplacer (bords : début / fin, triangle : avancement, point : lien)')}
-  ${row('Glisser dans le vide', 'Dessiner une barre · double-clic : tâche rapide')}
-  ${row(K('Alt') + ' en glissant', 'Aligner sur la semaine')}
-  ${row(K('Maj') + ' en glissant', 'Aimanter aux bords des tâches et repères')}
-  ${row(K('Ctrl') + ' / ' + K('Maj') + ' + clic', 'Sélection multiple')}
-  ${row(K('Maj') + ' + glisser (vide)', 'Sélection au lasso')}
-  ${row(K('Ctrl') + ' + glisser barre', 'Réordonner verticalement')}
-  ${row(K('←') + ' ' + K('→'), 'Décaler de 1 jour')}
-  ${row(K('Maj+←') + ' ' + K('Maj+→'), 'Modifier la fin')}
-  ${row(K('Alt+←') + ' ' + K('Alt+→'), 'Modifier le début')}
-  ${row(K('Échap'), 'Annuler le glissement en cours')}
-  ${row(K('Ctrl+Z') + ' ' + K('Ctrl+Y'), 'Annuler / rétablir')}
-  ${row(K('Ctrl+S') + ' ' + K('Ctrl+O'), 'Enregistrer / ouvrir')}
-  ${row(K('Suppr'), 'Supprimer la sélection')}
-  ${row(K('Ctrl+D'), 'Dupliquer')}
-  ${row(K('Tab') + ' ' + K('Maj+Tab'), 'Indenter / désindenter')}
-  ${row(K('F2') + ' ' + K('Entrée'), 'Renommer / détails')}
-  ${row(K('P'), 'Épingler / détacher la ligne')}
-  ${row('Bord de colonne', 'Glisser : redimensionner · double-clic : ajuster au contenu')}
-  ${row(K('Ctrl') + ' + molette', 'Zoomer sur la frise')}
+${c.t.helpRows
+  .map(
+    ([k, d]) =>
+      '  ' +
+      row(
+        k.replace(/\{([^}]+)\}/g, (_m, x: string) => K(x)),
+        d,
+      ),
+  )
+  .join('\n')}
   </div>`,
-    [{ label: 'Fermer', value: 1, cls: 'primary' }],
+    [{ label: c.t.close, value: 1, cls: 'primary' }],
   );
 }
 
@@ -94,7 +84,7 @@ export function openLinkPop(c: EditorCtx, id: string, x: number, y: number): voi
   const el = document.createElement('div');
   el.className = 'pop';
   el.id = 'linkPop';
-  el.innerHTML = `<button class="btn danger" data-ic="trash">Supprimer le lien</button>`;
+  el.innerHTML = `<button class="btn danger" data-ic="trash">${c.t.deleteLink}</button>`;
   applyIcons(c, el);
   (el.firstChild as HTMLElement).onclick = () => {
     c.S.selDep = id;
@@ -103,8 +93,8 @@ export function openLinkPop(c: EditorCtx, id: string, x: number, y: number): voi
   placePop(c, el, x + 8, y + 8);
 }
 
-export function swatchesHTML(cur: string | null | undefined, allowAuto: boolean): string {
-  return `<div class="swatches">${allowAuto ? `<button class="sw auto${cur ? '' : ' on'}" data-c="" title="Couleur du groupe">A</button>` : ''}${PALETTE.map((col) => `<button class="sw${(cur || '').toLowerCase() === col.toLowerCase() ? ' on' : ''}" data-c="${col}" style="background:${col}" title="${col}"></button>`).join('')}</div>`;
+export function swatchesHTML(c: EditorCtx, cur: string | null | undefined, allowAuto: boolean): string {
+  return `<div class="swatches">${allowAuto ? `<button class="sw auto${cur ? '' : ' on'}" data-c="" title="${c.t.autoColor}">A</button>` : ''}${PALETTE.map((col) => `<button class="sw${(cur || '').toLowerCase() === col.toLowerCase() ? ' on' : ''}" data-c="${col}" style="background:${col}" title="${col}"></button>`).join('')}</div>`;
 }
 
 export function openColorPop(c: EditorCtx, id: string, anchor: Element): void {
@@ -114,7 +104,7 @@ export function openColorPop(c: EditorCtx, id: string, anchor: Element): void {
   const r = anchor.getBoundingClientRect();
   const el = document.createElement('div');
   el.className = 'pop';
-  el.innerHTML = swatchesHTML(t.color, t.parent != null);
+  el.innerHTML = swatchesHTML(c, t.color, t.parent != null);
   el.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-c]');
     if (b) {
@@ -129,7 +119,7 @@ export function openExportMenu(c: EditorCtx, anchor: Element): void {
   closeMenus(c);
   const m = document.createElement('div');
   m.className = 'menu';
-  m.innerHTML = `<button data-a="png" data-ic="image">Image PNG du planning</button><button data-a="xlsx" data-ic="sheet">Classeur Excel (.xlsx)</button><button data-a="csv" data-ic="table">Liste des tâches (CSV)</button><button data-a="print" data-ic="print">Imprimer / PDF</button>`;
+  m.innerHTML = `<button data-a="png" data-ic="image">${c.t.exportPng}</button><button data-a="xlsx" data-ic="sheet">${c.t.exportXlsx}</button><button data-a="csv" data-ic="table">${c.t.exportCsv}</button><button data-a="print" data-ic="print">${c.t.print}</button>`;
   applyIcons(c, m);
   m.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;

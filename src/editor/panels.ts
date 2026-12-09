@@ -1,6 +1,6 @@
 /** The editable side panel: task form, project properties, markers list, one marker. */
 import { PALETTE, safeColor } from '../core/colors';
-import { fr, iso, n2ymd, parseDateInput } from '../core/dates';
+import { iso, n2ymd, parseDateInput } from '../core/dates';
 import type { Marker, MarkerStyle, Task } from '../core/model';
 import { getTask, isSummary, projectExtent } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -15,8 +15,8 @@ import { swatchesHTML } from './popups';
 const q = <E extends HTMLElement = HTMLElement>(c: EditorCtx, sel: string) => c.host.querySelector<E>(sel);
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
-const dateField = (f: string, label: string, dis: boolean) =>
-  `<div class="f"><label>${label}</label><div class="datew"><input type="text" data-f="${f}" placeholder="JJ/MM/AAAA" ${dis ? 'disabled' : ''}>${dis ? '' : `<button type="button" data-pick="${f}" title="Calendrier" data-ic="cal"></button><input type="date" tabindex="-1" data-date="${f}">`}</div></div>`;
+const dateField = (c: EditorCtx, f: string, label: string, dis: boolean) =>
+  `<div class="f"><label>${label}</label><div class="datew"><input type="text" data-f="${f}" placeholder="${c.t.datePlaceholder}" ${dis ? 'disabled' : ''}>${dis ? '' : `<button type="button" data-pick="${f}" title="${c.t.calendar}" data-ic="cal"></button><input type="date" tabindex="-1" data-date="${f}">`}</div></div>`;
 
 /** Sets a field's value unless the user is typing in it. */
 function setIn(c: EditorCtx, attr: string, k: string, v: unknown): void {
@@ -25,12 +25,13 @@ function setIn(c: EditorCtx, attr: string, k: string, v: unknown): void {
 }
 
 function fillTaskPanel(c: EditorCtx, id: string | null): void {
-  const { els, idx, P } = c;
+  const { els, idx, P } = c,
+    T = c.t;
   const t = getTask(idx, id);
   if (!t) {
     buildOnce(c, 'none', () => {
-      els.panelTitle.textContent = 'Détails';
-      els.panelBody.innerHTML = `<p class="hint">Sélectionnez une tâche pour afficher ses détails.</p>`;
+      els.panelTitle.textContent = T.details;
+      els.panelBody.innerHTML = `<p class="hint">${T.selectTaskHint}</p>`;
     });
     return;
   }
@@ -38,36 +39,36 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
     ms = t.kind === 'milestone';
   buildOnce(c, `task:${t.id}:${sum}:${ms}`, () => {
     els.panelTitle.textContent =
-      t.kind === 'group' ? 'Groupe' : ms ? 'Jalon' : sum ? 'Tâche récapitulative' : 'Tâche';
+      t.kind === 'group' ? T.kindGroup : ms ? T.kindMilestone : sum ? T.kindSummaryLong : T.kindTask;
     els.panelBody.innerHTML = `
-      <div class="f"><label>Nom</label><input type="text" data-f="name"></div>
-      ${t.kind === 'group' || sum ? '' : `<div class="f"><label>Type</label><select data-f="kind"><option value="task">Tâche</option><option value="milestone">Jalon</option></select></div>`}
-      <div class="f"><label>Responsable</label><input type="text" data-f="owner" list="ownerList"><datalist id="ownerList"></datalist></div>
-      <div class="f2">${dateField('start', ms ? 'Date' : 'Début', sum)}${ms ? '' : dateField('end', 'Fin', sum)}</div>
+      <div class="f"><label>${T.fieldName}</label><input type="text" data-f="name"></div>
+      ${t.kind === 'group' || sum ? '' : `<div class="f"><label>${T.fieldType}</label><select data-f="kind"><option value="task">${T.kindTask}</option><option value="milestone">${T.kindMilestone}</option></select></div>`}
+      <div class="f"><label>${T.fieldOwner}</label><input type="text" data-f="owner" list="ownerList"><datalist id="ownerList"></datalist></div>
+      <div class="f2">${dateField(c, 'start', ms ? T.fieldDate : T.fieldStart, sum)}${ms ? '' : dateField(c, 'end', T.fieldEnd, sum)}</div>
       ${
         ms
           ? ''
-          : `<div class="f"><label id="durLabel">Durée</label><input type="number" min="0" data-f="dur" ${sum ? 'disabled' : ''}></div>
-      <div class="f"><label>Avancement</label><div class="range"><input type="range" min="0" max="100" step="5" data-f="progress" ${sum ? 'disabled' : ''}><output id="progOut"></output></div></div>`
+          : `<div class="f"><label id="durLabel">${T.fieldDuration}</label><input type="number" min="0" data-f="dur" ${sum ? 'disabled' : ''}></div>
+      <div class="f"><label>${T.fieldProgress}</label><div class="range"><input type="range" min="0" max="100" step="5" data-f="progress" ${sum ? 'disabled' : ''}><output id="progOut"></output></div></div>`
       }
-      <div class="f"><span class="flabel">Couleur</span><div id="colorBox"></div></div>
-      <div class="f"><label>Notes</label><textarea data-f="notes"></textarea></div>
-      ${sum ? `<p class="hint">Les dates et l'avancement sont calculés à partir des sous-tâches.</p>` : `<div class="f"><span class="flabel">Prédécesseurs (fin → début)</span><div class="chips" id="predList"></div><select id="predAdd"></select></div>`}`;
+      <div class="f"><span class="flabel">${T.fieldColor}</span><div id="colorBox"></div></div>
+      <div class="f"><label>${T.fieldNotes}</label><textarea data-f="notes"></textarea></div>
+      ${sum ? `<p class="hint">${T.summaryHint}</p>` : `<div class="f"><span class="flabel">${T.fieldPreds}</span><div class="chips" id="predList"></div><select id="predAdd"></select></div>`}`;
   });
   const sv = (k: string, v: unknown) => setIn(c, 'data-f', k, v);
   sv('name', t.name);
   sv('owner', t.owner);
   sv('kind', t.kind);
-  sv('start', fr(t.start));
-  sv('end', fr(t.end));
+  sv('start', T.date(t.start));
+  sv('end', T.date(t.end));
   sv('dur', durationOf(P.settings, t, t.start, t.end) ?? '');
   sv('progress', t.progress);
   sv('notes', t.notes);
   const lab = q(c, '#durLabel');
-  if (lab) lab.textContent = P.settings.workingDays ? 'Durée (jours ouvrés)' : 'Durée (jours)';
+  if (lab) lab.textContent = T.fieldDurationUnit(P.settings.workingDays);
   const out = q(c, '#progOut');
-  if (out) out.textContent = t.progress + ' %';
-  q(c, '#colorBox')!.innerHTML = swatchesHTML(t.color, t.parent != null);
+  if (out) out.textContent = T.percent(t.progress);
+  q(c, '#colorBox')!.innerHTML = swatchesHTML(c, t.color, t.parent != null);
   const ol = q(c, '#ownerList');
   if (ol)
     ol.innerHTML = [...new Set(P.tasks.map((x) => x.owner).filter(Boolean))]
@@ -79,7 +80,7 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
     pl.innerHTML = preds
       .map(
         (d) =>
-          `<div class="chip"><span>${esc(idx.wbs.get(d.from))} · ${esc(getTask(idx, d.from)?.name)}</span><button class="xbtn" data-delpred="${esc(d.id)}" title="Retirer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
+          `<div class="chip"><span>${esc(idx.wbs.get(d.from))} · ${esc(getTask(idx, d.from)?.name)}</span><button class="xbtn" data-delpred="${esc(d.id)}" title="${T.removePred}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
       )
       .join('');
     const cand = P.tasks.filter(
@@ -88,7 +89,7 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
     const sel = q(c, '#predAdd')!;
     if (activeEl(c) !== sel)
       sel.innerHTML =
-        `<option value="">+ Ajouter un prédécesseur…</option>` +
+        `<option value="">${T.addPred}</option>` +
         cand
           .map((x) => `<option value="${esc(x.id)}">${esc(idx.wbs.get(x.id))} · ${esc(x.name)}</option>`)
           .join('');
@@ -97,42 +98,43 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
 
 function fillMultiPanel(c: EditorCtx): void {
   buildOnce(c, 'multi', () => {
-    c.els.panelTitle.textContent = 'Sélection';
+    c.els.panelTitle.textContent = c.t.selection;
     c.els.panelBody.innerHTML = `<p class="hint" id="multiN"></p>`;
   });
-  q(c, '#multiN')!.textContent =
-    `${c.S.sel.size} éléments sélectionnés. Glissez-les ensemble sur la frise, ou utilisez les flèches du clavier.`;
+  q(c, '#multiN')!.textContent = c.t.multiEditor(c.S.sel.size);
 }
 
 function fillProjectPanel(c: EditorCtx): void {
-  const { els, P } = c;
+  const { els, P } = c,
+    T = c.t;
   buildOnce(c, 'project', () => {
-    els.panelTitle.textContent = 'Propriétés du projet';
+    els.panelTitle.textContent = T.projectProps;
     els.panelBody.innerHTML = `
-      <div class="f"><label>Nom du projet</label><input type="text" data-p="name"></div>
-      <div class="f"><label>Date de début</label><div class="datew"><input type="text" data-p="start" placeholder="JJ/MM/AAAA"><button type="button" data-pickp="start" title="Calendrier" data-ic="cal"></button><input type="date" tabindex="-1" data-datep="start"></div></div>
-      <label class="chk"><input type="checkbox" id="pShift"> Décaler tout le planning avec cette date</label>
-      <div class="f"><label>Description</label><textarea data-p="description"></textarea></div>
-      <label class="chk"><input type="checkbox" data-s="workingDays"> Durées en jours ouvrés (lundi à vendredi)</label>
-      <label class="chk"><input type="checkbox" data-s="autoPush"> Décaler automatiquement les successeurs</label>
+      <div class="f"><label>${T.projectName}</label><input type="text" data-p="name"></div>
+      <div class="f"><label>${T.projectStart}</label><div class="datew"><input type="text" data-p="start" placeholder="${T.datePlaceholder}"><button type="button" data-pickp="start" title="${T.calendar}" data-ic="cal"></button><input type="date" tabindex="-1" data-datep="start"></div></div>
+      <label class="chk"><input type="checkbox" id="pShift"> ${T.projectShift}</label>
+      <div class="f"><label>${T.description}</label><textarea data-p="description"></textarea></div>
+      <label class="chk"><input type="checkbox" data-s="workingDays"> ${T.workingDays}</label>
+      <label class="chk"><input type="checkbox" data-s="autoPush"> ${T.autoPush}</label>
       <p class="hint" id="pStats"></p>`;
   });
   setIn(c, 'data-p', 'name', P.name);
-  setIn(c, 'data-p', 'start', fr(P.start));
+  setIn(c, 'data-p', 'start', T.date(P.start));
   setIn(c, 'data-p', 'description', P.description);
   for (const cb of els.panelBody.querySelectorAll<HTMLInputElement>('[data-s]'))
     cb.checked = !!P.settings[cb.dataset.s as 'workingDays' | 'autoPush'];
   const e = projectExtent(P);
   q(c, '#pStats')!.textContent = e.hasTasks
-    ? `Du ${fr(e.taskMin)} au ${fr(e.taskMax)}, ${P.tasks.length} éléments, ${P.deps.length} liens.`
+    ? T.projectStats(T.date(e.taskMin), T.date(e.taskMax), P.tasks.length, P.deps.length)
     : '';
 }
 
 function fillMarkersPanel(c: EditorCtx): void {
-  const { els, P } = c;
+  const { els, P } = c,
+    T = c.t;
   buildOnce(c, 'markers', () => {
-    els.panelTitle.textContent = 'Repères';
-    els.panelBody.innerHTML = `<label class="chk"><input type="checkbox" id="mkToday"> Afficher la ligne « Aujourd'hui »</label><div id="mkList" style="margin:8px -6px 10px"></div><button class="btn outline" id="mkAdd" data-ic="plus">Ajouter un repère</button><p class="hint" style="margin-top:12px">Astuce : double-cliquez dans l'en-tête de la frise pour poser un repère à cette date.</p>`;
+    els.panelTitle.textContent = T.markers;
+    els.panelBody.innerHTML = `<label class="chk"><input type="checkbox" id="mkToday"> ${T.showToday}</label><div id="mkList" style="margin:8px -6px 10px"></div><button class="btn outline" id="mkAdd" data-ic="plus">${T.addMarker}</button><p class="hint" style="margin-top:12px">${T.markersTip}</p>`;
   });
   q<HTMLInputElement>(c, '#mkToday')!.checked = P.settings.showToday;
   const items = [...P.markers].sort((a, b) => a.date - b.date);
@@ -140,29 +142,30 @@ function fillMarkersPanel(c: EditorCtx): void {
     ? items
         .map(
           (m) =>
-            `<div class="mk-item" data-open="${esc(m.id)}"><div class="mk-c" style="background:${safeColor(m.color)}"></div><div class="mk-t"><b>${esc(m.label)}</b><small>${fr(m.date)}${m.end != null ? ' → ' + fr(m.end) : ''}</small></div><button class="xbtn" data-del="${esc(m.id)}" title="Supprimer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
+            `<div class="mk-item" data-open="${esc(m.id)}"><div class="mk-c" style="background:${safeColor(m.color)}"></div><div class="mk-t"><b>${esc(m.label)}</b><small>${T.date(m.date)}${m.end != null ? ' → ' + T.date(m.end) : ''}</small></div><button class="xbtn" data-del="${esc(m.id)}" title="${T.delete}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
         )
         .join('')
-    : `<p class="hint" style="padding:0 6px">Aucun repère pour l'instant.</p>`;
+    : `<p class="hint" style="padding:0 6px">${T.noMarkers}</p>`;
 }
 
 function fillMarkerPanel(c: EditorCtx, id: string | null): void {
-  const m = c.P.markers.find((x) => x.id === id);
+  const m = c.P.markers.find((x) => x.id === id),
+    T = c.t;
   if (!m) return openPanel(c, 'markers');
   buildOnce(c, 'marker:' + m.id, () => {
-    c.els.panelTitle.textContent = 'Repère';
+    c.els.panelTitle.textContent = T.marker;
     c.els.panelBody.innerHTML = `
-      <button class="btn" id="mkBack" data-ic="back" style="margin:-4px 0 8px -6px">Tous les repères</button>
-      <div class="f"><label>Libellé</label><input type="text" data-m="label"></div>
-      <div class="f2"><div class="f"><label>Date</label><input type="text" data-m="date" placeholder="JJ/MM/AAAA"></div><div class="f"><label>Fin de plage (option)</label><input type="text" data-m="end" placeholder="JJ/MM/AAAA"></div></div>
-      <div class="f"><span class="flabel">Couleur</span><div id="mkColors"></div></div>
-      <div class="f"><span class="flabel">Style</span><div class="radios" id="mkStyle"><label data-st="solid"><input type="radio" name="st">Continu</label><label data-st="dashed"><input type="radio" name="st">Tirets</label><label data-st="dotted"><input type="radio" name="st">Pointillés</label></div></div>
-      <button class="btn danger" id="mkDelete" data-ic="trash">Supprimer ce repère</button>`;
+      <button class="btn" id="mkBack" data-ic="back" style="margin:-4px 0 8px -6px">${T.allMarkers}</button>
+      <div class="f"><label>${T.markerLabel}</label><input type="text" data-m="label"></div>
+      <div class="f2"><div class="f"><label>${T.fieldDate}</label><input type="text" data-m="date" placeholder="${T.datePlaceholder}"></div><div class="f"><label>${T.markerEnd}</label><input type="text" data-m="end" placeholder="${T.datePlaceholder}"></div></div>
+      <div class="f"><span class="flabel">${T.fieldColor}</span><div id="mkColors"></div></div>
+      <div class="f"><span class="flabel">${T.markerStyle}</span><div class="radios" id="mkStyle"><label data-st="solid"><input type="radio" name="st">${T.styleSolid}</label><label data-st="dashed"><input type="radio" name="st">${T.styleDashed}</label><label data-st="dotted"><input type="radio" name="st">${T.styleDotted}</label></div></div>
+      <button class="btn danger" id="mkDelete" data-ic="trash">${T.deleteMarker}</button>`;
   });
   setIn(c, 'data-m', 'label', m.label);
-  setIn(c, 'data-m', 'date', fr(m.date));
-  setIn(c, 'data-m', 'end', fr(m.end));
-  q(c, '#mkColors')!.innerHTML = swatchesHTML(m.color, false);
+  setIn(c, 'data-m', 'date', T.date(m.date));
+  setIn(c, 'data-m', 'end', T.date(m.end));
+  q(c, '#mkColors')!.innerHTML = swatchesHTML(c, m.color, false);
   for (const l of c.host.querySelectorAll<HTMLElement>('#mkStyle label'))
     l.classList.toggle('on', l.dataset.st === m.style);
 }
@@ -170,7 +173,7 @@ function fillMarkerPanel(c: EditorCtx, id: string | null): void {
 export function addMarker(c: EditorCtx, date: number): Marker {
   const m: Marker = {
     id: c.newId('mk'),
-    label: 'Repère',
+    label: c.t.marker,
     date,
     end: null,
     color: PALETTE[c.P.markers.length % PALETTE.length]!,
@@ -191,9 +194,9 @@ function setProjectStart(c: EditorCtx, raw: string): void {
   const { P } = c;
   const d = parseDateInput(raw, n2ymd(P.start)[0]);
   if (d === undefined || d === null) {
-    toast(c, 'Date invalide. Format attendu : JJ/MM/AAAA.', true);
+    toast(c, c.t.invalidDate, true);
     fillPanel(c);
-    c.els.panelBody.querySelector<HTMLInputElement>('[data-p="start"]')!.value = fr(P.start);
+    c.els.panelBody.querySelector<HTMLInputElement>('[data-p="start"]')!.value = c.t.date(P.start);
     return;
   }
   const shift = q<HTMLInputElement>(c, '#pShift')?.checked,
@@ -249,7 +252,7 @@ export function installEditPanels(c: EditorCtx): void {
     if (ds.p === 'start') return setProjectStart(c, el.value);
     if (ds.p) {
       const k = ds.p as 'name' | 'description',
-        v = k === 'name' ? el.value.trim() || 'Sans titre' : el.value;
+        v = k === 'name' ? el.value.trim() || c.t.untitled : el.value;
       return void mutate(c, () => {
         c.P[k] = v;
       });
@@ -274,13 +277,13 @@ export function installEditPanels(c: EditorCtx): void {
         v = el.value;
       if (k === 'label')
         return void mutate(c, () => {
-          m.label = v.trim() || 'Repère';
+          m.label = v.trim() || c.t.marker;
         });
       const d = parseDateInput(v, n2ymd(m.date)[0]);
       if (d === undefined || (k === 'date' && d === null)) {
-        toast(c, 'Date invalide. Format attendu : JJ/MM/AAAA.', true);
+        toast(c, c.t.invalidDate, true);
         fillPanel(c);
-        el.value = k === 'date' ? fr(m.date) : fr(m.end);
+        el.value = c.t.date(k === 'date' ? m.date : m.end);
         return;
       }
       mutate(c, () => {
@@ -296,7 +299,7 @@ export function installEditPanels(c: EditorCtx): void {
     const el = e.target as HTMLInputElement;
     if (el.dataset.f === 'progress') {
       const o = q(c, '#progOut');
-      if (o) o.textContent = el.value + ' %';
+      if (o) o.textContent = c.t.percent(el.value);
     }
   });
   pb.addEventListener('click', (e) => {

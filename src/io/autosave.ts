@@ -1,4 +1,5 @@
 /** Autosave in localStorage: the document, whether it was saved, and the view preferences. */
+import type { Lang } from '../i18n';
 import type { IoCtx } from './context';
 import { isDirty, serialize } from './context';
 
@@ -14,6 +15,10 @@ export interface Autosave {
     gw?: number;
     colW?: Partial<Record<string, number>>;
     dark?: boolean;
+    /** UI language chosen with the switch (a UI preference, never in the file). */
+    lang?: Lang;
+    /** Theme chosen with the theme button; absent: the `theme` option or 'auto'. Older autosaves only have `dark`. */
+    theme?: 'light' | 'dark';
     /** Scroll position and timeline range. */
     sl?: number;
     st?: number;
@@ -39,7 +44,10 @@ export function flushAutosave(c: IoCtx): void {
       ppd: S.ppd,
       gw: S.gw,
       colW: S.colW,
-      dark: S.dark,
+      // Before `theme`, the dark theme was the only choice (light was the default)
+      dark: c.themePref === 'dark',
+      lang: c.langPref ?? undefined,
+      theme: c.themePref ?? undefined,
       sl: els.sc.scrollLeft,
       st: els.sc.scrollTop,
       vs: V.start,
@@ -54,7 +62,7 @@ export function flushAutosave(c: IoCtx): void {
 }
 
 /** The last autosave, or null. The format-1 key is read only when there is no format-2 autosave. */
-export function readAutosave(c: IoCtx): Autosave | null {
+export function readAutosave(c: Pick<IoCtx, 'autosaveKey' | 'autosaveKeyV1'>): Autosave | null {
   if (!c.autosaveKey) return null;
   try {
     const raw =

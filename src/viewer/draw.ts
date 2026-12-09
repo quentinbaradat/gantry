@@ -2,7 +2,6 @@
  * Drawing the instance: layout measures, the virtualised window (only the visible rows
  * and days, plus a margin, are in the DOM), the full render, selection classes, status.
  */
-import { fr } from '../core/dates';
 import { indexProject, projectExtent } from '../core/project-index';
 import { recomputeSummaries } from '../core/schedule';
 import { barMarkup } from '../render/bars';
@@ -13,6 +12,7 @@ import { bgMarkup, headerMarkup } from '../render/timeline';
 import { OVER_ROWS, ROW, Xr, chartW, headH, zoomMode } from '../render/view';
 import type { Ctx } from './context';
 import { syncTaskPanel, fillPanel } from './panel';
+import { textOf } from '../i18n';
 
 export const vpW = (c: Ctx): number => Math.max(120, c.els.sc.clientWidth - c.S.gw);
 export const pinH = (c: Ctx): number => c.S.pinRows.length * ROW;
@@ -275,32 +275,26 @@ export function refreshSelection(c: Ctx): void {
 }
 
 export function updateToolbar(c: Ctx): void {
-  c.els.projNameText.textContent = c.P.name || 'Sans titre';
+  c.els.projNameText.textContent = c.P.name || c.t.untitled;
   const mode = zoomMode(c.S.ppd);
   for (const b of c.host.querySelectorAll<HTMLElement>('#zoomSeg button'))
     b.classList.toggle('on', b.dataset.z === mode);
   c.hooks.toolbar?.();
 }
 
-const plural = (n: number, s: string) => (n > 1 ? s : '');
-
 export function updateStatus(c: Ctx): void {
-  const { S, els, P } = c;
+  const { S, els, P, t } = c;
   const n = P.tasks.length,
     sel = S.sel.size;
   els.stCount.innerHTML =
-    `<b>${n}</b> élément${plural(n, 's')}` +
-    (S.filter ? ` · <b>${S.rows.length}</b> affiché${plural(S.rows.length, 's')}` : '') +
-    (sel ? ` · <b>${sel}</b> sélectionné${plural(sel, 's')}` : '') +
-    (S.pinHidden
-      ? ` · <b>${S.pinHidden}</b> épinglé${plural(S.pinHidden, 's')} masqué${plural(S.pinHidden, 's')} (fenêtre trop petite)`
-      : '');
+    t.stItems(n) +
+    (S.filter ? t.stShown(S.rows.length) : '') +
+    (sel ? t.stSelected(sel) : '') +
+    (S.pinHidden ? t.stPinHidden(S.pinHidden) : '');
   const e = projectExtent(P),
     weeks = e.hasTasks ? Math.ceil((e.taskMax - e.taskMin + 1) / 7) : 0;
-  els.cornerInfo.textContent = e.hasTasks
-    ? `Du ${fr(e.taskMin)} au ${fr(e.taskMax)} · ${weeks} semaine${plural(weeks, 's')}`
-    : '';
-  els.stHint.textContent = c.hint;
+  els.cornerInfo.textContent = e.hasTasks ? t.range(t.date(e.taskMin), t.date(e.taskMax), weeks) : '';
+  els.stHint.textContent = textOf(t, c.hint);
 }
 
 /** Re-renders after a size change. */

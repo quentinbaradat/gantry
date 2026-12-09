@@ -1,12 +1,13 @@
 /** The task list: which rows are shown, and their markup. */
 import { safeColor } from '../core/colors';
-import { fr } from '../core/dates';
 import { childrenOf, getTask, isSummary, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { esc, norm } from '../core/text';
+import type { ViewStrings } from '../i18n';
 import { type RenderCtx, type Row, ROW } from './view';
 
-export const durText = (n: number | null | undefined): string => (n == null ? '' : n + ' j');
+/** A duration in the grid ("5 j"); a milestone is 0. */
+export const durText = (t: ViewStrings, n: number | null | undefined): string => (n == null ? '' : t.days(n));
 
 /** S.rows: the tree in display order, folded, or filtered (matches and their ancestors). */
 export function buildRows(r: RenderCtx): void {
@@ -68,7 +69,7 @@ export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string 
   const dim = f && !(norm(t.name).includes(f) || norm(t.owner).includes(f));
   const col = safeColor(taskColor(r.idx, t));
   const tw = row.has
-    ? `<button class="tw${t.collapsed && !f ? ' closed' : ''}" data-act="toggle" title="Réduire / développer">${CHEV}</button>`
+    ? `<button class="tw${t.collapsed && !f ? ' closed' : ''}" data-act="toggle" title="${r.t.toggleRow}">${CHEV}</button>`
     : '<span class="tw-sp"></span>';
   const ic =
     t.kind === 'milestone'
@@ -76,21 +77,21 @@ export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string 
       : !sum
         ? ''
         : r.edit
-          ? r.edit.colorDot(col)
+          ? r.edit.colorDot(col, r.t)
           : `<span class="cdot" style="background:${col};cursor:default"></span>`;
   const lead = pin
     ? '<span style="width:14px;flex:none"></span>'
     : r.edit
-      ? r.edit.grip
+      ? r.edit.grip(r.t)
       : '<span style="width:14px;flex:none"></span>';
-  const pinTitle = t.pinned ? 'Détacher la ligne' : 'Épingler la ligne';
+  const pinTitle = t.pinned ? r.t.unpinRow : r.t.pinRow;
   return (
     `<div class="row cols${sum ? ' group' : ''}${r.S.sel.has(t.id) ? ' sel' : ''}${dim ? ' dim' : ''}" data-id="${esc(t.id)}" style="top:${i * ROW}px">` +
     `<div class="c c-wbs">${lead}<span>${esc(r.idx.wbs.get(t.id))}</span></div>` +
     `<div class="c c-name" data-f="name"><span style="width:${row.lvl * 16}px;flex:none"></span>${tw}${ic}<span class="lbl" title="${esc(t.name)}">${esc(t.name)}</span><button class="pinb${t.pinned ? ' on' : ''}" data-act="pin" title="${pinTitle}" aria-label="${pinTitle}">${PIN}</button></div>` +
     `<div class="c c-owner" data-f="owner">${esc(t.owner)}</div>` +
-    `<div class="c c-start" data-f="start">${fr(t.start)}</div><div class="c c-end" data-f="end">${fr(t.end)}</div>` +
-    `<div class="c c-dur" data-f="dur">${t.kind === 'milestone' ? '0 j' : durText(durationOf(r.P.settings, t, t.start, t.end))}</div></div>`
+    `<div class="c c-start" data-f="start">${r.t.date(t.start)}</div><div class="c c-end" data-f="end">${r.t.date(t.end)}</div>` +
+    `<div class="c c-dur" data-f="dur">${t.kind === 'milestone' ? r.t.days(0) : durText(r.t, durationOf(r.P.settings, t, t.start, t.end))}</div></div>`
   );
 }
 
@@ -99,6 +100,6 @@ export function gridMarkup(r: RenderCtx): string {
   let s = '';
   const n = r.S.rows.length;
   for (let i = r.Win.r0; i < Math.min(r.Win.r1, n); i++) s += rowHTML(r, r.S.rows[i]!, i);
-  if (r.edit && !r.S.filter && r.Win.r1 >= n) s += r.edit.addRow(n);
+  if (r.edit && !r.S.filter && r.Win.r1 >= n) s += r.edit.addRow(n, r.t);
   return s;
 }

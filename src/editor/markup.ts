@@ -5,9 +5,13 @@
  */
 import { esc } from '../core/text';
 import { ROW, type EditMarkup } from '../render/view';
+import type { Strings, ViewStrings } from '../i18n';
 
 const GRIP =
   '<svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg>';
+
+/** The editor's context always holds its whole table (src/i18n/edit.ts); render passes it typed as the viewer's part. */
+const whole = (t: ViewStrings) => t as Strings;
 
 export const EDIT_MARKUP: EditMarkup = {
   task(w, p, body) {
@@ -46,10 +50,11 @@ export const EDIT_MARKUP: EditMarkup = {
       ? `<rect class="mk-hit" data-mid="${esc(id)}" data-part="m" x="${x - 6}" y="0" width="12" height="${H}"/>`
       : `<rect class="mk-hit" data-mid="${esc(id)}" data-part="l" x="${x - 6}" y="0" width="12" height="${H}"/><rect class="mk-hit" data-mid="${esc(id)}" data-part="r" x="${x2 - 6}" y="0" width="12" height="${H}"/>`,
   depHit: (line) => `<path class="dep-hit" d="${line}"/>`,
-  grip: `<span class="grip" title="Glisser pour réordonner">${GRIP}</span>`,
-  colorDot: (col) => `<span class="cdot" data-act="color" title="Couleur" style="background:${col}"></span>`,
-  addRow: (n) =>
-    `<div class="row addrow" data-act="add" style="top:${n * ROW}px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ajouter une tâche</div>`,
+  grip: (t) => `<span class="grip" title="${whole(t).gripTitle}">${GRIP}</span>`,
+  colorDot: (col, t) =>
+    `<span class="cdot" data-act="color" title="${whole(t).fieldColor}" style="background:${col}"></span>`,
+  addRow: (n, t) =>
+    `<div class="row addrow" data-act="add" style="top:${n * ROW}px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${whole(t).addRow}</div>`,
 };
 
 /** The live chart, editing part: handles, cursors, drag feedback. */

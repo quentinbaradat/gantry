@@ -1,5 +1,5 @@
 /** Timeline header (two tiers of dates) and the chart background grid. */
-import { DOW, MONTHS, MONTHS_S, dow, isoWeek, monday, n2ymd, pad2, todayN, ymd2n } from '../core/dates';
+import { dow, isoWeek, monday, n2ymd, todayN, ymd2n } from '../core/dates';
 import type { DayNumber } from '../core/dates';
 import { isSummary } from '../core/project-index';
 import { esc } from '../core/text';
@@ -15,7 +15,8 @@ interface Cell {
 
 /** Header cells of days d0..d1 at the current zoom: top tier and bottom tier. */
 export function headerCells(r: RenderCtx, d0: DayNumber, d1: DayNumber): { top: Cell[]; bot: Cell[] } {
-  const ppd = r.S.ppd,
+  const t = r.t,
+    ppd = r.S.ppd,
     mode = zoomMode(ppd);
   const top: Cell[] = [],
     bot: Cell[] = [],
@@ -42,22 +43,25 @@ export function headerCells(r: RenderCtx, d0: DayNumber, d1: DayNumber): { top: 
   if (mode === 'day') {
     for (let d = monday(d0); d < d1; d += 7) {
       const [y, m] = n2ymd(d + 3);
-      top.push({ s: d, e: d + 7, t: `S${isoWeek(d)} · ${MONTHS[m - 1]} ${y}` });
+      top.push({ s: d, e: d + 7, t: `${t.week(isoWeek(d))} · ${t.months[m - 1]} ${y}` });
     }
     for (let d = d0; d < d1; d++)
       bot.push({
         s: d,
         e: d + 1,
-        t: ppd >= 30 ? `${DOW[dow(d)]} ${n2ymd(d)[2]}` : String(n2ymd(d)[2]),
+        t: ppd >= 30 ? `${t.dayInitials[dow(d)]} ${n2ymd(d)[2]}` : String(n2ymd(d)[2]),
         now: d === td,
       });
   } else if (mode === 'week') {
-    eachMonth((s, e, y, m) => top.push({ s, e, t: `${MONTHS[m - 1]} ${y}` }));
+    eachMonth((s, e, y, m) => top.push({ s, e, t: `${t.months[m - 1]} ${y}` }));
     for (let d = monday(d0); d < d1; d += 7)
       bot.push({
         s: d,
         e: d + 7,
-        t: ppd * 7 >= 92 ? `S${isoWeek(d)} · ${pad2(n2ymd(d)[2])}/${pad2(n2ymd(d)[1])}` : `S${isoWeek(d)}`,
+        t:
+          ppd * 7 >= 92
+            ? `${t.week(isoWeek(d))} · ${t.dayMonth(n2ymd(d)[2], n2ymd(d)[1])}`
+            : t.week(isoWeek(d)),
         now: td >= d && td < d + 7,
       });
   } else if (mode === 'month') {
@@ -66,7 +70,7 @@ export function headerCells(r: RenderCtx, d0: DayNumber, d1: DayNumber): { top: 
       bot.push({
         s,
         e,
-        t: ppd >= 3.4 ? MONTHS_S[m - 1]! : MONTHS_S[m - 1]!.slice(0, 1).toUpperCase(),
+        t: ppd >= 3.4 ? t.monthsShort[m - 1]! : t.monthsShort[m - 1]!.slice(0, 1).toUpperCase(),
         now: td >= s && td < e,
       }),
     );
@@ -75,7 +79,12 @@ export function headerCells(r: RenderCtx, d0: DayNumber, d1: DayNumber): { top: 
     eachMonth((s, e, y, m) => {
       if ((m - 1) % 3 === 0) {
         const [ny, nm] = m + 3 > 12 ? [y + 1, m - 9] : [y, m + 3];
-        bot.push({ s, e: ymd2n(ny, nm, 1), t: `T${(m + 2) / 3}`, now: td >= s && td < ymd2n(ny, nm, 1) });
+        bot.push({
+          s,
+          e: ymd2n(ny, nm, 1),
+          t: t.quarter((m + 2) / 3),
+          now: td >= s && td < ymd2n(ny, nm, 1),
+        });
       }
     });
     const [fy, fm0] = n2ymd(d0);

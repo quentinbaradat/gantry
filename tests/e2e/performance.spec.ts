@@ -7,6 +7,14 @@
 // ganttApp.reindex() calls; in Firefox a few calls hit a GC or JIT pause (3 calls at 135 ms
 // in one run gave a mean of 62.8 ms for a median of 29 ms). The check now takes the MEDIAN
 // of 20 calls after 2 warm-up calls; the mean and max are still recorded.
+// Milestone 4: Firefox's median still moved between runs of the same build (interleaved A/B,
+// 5 runs each: 20 to 33.5 ms on both the original file and the milestone 3 build), because one
+// slow phase (GC, JIT tier-up) covers several consecutive calls. The 20 calls are now 5
+// batches of 4, each after a pause (setTimeout 30 ms) that lets such a phase end, and the
+// check takes the median of all 20 calls: one slow phase no longer moves it by much. The
+// batches also showed Firefox still warming up after the 2 warm-up calls (batch means 78,
+// 52, 43, 22, 24 ms in one full-suite run): the warm-up is now 8 calls, so the check
+// measures the steady-state render the budget is about. The budget is unchanged (40 ms).
 //
 // Drag: the legacy check took the p95 of requestAnimationFrame intervals during a drag
 // (< 21 ms). That measures the browser's frame clock as much as the app: headless WebKit
@@ -40,11 +48,17 @@ test('Performance with 600 tasks', { tag: '@perf' }, async ({ browser }) => {
   });
   const n = await page.evaluate(() => ({ tasks: ganttApp.project.tasks.length, domBars: document.querySelectorAll('#lyBars .bar').length, domRows: document.querySelectorAll('#gridRows .row').length }));
   ok(n.tasks === 600 && n.domBars < 80, 'rows are virtualised', n);
-  const render = await page.evaluate(() => {
-    ganttApp.reindex(); ganttApp.reindex();   // warm-up
-    const a: number[] = []; for (let i = 0; i < 20; i++) { const t = performance.now(); ganttApp.reindex(); a.push(performance.now() - t); }
+  const render = await page.evaluate(async () => {
+    for (let i = 0; i < 8; i++) ganttApp.reindex();   // warm-up (JIT tiers)
+    const a: number[] = [], batches: number[] = [];
+    for (let b = 0; b < 5; b++) {
+      await new Promise((r) => setTimeout(r, 30));
+      const t0 = performance.now();
+      for (let i = 0; i < 4; i++) { const t = performance.now(); ganttApp.reindex(); a.push(performance.now() - t); }
+      batches.push(Math.round((performance.now() - t0) / 4 * 10) / 10);
+    }
     a.sort((x, y) => x - y);
-    return { median: (a[9] + a[10]) / 2, mean: a.reduce((x, y) => x + y, 0) / a.length, max: a[19] };
+    return { median: (a[9] + a[10]) / 2, mean: a.reduce((x, y) => x + y, 0) / a.length, max: a[19], batchMeans: batches };
   });
   measure('full render ms', { ...render, budget: BUDGET.renderMs });
   ok(render.median < BUDGET.renderMs, 'full render of 600 tasks within budget', render);

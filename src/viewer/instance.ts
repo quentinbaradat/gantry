@@ -7,17 +7,19 @@
 import { todayN } from '../core/dates';
 import { blankProject } from '../core/project';
 import { createIndex } from '../core/project-index';
-import { SVG_CSS, SVG_CSS_VIEW } from '../render/svg-css';
+import { type Lang, type ViewStrings, strings } from '../i18n';
+import { SVG_CSS, SVG_CSS_VIEW, scopeCSS } from '../render/svg-css';
 import { type EditMarkup, ZOOMS, createViewState, type ZoomMode } from '../render/view';
 import type { Ctx, Els, Lifecycle } from './context';
 import { req } from './context';
 import { onResize, renderAll } from './draw';
 import { installDrag } from './drag';
 import { installKeyboard } from './keyboard';
-import { fitProject, goToday, setAllCollapsed, setZoom, toggleTheme } from './navigation';
+import { fitProject, goToday, setAllCollapsed, setZoom } from './navigation';
+import { type ThemeMode, installTheme, toggleTheme } from './theme';
 import { closePanel, installDetailsPanel, openPanel } from './panel';
 import { installPointer } from './pointer';
-import { type Chrome, shellHTML } from './shell';
+import { type Chrome, applyStrings, shellHTML } from './shell';
 import STYLES from './styles.css?inline';
 import { applyIcons } from './ui';
 
@@ -121,6 +123,12 @@ export interface Assembly {
   svgCss?: string;
   /** The edit handles' markup (the editor's). */
   edit?: EditMarkup | null;
+  /** UI language. */
+  lang: Lang;
+  /** The language tables (default: the viewer's part; the editor gives its whole tables). */
+  tables?: (lang: Lang) => ViewStrings;
+  /** Theme mode (default 'auto'). */
+  theme?: ThemeMode;
 }
 
 /**
@@ -133,17 +141,21 @@ export function createBase(
 ): { c: Ctx; inst: Instance; observeResize(): void } {
   const host = document.createElement('div');
   host.className = 'gantt';
-  host.dataset.theme = 'light';
   host.innerHTML = `<style>${STYLES}${a.css ?? ''}</style>${shellHTML(a.chrome)}`;
   container.appendChild(host);
   const st = document.createElement('style');
-  st.textContent = SVG_CSS + SVG_CSS_VIEW + (a.svgCss ?? '');
+  st.textContent = scopeCSS(SVG_CSS + SVG_CSS_VIEW + (a.svgCss ?? ''));
   host.prepend(st);
 
   const life = new AbortController(),
     timers = new Set<number>(),
     frames = new Set<number>();
+  host.lang = a.lang;
   const c: Ctx = {
+    t: (a.tables ?? strings)(a.lang),
+    lang: a.lang,
+    tables: a.tables ?? strings,
+    themeMode: a.theme ?? 'auto',
     P: blankProject(todayN(), ''),
     idx: createIndex(),
     S: createViewState(),
@@ -208,17 +220,35 @@ export function createBase(
     },
   };
 
+  installTheme(c, c.themeMode);
   installDrag(c);
   installPointer(c);
   installKeyboard(c);
   installDetailsPanel(c);
   bindNavigationBar(c);
   applyIcons(c, host);
+  applyStrings(c.t, host);
   const observeResize = () => {
     resizeObs = new ResizeObserver(() => onResize(c));
     resizeObs.observe(c.els.sc);
   };
   return { c, inst, observeResize };
+}
+
+/**
+ * Switches the UI language in place: the chrome's texts, the panel, the grid and header,
+ * and whatever the assembly built (langChanged). The document, selection, scroll position
+ * and undo history are untouched.
+ */
+export function setLanguage(c: Ctx, lang: Lang): void {
+  if (lang === c.lang) return;
+  c.lang = lang;
+  c.t = c.tables(lang);
+  c.host.lang = lang;
+  applyStrings(c.t, c.host);
+  c.S.panel.built = null; // rebuilt by renderAll
+  c.hooks.langChanged?.();
+  renderAll(c);
 }
 
 /** The navigation buttons both chromes have (and the viewer's PNG button). */

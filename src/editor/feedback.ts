@@ -3,7 +3,7 @@
  * the original positions, and the preview painted on the dragged bars, their parents,
  * arrows and grid cells only (the full render waits for the drop).
  */
-import { fr, workdays } from '../core/dates';
+import { workdays } from '../core/dates';
 import type { Task } from '../core/model';
 import { ancestorsOf, childrenOf, getTask, isSummary } from '../core/project-index';
 import { type DateOverrides, computePush, durationOf } from '../core/schedule';
@@ -58,11 +58,10 @@ export function clearFeedback(c: EditorCtx): void {
   el(c, 'dropRow').style.display = 'none';
 }
 
-export const durLong = (c: EditorCtx, n: number | null): string =>
-  n + (c.P.settings.workingDays ? ' j ouvrés' : ' j');
+export const durLong = (c: EditorCtx, n: number | null): string => c.t.daysLong(n, c.P.settings.workingDays);
 
 export const rangeLabel = (c: EditorCtx, s: number, e: number, t?: Task): string =>
-  `${fr(s)} → ${fr(e)}<small>${t && t.kind === 'milestone' ? 'jalon' : durLong(c, c.P.settings.workingDays ? workdays(s, e) : e - s + 1)}</small>`;
+  `${c.t.date(s)} → ${c.t.date(e)}<small>${t && t.kind === 'milestone' ? c.t.milestoneWord : durLong(c, c.P.settings.workingDays ? workdays(s, e) : e - s + 1)}</small>`;
 
 /** Highlights days s..e in the header. */
 export function setHdrHi(c: EditorCtx, s: number, e: number): void {
@@ -211,10 +210,10 @@ function paintCells(c: EditorCtx, id: string, s: number | null, e: number | null
   const t = getTask(c.idx, id)!;
   for (const row of [c.gridEls.get(id), c.pinGridEls.get(id)]) {
     if (!row) continue;
-    row.querySelector('.c-start')!.textContent = fr(s);
-    row.querySelector('.c-end')!.textContent = fr(e);
+    row.querySelector('.c-start')!.textContent = c.t.date(s);
+    row.querySelector('.c-end')!.textContent = c.t.date(e);
     row.querySelector('.c-dur')!.textContent =
-      t.kind === 'milestone' ? '0 j' : durText(durationOf(c.P.settings, t, s, e));
+      t.kind === 'milestone' ? c.t.days(0) : durText(c.t, durationOf(c.P.settings, t, s, e));
   }
 }
 

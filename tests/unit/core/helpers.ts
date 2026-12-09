@@ -31,6 +31,7 @@ export function project(
   for (const t of tasks)
     p.tasks.push(
       makeTask(ids, {
+        name: 'Nouvelle tâche', // makeTask has no default name since the i18n move; this was it
         ...t,
         start: t.start == null ? null : day(t.start),
         end: t.end == null ? null : day(t.end),

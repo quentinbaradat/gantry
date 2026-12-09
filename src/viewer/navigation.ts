@@ -3,7 +3,7 @@
  * theme, grid width and column widths. None of this is a document change: the editor
  * saves it with the autosave (hooks.viewChanged), the viewer keeps it in memory only.
  */
-import { fr, todayN } from '../core/dates';
+import { todayN } from '../core/dates';
 import { getTask, isSummary, projectExtent } from '../core/project-index';
 import { setAllCollapsed as setAllCollapsedCmd, togglePins } from '../core/commands';
 import { durationOf } from '../core/schedule';
@@ -11,6 +11,7 @@ import { clamp } from '../core/text';
 import { durText } from '../render/grid';
 import { FONT, textW } from '../render/text-measure';
 import { COL_KEYS, type ColKey, ROW } from '../render/view';
+import type { ViewStrings } from '../i18n';
 import type { Ctx } from './context';
 import { applyCols, maxPins, onScroll, pinH, renderAll, vpH, vpW } from './draw';
 import { toast } from './ui';
@@ -96,7 +97,7 @@ export function togglePin(c: Ctx, ids: Iterable<string>): void {
   const h0 = pinH(c);
   const r = togglePins(c.P, c.idx, ids, maxPins(c));
   if (r === 'tooMany') {
-    toast(c, `${maxPins(c)} lignes épinglées au maximum à cette taille de fenêtre.`, true);
+    toast(c, c.t.tooManyPins(maxPins(c)), true);
     return;
   }
   if (r === 'none') return;
@@ -106,27 +107,16 @@ export function togglePin(c: Ctx, ids: Iterable<string>): void {
   if (sc.scrollTop > 0) sc.scrollTop += pinH(c) - h0; // the rows under the cursor do not jump
 }
 
-export function setTheme(c: Ctx, dark: boolean): void {
-  c.S.dark = dark;
-  c.host.dataset.theme = dark ? 'dark' : 'light';
-}
-
-export function toggleTheme(c: Ctx): void {
-  setTheme(c, !c.S.dark);
-  renderAll(c);
-  viewChanged(c);
-}
-
 /* --- Grid width and columns: the grid grows or shrinks with a column, so the others stay put --- */
 export const COL_MIN: Record<ColKey, number> = { wbs: 40, name: 80, owner: 40, start: 60, end: 60, dur: 36 };
-const COL_HEAD: Record<ColKey, string> = {
-  wbs: 'N°',
-  name: 'Tâche',
-  owner: 'Responsable',
-  start: 'Début',
-  end: 'Fin',
-  dur: 'Durée',
-};
+const COL_HEAD = {
+  wbs: 'colWbs',
+  name: 'colName',
+  owner: 'colOwner',
+  start: 'colStart',
+  end: 'colEnd',
+  dur: 'colDur',
+} as const satisfies Record<ColKey, keyof ViewStrings>;
 export const gwMax = (c: Ctx): number => Math.max(260, c.els.sc.clientWidth - 160);
 const gridInnerW = (c: Ctx) => c.S.gw - 1; // the grid pane has a 1px right border
 const shownColW = (c: Ctx, k: ColKey) =>
@@ -186,7 +176,7 @@ export function colContentW(c: Ctx, key: ColKey): number {
   const F = `13px ${FONT}`,
     B = `600 13px ${FONT}`,
     N = `12.5px ${FONT}`;
-  let m = Math.ceil(textW(COL_HEAD[key], `600 11.5px ${FONT}`)) + 28;
+  let m = Math.ceil(textW(c.t[COL_HEAD[key]], `600 11.5px ${FONT}`)) + 28;
   for (const r of [...S.rows, ...S.pinRows]) {
     const t = r.t,
       sum = isSummary(idx, t);
@@ -204,10 +194,14 @@ export function colContentW(c: Ctx, key: ColKey): number {
         20 +
         8;
     else if (key === 'owner') w = textW(t.owner || '', sum ? B : F) + 16;
-    else if (key === 'start') w = textW(fr(t.start), N) + 16;
-    else if (key === 'end') w = textW(fr(t.end), N) + 16;
+    else if (key === 'start') w = textW(c.t.date(t.start), N) + 16;
+    else if (key === 'end') w = textW(c.t.date(t.end), N) + 16;
     else if (key === 'dur')
-      w = textW(t.kind === 'milestone' ? '0 j' : durText(durationOf(P.settings, t, t.start, t.end)), N) + 16;
+      w =
+        textW(
+          t.kind === 'milestone' ? c.t.days(0) : durText(c.t, durationOf(P.settings, t, t.start, t.end)),
+          N,
+        ) + 16;
     else w = 2 + 15 + textW(String(idx.wbs.get(t.id)), `11.5px ${FONT}`) + 8;
     m = Math.max(m, Math.ceil(w) + 2);
   }

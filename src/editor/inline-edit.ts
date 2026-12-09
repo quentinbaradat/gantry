@@ -1,5 +1,4 @@
 /** Editing a grid cell in place (double-click, F2, a new item's name). */
-import { fr } from '../core/dates';
 import type { Task } from '../core/model';
 import { getTask, isSummary } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -23,7 +22,7 @@ export function editCell(c: EditorCtx, id: string, f: string, pin = false): void
   if (!t) return;
   if (S.editing) commitEdit(c);
   if (!editableF(c, t, f)) {
-    if (isSummary(c.idx, t)) toast(c, 'Ces dates sont calculées à partir des sous-tâches.');
+    if (isSummary(c.idx, t)) toast(c, c.t.datesComputed);
     return;
   }
   if (!pin) revealRow(c, id);
@@ -37,9 +36,9 @@ export function editCell(c: EditorCtx, id: string, f: string, pin = false): void
       : f === 'owner'
         ? t.owner
         : f === 'start'
-          ? fr(t.start)
+          ? c.t.date(t.start)
           : f === 'end'
-            ? fr(t.end)
+            ? c.t.date(t.end)
             : String(durationOf(c.P.settings, t, t.start, t.end) ?? '');
   const inp = document.createElement('input');
   inp.className = 'cell-input';

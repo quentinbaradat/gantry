@@ -6,6 +6,8 @@
 import type { Project } from '../core/model';
 import type { ProjectIndex } from '../core/project-index';
 import type { DrawWindow, RenderCtx, ViewRange, ViewState } from '../render/view';
+import type { Lang, TextKey, ViewStrings } from '../i18n';
+import type { ThemeMode } from './theme';
 
 /** DOM elements of the shell that the code touches often. */
 export interface Els {
@@ -134,6 +136,10 @@ export interface Hooks {
   key?(e: KeyboardEvent, mod: boolean, k: string): boolean;
   /** Before destroy (write the autosave). */
   beforeDestroy?(): void;
+  /** The UI language changed (texts the assembly built itself must be redone). */
+  langChanged?(): void;
+  /** The user chose light or dark with the theme button. */
+  themeChosen?(): void;
 }
 
 /** Fills the side panel for one mode. */
@@ -186,7 +192,13 @@ export interface Ctx extends RenderCtx {
   active: boolean;
   destroyed: boolean;
   /** Status bar hint. */
-  hint: string;
+  hint: TextKey;
+  /** UI language (c.t is its table). */
+  lang: Lang;
+  /** Theme mode: 'auto' follows the system setting (src/viewer/theme.ts). */
+  themeMode: ThemeMode;
+  /** The table of a language: the viewer's part (src/i18n), or the editor's whole table. */
+  tables(lang: Lang): ViewStrings;
   /** Hover state: row under the pointer, tooltip timer and task. */
   hoverRow: number;
   tipTimer: number;

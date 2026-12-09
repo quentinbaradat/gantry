@@ -8,6 +8,7 @@ import { canonical } from '../core/history';
 import type { NewId } from '../core/ids';
 import type { Project } from '../core/model';
 import type { ViewState } from '../render/view';
+import type { Lang, Strings } from '../i18n';
 import type { Ctx } from '../viewer/context';
 
 /** Document state that is not in the document: undo stacks, saved state, file. */
@@ -28,12 +29,18 @@ export interface ModalButton {
 }
 
 export type IoCtx = Ctx & {
+  /** The whole language table (the editor's tables: src/i18n/edit.ts). */
+  t: Strings;
   S: ViewState & DocState;
   newId: NewId;
   /** localStorage key of the autosave (null: no autosave), and the format-1 key read once. */
   autosaveKey: string | null;
   autosaveKeyV1: string | null;
   autosaveTimer: number;
+  /** UI language chosen with the switch, saved with the UI preferences; null when never chosen. */
+  langPref: Lang | null;
+  /** Theme chosen with the theme button, saved with the UI preferences; null when never chosen. */
+  themePref: 'light' | 'dark' | null;
   /** Nested dragenter count of a file dragged over the page. */
   dragDepth: number;
   /** A modal dialog: resolves with the value of the button clicked, null on Escape. bodyHTML is escaped by the caller. */
@@ -51,6 +58,6 @@ export const createDocState = (): DocState => ({
 export const canon = (c: IoCtx): string => canonical(c.P);
 export const isDirty = (c: IoCtx): boolean => c.S.savedCanon !== canon(c);
 export const serialize = (c: IoCtx): string => writeProject(c.P);
-/** Strict validation: throws a FormatError with a user-readable French message. */
+/** Strict validation: throws a FormatError (code + params; src/i18n `errorText` gives the text). */
 export const deserialize = (c: IoCtx, input: unknown): Project =>
   readProject(input, { today: todayN(), newId: c.newId });

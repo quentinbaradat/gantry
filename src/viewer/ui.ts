@@ -1,6 +1,7 @@
 /** Small UI services shared by the viewer and the editor: toasts, icons, overlay placement, downloads. */
 import type { Project } from '../core/model';
 import { clamp } from '../core/text';
+import type { ViewStrings } from '../i18n';
 import type { Ctx } from './context';
 
 export function toast(c: Ctx, msg: string, err = false): void {
@@ -64,9 +65,9 @@ export function flushFocus(c: Ctx): void {
 }
 
 /** The project name as a file name. */
-export const fileBaseName = (p: Project): string =>
+export const fileBaseName = (c: { P: Project; t: ViewStrings }): string =>
   // eslint-disable-next-line no-control-regex
-  (p.name || 'projet').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'projet';
+  (c.P.name || c.t.fileBase).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || c.t.fileBase;
 
 export function download(c: Ctx, blob: Blob, name: string): void {
   const a = document.createElement('a');

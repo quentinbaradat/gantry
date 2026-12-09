@@ -12,13 +12,13 @@ interface Shade {
 }
 /** Derived colours per base colour and theme (a pure cache, shared by all instances). */
 const shades = new Map<string, Shade>();
-function shade(c: string, dark: boolean): Shade {
-  const k = c + (dark ? 'd' : 'l');
+function shade(c: string, dark: boolean, bg: string): Shade {
+  const k = c + (dark ? 'd' : 'l') + bg;
   let v = shades.get(k);
   if (!v) {
     v = dark
-      ? { soft: mix(c, '#171b22', 0.52), prog: mix(c, '#ffffff', 0.1), base: mix(c, '#171b22', 0.3) }
-      : { soft: mix(c, '#ffffff', 0.64), prog: mix(c, '#000000', 0.1), base: mix(c, '#ffffff', 0.45) };
+      ? { soft: mix(c, bg, 0.52), prog: mix(c, '#ffffff', 0.1), base: mix(c, bg, 0.3) }
+      : { soft: mix(c, bg, 0.64), prog: mix(c, '#000000', 0.1), base: mix(c, bg, 0.45) };
     shades.set(k, v);
   }
   return v;
@@ -37,7 +37,7 @@ function progressPath(p: number, w: number, h: number, r: number): string {
  * adds the resize, progress and connector handles.
  */
 export function barInner(r: RenderCtx, t: Task, w: number, prog: number, exp = false): string {
-  const c = shade(safeColor(taskColor(r.idx, t)), r.S.dark);
+  const c = shade(safeColor(taskColor(r.idx, t)), r.S.dark, r.S.colors.bg);
   const name = esc(t.name);
   const ed = exp ? null : r.edit;
   const linked = r.idx.succ.get(t.id)?.length;

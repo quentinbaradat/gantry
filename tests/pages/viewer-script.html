@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test page: the read-only bundle as a host page uses it</title>
+<style>html,body{height:100%;margin:0}#chart{height:100%}</style>
+</head>
+<body>
+<!-- Not built: a plain page that loads dist/gantt-viewer.js with a classic script, from file:// -->
+<div id="chart"></div>
+<script src="../../dist/gantt-viewer.js"></script>
+<script>
+  window.viewer = GanttViewer.createViewer(document.getElementById('chart'), {
+    project: JSON.stringify({
+      format: 'gantt-planner',
+      version: 2,
+      name: 'Bundle check',
+      start: '2026-01-05',
+      tasks: [
+        { id: 'a', name: 'Design', start: '2026-01-05', end: '2026-01-09' },
+        { id: 'b', name: 'Build', start: '2026-01-12', end: '2026-01-23', progress: 40 },
+        { id: 'm', name: 'Release', kind: 'milestone', start: '2026-01-26', end: '2026-01-26' },
+      ],
+      dependencies: [{ id: 'd1', from: 'a', to: 'b' }, { id: 'd2', from: 'b', to: 'm' }],
+    }),
+  });
+</script>
+</body>
+</html>

@@ -6,9 +6,10 @@ import * as CMD from '../core/commands';
 import { todayN } from '../core/dates';
 import { UNDO_LIMIT, record, restore, snapshot, stepBack, stepForward } from '../core/history';
 import type { Task } from '../core/model';
-import { messageFr } from '../core/messages';
 import { makeTask } from '../core/project';
 import { getTask, topMost } from '../core/project-index';
+import { message } from '../i18n';
+import { defaultNames } from '../i18n/edit';
 import { scheduleAutosave } from '../io/autosave';
 import { canon, isDirty } from '../io/context';
 import { refreshSelection, reindex, renderAll } from '../viewer/draw';
@@ -60,12 +61,14 @@ export function setDirtyUI(c: EditorCtx): void {
   const d = isDirty(c),
     q = (id: string) => c.host.querySelector<HTMLButtonElement>('#' + id)!;
   q('dirtyDot').classList.toggle('on', d);
-  if (c.title) document.title = (d ? '● ' : '') + (c.P.name || 'Sans titre') + ' — Gantt';
+  if (c.title) document.title = (d ? '● ' : '') + c.t.windowTitle(c.P.name || c.t.untitled);
   q('bUndo').disabled = !c.S.undo.length;
   q('bRedo').disabled = !c.S.redo.length;
 }
 
-export const mkTask = (c: EditorCtx, o?: Partial<Task>): Task => makeTask(c.newId, o);
+/** A task with defaults, named in the UI language unless `o` names it. */
+export const mkTask = (c: EditorCtx, o?: Partial<Task>): Task =>
+  makeTask(c.newId, { name: c.t.newTask, ...o });
 
 /** One field edit, keeping start / end / duration consistent; a refused value shows a toast. */
 export function setField(c: EditorCtx, id: string, f: string, raw: string): void {
@@ -74,7 +77,7 @@ export function setField(c: EditorCtx, id: string, f: string, raw: string): void
   let err: string | null = null;
   mutate(c, () => {
     const e = CMD.applyField(c.P, c.idx, t, f, raw, todayN());
-    err = e && messageFr(e);
+    err = e && message(c.t, e);
   });
   if (err) toast(c, err, true);
 }
@@ -85,13 +88,13 @@ export function addItem(c: EditorCtx, kind: 'task' | 'group' | 'milestone'): Tas
   const pt = CMD.insertionPoint(P, idx, c.S.sel);
   let t: Task;
   if (kind === 'group') {
-    t = CMD.newGroup(idx, c.newId);
+    t = CMD.newGroup(idx, c.newId, defaultNames(c.t));
     const g = t;
     mutate(c, () => {
       c.P.tasks.push(g);
     });
   } else {
-    t = CMD.newItem(kind, CMD.defaultStart(P, idx, pt), c.newId);
+    t = CMD.newItem(kind, CMD.defaultStart(P, idx, pt), c.newId, defaultNames(c.t));
     const n = t;
     mutate(c, () => CMD.placeTask(c.P, c.idx, n, pt));
   }
@@ -128,7 +131,7 @@ export function duplicateSelection(c: EditorCtx): void {
   if (!tops.length) return;
   let created: string[] = [];
   mutate(c, () => {
-    created = CMD.duplicateTasks(c.P, c.idx, tops, c.newId);
+    created = CMD.duplicateTasks(c.P, c.idx, tops, c.newId, c.t.copySuffix);
   });
   c.S.sel = new Set(created);
   refreshSelection(c);
@@ -164,10 +167,10 @@ export function nudge(c: EditorCtx, kind: CMD.NudgeKind, dir: number): void {
   mutate(c, () => CMD.nudgeTasks(c.P, c.idx, list, kind, dir));
 }
 
-/** A dependency error as a French message, or null. */
+/** A dependency error as a message in the UI language, or null. */
 export function depError(c: EditorCtx, a: Task, b: Task): string | null {
   const e = CMD.dependencyError(c.P, c.idx, a, b);
-  return e && messageFr(e);
+  return e && message(c.t, e);
 }
 
 export function addDep(c: EditorCtx, from: string, to: string): void {

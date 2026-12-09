@@ -9,7 +9,7 @@ import { n2ymd, parseDateInput, type DayNumber } from './dates';
 import type { NewId } from './ids';
 import type { Marker, Project, Task } from './model';
 import type { Problem } from './messages';
-import { makeTask } from './project';
+import { makeTask, type DefaultNames } from './project';
 import {
   childrenOf,
   descendantsOf,
@@ -77,20 +77,27 @@ export function defaultStart(p: Project, ix: ProjectIndex, pt: InsertionPoint): 
 }
 
 /** A new top-level phase, coloured with the next palette colour. */
-export function newGroup(ix: ProjectIndex, newId: NewId): Task {
+export function newGroup(ix: ProjectIndex, newId: NewId, names: DefaultNames): Task {
   const roots = childrenOf(ix, null).filter((t) => isSummary(ix, t));
   return makeTask(newId, {
     kind: 'group',
-    name: 'Nouvelle phase',
+    name: names.phase,
     color: PALETTE[roots.length % PALETTE.length]!,
   });
 }
 
 /** A new 5-day task, or a milestone, starting on `start`. */
-export function newItem(kind: 'task' | 'milestone', start: DayNumber, newId: NewId): Task {
+export function newItem(
+  kind: 'task' | 'milestone',
+  start: DayNumber,
+  newId: NewId,
+  names: DefaultNames,
+): Task {
   return makeTask(
     newId,
-    kind === 'milestone' ? { kind, name: 'Nouveau jalon', start, end: start } : { start, end: start + 4 },
+    kind === 'milestone'
+      ? { kind, name: names.milestone, start, end: start }
+      : { name: names.task, start, end: start + 4 },
   );
 }
 
@@ -120,10 +127,16 @@ export function removeMarker(p: Project, id: string): void {
 
 /**
  * Copies each item with its subtree right after the original subtree; the first copy is
- * named "(copie)", copies are not pinned, and dependencies inside the copied set are
+ * named with `copySuffix`, copies are not pinned, and dependencies inside the copied set are
  * copied too. Returns the ids of the copied top items.
  */
-export function duplicateTasks(p: Project, ix: ProjectIndex, tops: Task[], newId: NewId): string[] {
+export function duplicateTasks(
+  p: Project,
+  ix: ProjectIndex,
+  tops: Task[],
+  newId: NewId,
+  copySuffix: string,
+): string[] {
   const created: string[] = [];
   const map = new Map<string, string>();
   for (const top of tops) {
@@ -134,7 +147,7 @@ export function duplicateTasks(p: Project, ix: ProjectIndex, tops: Task[], newId
       return c;
     });
     clones.forEach((c, i) => {
-      if (i === 0) c.name += ' (copie)';
+      if (i === 0) c.name += copySuffix;
       else c.parent = map.get(all[i]!.parent!) ?? null;
     });
     const lastOf = all.reduce((m, o) => Math.max(m, p.tasks.indexOf(o)), 0);

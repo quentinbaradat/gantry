@@ -6,6 +6,52 @@ import type { DayNumber } from '../core/dates';
 import type { Project, Task } from '../core/model';
 import type { ProjectIndex } from '../core/project-index';
 import { isSummary } from '../core/project-index';
+import type { ViewStrings } from '../i18n';
+
+/** Theme colours that markup needs as values (CSS variables of the same names, resolved). */
+export interface ThemeColors {
+  bg: string;
+  bg2: string;
+  tx: string;
+  tx2: string;
+  tx3: string;
+  line2: string;
+  grid: string;
+  grid2: string;
+  we: string;
+  rowg: string;
+  acc: string;
+  today: string;
+}
+export const THEME_KEYS = [
+  'bg',
+  'bg2',
+  'tx',
+  'tx2',
+  'tx3',
+  'line2',
+  'grid',
+  'grid2',
+  'we',
+  'rowg',
+  'acc',
+  'today',
+] as const;
+/** The light theme's colours (src/viewer/styles.css), before the instance resolves its own. */
+export const LIGHT_COLORS: ThemeColors = {
+  bg: '#ffffff',
+  bg2: '#f7f8fa',
+  tx: '#1f2733',
+  tx2: '#566172',
+  tx3: '#7f8a9a',
+  line2: '#d3d8e1',
+  grid: '#eff1f5',
+  grid2: '#dde1e9',
+  we: '#f5f6f9',
+  rowg: '#fafbfc',
+  acc: '#4661e6',
+  today: '#d6455d',
+};
 
 export const ROW = 34;
 /** Rows drawn above and below the visible ones. */
@@ -47,6 +93,8 @@ export interface ViewState {
   /** Grid width in pixels. */
   gw: number;
   dark: boolean;
+  /** The theme's colours as resolved on the instance (tokens included), for markup that needs values: exports, today line, bar shades. */
+  colors: ThemeColors;
   rows: Row[];
   /** Task id -> index among the displayed rows. */
   rowIndex: Map<string, number>;
@@ -77,6 +125,7 @@ export const createViewState = (): ViewState => ({
   ppd: 16,
   gw: 640,
   dark: false,
+  colors: { ...LIGHT_COLORS },
   rows: [],
   rowIndex: new Map(),
   filter: '',
@@ -118,6 +167,8 @@ export interface RenderCtx {
   Win: DrawWindow;
   /** The edit handles' markup, from the editor (src/editor/markup.ts); null in the read-only viewer. */
   edit: EditMarkup | null;
+  /** UI text in the instance's language. */
+  t: ViewStrings;
 }
 
 /**
@@ -134,11 +185,11 @@ export interface EditMarkup {
   /** Wide invisible stroke to pick a dependency arrow. */
   depHit(line: string): string;
   /** Start of a grid row: the reorder grip. */
-  grip: string;
+  grip(t: ViewStrings): string;
   /** Colour dot of a summary row (opens the colour picker). */
-  colorDot(col: string): string;
+  colorDot(col: string, t: ViewStrings): string;
   /** The "add a task" row after the last row, at index n. */
-  addRow(n: number): string;
+  addRow(n: number, t: ViewStrings): string;
 }
 
 export const zoomMode = (ppd: number): ZoomMode =>

@@ -7,6 +7,8 @@ import { FormatError, readProject, writeProject, CURRENT_VERSION } from '../../.
 import { parseIso } from '../../../src/core/dates';
 import { PALETTE } from '../../../src/core/colors';
 import type { Project } from '../../../src/core/model';
+import { message } from '../../../src/i18n';
+import { fr } from '../../../src/i18n/fr';
 import { MON, counterIds, project } from './helpers';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -14,14 +16,14 @@ const FIX = join(ROOT, 'tests', 'fixtures', 'format');
 const text = (...p: string[]) => readFileSync(join(FIX, ...p), 'utf8');
 const ctx = () => ({ today: MON, newId: counterIds() });
 const read = (input: unknown) => readProject(input, ctx());
-/** The French message of a refused file, or null. */
+/** The French message of a refused file (core gives a code; the French table its text), or null. */
 const refusal = (input: unknown) => {
   try {
     read(input);
     return null;
   } catch (e) {
     expect(e).toBeInstanceOf(FormatError);
-    return (e as FormatError).message;
+    return message(fr, e as FormatError);
   }
 };
 const v1 = (o: object) => JSON.stringify({ version: 1, ...o });

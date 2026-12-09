@@ -18,10 +18,10 @@ export function allMarkers(r: RenderCtx): DrawnMarker[] {
   if (r.P.settings.showToday)
     list.push({
       id: '__today',
-      label: "Aujourd'hui",
+      label: r.t.today,
       date: todayN(),
       end: null,
-      color: '#D6455D',
+      color: r.S.colors.today,
       style: 'solid',
       builtin: true,
     });
@@ -56,13 +56,13 @@ export function markersMarkup(r: RenderCtx, H: number, exp = false): string {
 }
 
 const PILL_FONT = `600 11px ${FONT}`;
-const pillLabel = (m: DrawnMarker) => fitText(m.label || 'Repère', 150, PILL_FONT);
-const pillW = (m: DrawnMarker) => Math.ceil(textW(pillLabel(m), PILL_FONT)) + 14;
+const pillLabel = (r: RenderCtx, m: DrawnMarker) => fitText(m.label || r.t.marker, 150, PILL_FONT);
+const pillW = (r: RenderCtx, m: DrawnMarker) => Math.ceil(textW(pillLabel(r, m), PILL_FONT)) + 14;
 
 /** Spreads the pills over up to three header lanes (S.lanes, S.laneCount). */
 export function layoutPills(r: RenderCtx): void {
   const list = allMarkers(r)
-    .map((m) => ({ m, x: markerX(r, m), w: pillW(m) }))
+    .map((m) => ({ m, x: markerX(r, m), w: pillW(r, m) }))
     .sort((a, b) => a.x - b.x);
   const ends: number[] = [];
   r.S.lanes.clear();
@@ -88,10 +88,10 @@ export function pillsMarkup(r: RenderCtx, hh: number, exp = false): string {
       lane = r.S.lanes.get(m.id) ?? 0,
       y = TIER1 + TIER2 + 4 + lane * 19,
       c = safeColor(m.color),
-      w = pillW(m);
+      w = pillW(r, m);
     const cls = 'pill' + (m.builtin ? ' builtin' : '') + (r.S.selMarker === m.id && !exp ? ' sel' : '');
     s += `<line x1="${x + 0.5}" x2="${x + 0.5}" y1="${y}" y2="${hh}" stroke="${c}" stroke-width="1.5"/>`;
-    s += `<g class="${cls}" data-mid="${esc(m.id)}" data-part="m" transform="translate(${x} ${y})"><rect width="${w}" height="17" rx="4" fill="${c}"/><text class="pill-t" x="7" y="12.5" fill="${contrastText(c)}">${esc(pillLabel(m))}</text></g>`;
+    s += `<g class="${cls}" data-mid="${esc(m.id)}" data-part="m" transform="translate(${x} ${y})"><rect width="${w}" height="17" rx="4" fill="${c}"/><text class="pill-t" x="7" y="12.5" fill="${contrastText(c)}">${esc(pillLabel(r, m))}</text></g>`;
   }
   return s;
 }

@@ -12,36 +12,6 @@
 export type DayNumber = number;
 
 export const MS_DAY = 864e5;
-export const MONTHS = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-] as const;
-export const MONTHS_S = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-] as const;
-/** Weekday initials, Monday first. */
-export const DOW = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
 
 export const pad2 = (n: number): string => String(n).padStart(2, '0');
 

@@ -29,6 +29,13 @@ export const SVG_CSS_VIEW = `
 .pill.sel rect{stroke:var(--tx);stroke-width:1.4}
 `;
 
-/** The light theme's colours, for the exported image. */
-export const LIGHT_VARS =
-  '--bg:#ffffff;--tx:#1f2733;--tx2:#566172;--tx3:#7f8a9a;--grid:#eff1f5;--grid2:#dde1e9;--we:#f5f6f9;--rowg:#fafbfc;--acc:#4661e6';
+/**
+ * The rules of a flat style sheet (no at-rules) with every selector put under the instance:
+ * `.bar .z` becomes `.gantt .bar .z`; selectors already on the instance (`.gantt…`) are
+ * kept. The live chart's SVG styles are injected scoped; the exported SVG keeps them as is.
+ */
+export const scopeCSS = (css: string, scope = '.gantt'): string =>
+  css.replace(/(^|\})([^{}]+)\{/g, (_m, end: string, sels: string) => {
+    const list = sels.split(',').map((x) => x.trim());
+    return `${end}${list.map((x) => (x.startsWith(scope) && !/[\w-]/.test(x.charAt(scope.length)) ? x : `${scope} ${x}`)).join(',')}{`;
+  });

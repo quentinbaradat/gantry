@@ -23,19 +23,19 @@ export function exportPNG(c: Ctx): Promise<HTMLCanvasElement | null> {
       cv.width = Math.round(W * scale);
       cv.height = Math.round(H * scale);
       const g = cv.getContext('2d')!;
-      g.fillStyle = '#fff';
+      g.fillStyle = c.S.colors.bg;
       g.fillRect(0, 0, cv.width, cv.height);
       g.drawImage(img, 0, 0, cv.width, cv.height);
       cv.toBlob((b) => {
         if (b) {
-          download(c, b, fileBaseName(c.P) + '.png');
-          toast(c, 'Image PNG exportée');
-        } else toast(c, "Impossible de générer l'image.", true);
+          download(c, b, fileBaseName(c) + '.png');
+          toast(c, c.t.pngDone);
+        } else toast(c, c.t.pngFailed, true);
         resolve(cv);
       }, 'image/png');
     };
     img.onerror = () => {
-      toast(c, "Impossible de générer l'image.", true);
+      toast(c, c.t.pngFailed, true);
       resolve(null);
     };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);

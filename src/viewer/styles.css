@@ -1,26 +1,48 @@
 /* ============================================================
    THEME
+   Public tokens (docs/THEMING.md), set by the host page on the instance or an ancestor:
+     --gantt-surface  --gantt-text  --gantt-muted  --gantt-border  --gantt-accent
+     --gantt-today  --gantt-weekend  --gantt-selection  --gantt-font-family  --gantt-font-size
+   Each colour below takes its token when the host sets it, else the theme's own value.
+   The other colours (--_*) are derived from a token, and only exist when that token is
+   set: a var() without fallback to an unset property leaves the derived one unset, so
+   the built-in themes keep their exact values.
    ============================================================ */
 .gantt {
-  --bg: #ffffff;
-  --bg2: #f7f8fa;
-  --bg3: #eff1f5;
-  --line: #e4e7ed;
-  --line2: #d3d8e1;
-  --grid: #eff1f5;
-  --grid2: #dde1e9;
-  --we: #f5f6f9;
-  --rowg: #fafbfc;
-  --tx: #1f2733;
-  --tx2: #566172;
-  --tx3: #7f8a9a;
-  --acc: #4661e6;
-  --acc2: #3550d4;
-  --acc-s: #edf0fe;
-  --acc-s2: #dfe5fd;
+  --_bg2: color-mix(in srgb, var(--gantt-surface) 96%, var(--tx));
+  --_bg3: color-mix(in srgb, var(--gantt-surface) 92%, var(--tx));
+  --_rowg: color-mix(in srgb, var(--gantt-surface) 98%, var(--tx));
+  --_we: color-mix(in srgb, var(--gantt-surface) 96%, var(--tx));
+  --_grid: color-mix(in srgb, var(--gantt-border) 60%, var(--bg));
+  --_grid2: color-mix(in srgb, var(--gantt-border) 88%, var(--tx));
+  --_line2: color-mix(in srgb, var(--gantt-border) 85%, var(--tx));
+  --_tx2: color-mix(in srgb, var(--gantt-text) 70%, var(--tx3));
+  --_acc2: color-mix(in srgb, var(--gantt-accent) 85%, var(--tx));
+  --_acc-s: color-mix(in srgb, var(--gantt-accent) 10%, var(--bg));
+  --_acc-s2: color-mix(in srgb, var(--gantt-accent) 18%, var(--bg));
+  --_hover: color-mix(in srgb, var(--gantt-accent) 6%, transparent);
+  --_sel: color-mix(in srgb, var(--gantt-accent) 12%, transparent);
+
+  --bg: var(--gantt-surface, #ffffff);
+  --bg2: var(--_bg2, #f7f8fa);
+  --bg3: var(--_bg3, #eff1f5);
+  --line: var(--gantt-border, #e4e7ed);
+  --line2: var(--_line2, #d3d8e1);
+  --grid: var(--_grid, #eff1f5);
+  --grid2: var(--_grid2, #dde1e9);
+  --we: var(--gantt-weekend, var(--_we, #f5f6f9));
+  --rowg: var(--_rowg, #fafbfc);
+  --tx: var(--gantt-text, #1f2733);
+  --tx2: var(--_tx2, #566172);
+  --tx3: var(--gantt-muted, #7f8a9a);
+  --acc: var(--gantt-accent, #4661e6);
+  --acc2: var(--_acc2, #3550d4);
+  --acc-s: var(--_acc-s, #edf0fe);
+  --acc-s2: var(--_acc-s2, #dfe5fd);
+  --today: var(--gantt-today, #d6455d);
   --danger: #d6455d;
-  --hover: rgba(70, 97, 230, 0.05);
-  --sel: rgba(70, 97, 230, 0.1);
+  --hover: var(--_hover, rgba(70, 97, 230, 0.05));
+  --sel: var(--gantt-selection, var(--_sel, rgba(70, 97, 230, 0.1)));
   --shadow: 0 8px 28px rgba(22, 30, 50, 0.16), 0 2px 6px rgba(22, 30, 50, 0.08);
   --head-h: 52px;
   --pin-h: 0px;
@@ -30,25 +52,25 @@
   --c-wbs: 62px;
 }
 .gantt[data-theme='dark'] {
-  --bg: #171b22;
-  --bg2: #1e232c;
-  --bg3: #272d38;
-  --line: #2c333f;
-  --line2: #3a4250;
-  --grid: #232933;
-  --grid2: #323a47;
-  --we: #1c2129;
-  --rowg: #1b2028;
-  --tx: #e7eaf0;
-  --tx2: #a7b0be;
-  --tx3: #7d8796;
-  --acc: #7b90f5;
-  --acc2: #94a6f8;
-  --acc-s: #262e4a;
-  --acc-s2: #2f3960;
+  --bg: var(--gantt-surface, #171b22);
+  --bg2: var(--_bg2, #1e232c);
+  --bg3: var(--_bg3, #272d38);
+  --line: var(--gantt-border, #2c333f);
+  --line2: var(--_line2, #3a4250);
+  --grid: var(--_grid, #232933);
+  --grid2: var(--_grid2, #323a47);
+  --we: var(--gantt-weekend, var(--_we, #1c2129));
+  --rowg: var(--_rowg, #1b2028);
+  --tx: var(--gantt-text, #e7eaf0);
+  --tx2: var(--_tx2, #a7b0be);
+  --tx3: var(--gantt-muted, #7d8796);
+  --acc: var(--gantt-accent, #7b90f5);
+  --acc2: var(--_acc2, #94a6f8);
+  --acc-s: var(--_acc-s, #262e4a);
+  --acc-s2: var(--_acc-s2, #2f3960);
   --danger: #ef6f84;
-  --hover: rgba(123, 144, 245, 0.07);
-  --sel: rgba(123, 144, 245, 0.14);
+  --hover: var(--_hover, rgba(123, 144, 245, 0.07));
+  --sel: var(--gantt-selection, var(--_sel, rgba(123, 144, 245, 0.14)));
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 .gantt,
@@ -60,31 +82,39 @@
   height: 100%;
   background: var(--bg);
   color: var(--tx);
-  font:
-    13px/1.4 -apple-system,
-    'Segoe UI',
-    Inter,
-    Roboto,
-    sans-serif;
+  font: var(--gantt-font-size, 13px) / 1.4
+    var(--gantt-font-family, -apple-system, 'Segoe UI', Inter, Roboto, sans-serif);
   overflow: clip;
   -webkit-font-smoothing: antialiased;
+  /* Inherited text properties a host page may set on an ancestor: they cross a shadow root
+     too, so the instance sets each one (the font shorthand already resets style and weight) */
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-indent: 0;
+  text-align: start;
+  text-shadow: none;
+  white-space: normal;
+  font-kerning: auto;
+  visibility: visible;
+  cursor: auto;
 }
-button,
-input,
-select,
-textarea {
+.gantt button,
+.gantt input,
+.gantt select,
+.gantt textarea {
   font: inherit;
   color: inherit;
 }
-#app {
+.gantt #app {
   display: flex;
   flex-direction: column;
   height: 100%;
   user-select: none;
   -webkit-user-select: none;
 }
-input,
-textarea {
+.gantt input,
+.gantt textarea {
   user-select: text;
   -webkit-user-select: text;
 }
@@ -92,7 +122,7 @@ textarea {
 /* ============================================================
    TOP BARS
    ============================================================ */
-.bar-top {
+.gantt .bar-top {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -100,11 +130,11 @@ textarea {
   background: var(--bg);
   flex: none;
 }
-#topbar {
+.gantt #topbar {
   height: 50px;
   border-bottom: 1px solid var(--line);
 }
-.brand {
+.gantt .brand {
   width: 26px;
   height: 26px;
   border-radius: 7px;
@@ -114,7 +144,7 @@ textarea {
   color: #fff;
   flex: none;
 }
-#projName {
+.gantt #projName {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -128,31 +158,31 @@ textarea {
   max-width: 320px;
   min-width: 0;
 }
-#projName:hover {
+.gantt #projName:hover {
   background: var(--bg3);
 }
-#projName.ro {
+.gantt #projName.ro {
   cursor: default;
 }
-#projName.ro:hover {
+.gantt #projName.ro:hover {
   background: none;
 }
-#projName span:first-child {
+.gantt #projName span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sep {
+.gantt .sep {
   width: 1px;
   height: 20px;
   background: var(--line2);
   margin: 0 5px;
   flex: none;
 }
-.spacer {
+.gantt .spacer {
   flex: 1;
 }
-.btn {
+.gantt .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -166,57 +196,57 @@ textarea {
   white-space: nowrap;
   flex: none;
 }
-.btn:hover {
+.gantt .btn:hover {
   background: var(--bg3);
   color: var(--tx);
 }
-.btn:active {
+.gantt .btn:active {
   background: var(--line);
 }
-.btn:disabled {
+.gantt .btn:disabled {
   opacity: 0.38;
   cursor: default;
   background: none;
   color: var(--tx2);
 }
-.btn.on {
+.gantt .btn.on {
   background: var(--acc-s);
   color: var(--acc);
 }
-.btn.primary {
+.gantt .btn.primary {
   background: var(--acc);
   color: #fff;
 }
-.btn.primary:hover {
+.gantt .btn.primary:hover {
   background: var(--acc2);
   color: #fff;
 }
-.btn.outline {
+.gantt .btn.outline {
   border-color: var(--line2);
   background: var(--bg);
 }
-.btn.outline:hover {
+.gantt .btn.outline:hover {
   background: var(--bg3);
 }
-.btn.danger {
+.gantt .btn.danger {
   color: var(--danger);
 }
-.btn.icon {
+.gantt .btn.icon {
   width: 30px;
   padding: 0;
   justify-content: center;
 }
-.btn svg {
+.gantt .btn svg {
   flex: none;
 }
-.seg {
+.gantt .seg {
   display: inline-flex;
   background: var(--bg3);
   border-radius: 8px;
   padding: 2px;
   flex: none;
 }
-.seg button {
+.gantt .seg button {
   border: 0;
   background: none;
   height: 26px;
@@ -225,16 +255,16 @@ textarea {
   cursor: pointer;
   color: var(--tx2);
 }
-.seg button:hover {
+.gantt .seg button:hover {
   color: var(--tx);
 }
-.seg button.on {
+.gantt .seg button.on {
   background: var(--bg);
   color: var(--acc);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(20, 30, 50, 0.14);
 }
-#search {
+.gantt #search {
   height: 30px;
   width: 190px;
   border: 1px solid var(--line2);
@@ -243,15 +273,15 @@ textarea {
   padding: 0 8px 0 28px;
   outline: none;
 }
-#search:focus {
+.gantt #search:focus {
   border-color: var(--acc);
   box-shadow: 0 0 0 3px var(--acc-s);
 }
-.searchwrap {
+.gantt .searchwrap {
   position: relative;
   flex: none;
 }
-.searchwrap svg {
+.gantt .searchwrap svg {
   position: absolute;
   left: 8px;
   top: 7px;
@@ -262,17 +292,17 @@ textarea {
 /* ============================================================
    MAIN LAYOUT : one scroller, sticky grid + sticky header
    ============================================================ */
-#main {
+.gantt #main {
   flex: 1;
   display: flex;
   min-height: 0;
 }
-#viewport {
+.gantt #viewport {
   position: relative;
   flex: 1;
   min-width: 0;
 }
-#scroller {
+.gantt #scroller {
   position: absolute;
   inset: 0;
   overflow: auto;
@@ -282,13 +312,13 @@ textarea {
   scrollbar-width: thin;
   scrollbar-color: var(--line2) transparent;
 }
-#sheet {
+.gantt #sheet {
   display: grid;
   grid-template-columns: var(--gw) max-content;
   grid-template-rows: var(--head-h) var(--pin-h) max-content;
   width: max-content;
 }
-#corner {
+.gantt #corner {
   position: sticky;
   left: 0;
   top: 0;
@@ -300,7 +330,7 @@ textarea {
   align-items: flex-end;
   overflow: hidden;
 }
-#hdrWrap {
+.gantt #hdrWrap {
   position: sticky;
   top: 0;
   z-index: 3;
@@ -308,7 +338,7 @@ textarea {
   border-bottom: 1px solid var(--line2);
   height: var(--head-h);
 }
-#gridBody {
+.gantt #gridBody {
   position: sticky;
   left: 0;
   z-index: 4;
@@ -316,23 +346,23 @@ textarea {
   border-right: 1px solid var(--line2);
   overflow: hidden;
 }
-#gridRows {
+.gantt #gridRows {
   position: relative;
 }
-#chartWrap {
+.gantt #chartWrap {
   position: relative;
   background: var(--bg);
 }
-svg#chart {
+.gantt svg#chart {
   display: block;
   touch-action: none;
   -webkit-touch-callout: none;
 }
-svg#hdr {
+.gantt svg#hdr {
   display: block;
   touch-action: none;
 }
-#split {
+.gantt #split {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -342,7 +372,7 @@ svg#hdr {
   cursor: col-resize;
   touch-action: none;
 }
-#split::after {
+.gantt #split::after {
   content: '';
   position: absolute;
   left: 3px;
@@ -352,13 +382,13 @@ svg#hdr {
   background: transparent;
   transition: background 0.12s;
 }
-#split:hover::after,
+.gantt #split:hover::after,
 .gantt.drag-splitter #split::after {
   background: var(--acc);
 }
 
 /* Pinned rows: a sticky band between the header and the scrolling rows */
-#pinGrid {
+.gantt #pinGrid {
   position: sticky;
   left: 0;
   top: var(--head-h);
@@ -368,36 +398,36 @@ svg#hdr {
   overflow: hidden;
   height: var(--pin-h);
 }
-#pinRows {
+.gantt #pinRows {
   position: relative;
   height: var(--pin-h);
 }
-#pinWrap {
+.gantt #pinWrap {
   position: sticky;
   top: var(--head-h);
   z-index: 3;
   background: var(--bg);
   height: var(--pin-h);
 }
-#sheet.haspins #pinGrid,
-#sheet.haspins #pinWrap {
+.gantt #sheet.haspins #pinGrid,
+.gantt #sheet.haspins #pinWrap {
   box-shadow: 0 3px 7px -2px rgba(22, 30, 50, 0.22);
 }
 .gantt[data-theme='dark'] #sheet.haspins #pinGrid,
 .gantt[data-theme='dark'] #sheet.haspins #pinWrap {
   box-shadow: 0 3px 7px -2px rgba(0, 0, 0, 0.6);
 }
-svg#pinChart {
+.gantt svg#pinChart {
   display: block;
   touch-action: none;
 }
-#pinRows .row:hover {
+.gantt #pinRows .row:hover {
   background: var(--bg2);
 }
-#pinRows .row.sel {
+.gantt #pinRows .row.sel {
   background: var(--acc-s);
 }
-.pinb {
+.gantt .pinb {
   margin-left: auto;
   width: 20px;
   height: 20px;
@@ -412,31 +442,31 @@ svg#pinChart {
   flex: none;
   opacity: 0;
 }
-.pinb:hover {
+.gantt .pinb:hover {
   background: var(--line);
   color: var(--tx);
 }
-.row:hover .pinb,
-.row.sel .pinb,
-.pinb.on,
-.pinb:focus-visible {
+.gantt .row:hover .pinb,
+.gantt .row.sel .pinb,
+.gantt .pinb.on,
+.gantt .pinb:focus-visible {
   opacity: 1;
 }
-.pinb.on {
+.gantt .pinb.on {
   color: var(--acc);
 }
-.pinb.on svg {
+.gantt .pinb.on svg {
   fill: currentColor;
 }
 
 /* Grid */
-.cols {
+.gantt .cols {
   display: grid;
   grid-template-columns: var(--cols);
   width: 100%;
   min-width: 0;
 }
-#cornerInfo {
+.gantt #cornerInfo {
   position: absolute;
   left: 12px;
   top: 8px;
@@ -444,7 +474,7 @@ svg#pinChart {
   color: var(--tx3);
   white-space: nowrap;
 }
-#corner .cols {
+.gantt #corner .cols {
   height: 30px;
   align-items: center;
   font-size: 11.5px;
@@ -452,13 +482,13 @@ svg#pinChart {
   color: var(--tx2);
   letter-spacing: 0.01em;
 }
-#corner .cols > div {
+.gantt #corner .cols > div {
   padding: 0 8px;
   white-space: nowrap;
   overflow: hidden;
   position: relative;
 }
-.col-rs {
+.gantt .col-rs {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -467,7 +497,7 @@ svg#pinChart {
   cursor: col-resize;
   touch-action: none;
 }
-.col-rs::after {
+.gantt .col-rs::after {
   content: '';
   position: absolute;
   right: 0;
@@ -479,18 +509,18 @@ svg#pinChart {
   opacity: 0;
   transition: opacity 0.1s;
 }
-#corner:hover .col-rs::after {
+.gantt #corner:hover .col-rs::after {
   opacity: 1;
 }
-.col-rs:hover::after,
+.gantt .col-rs:hover::after,
 .gantt.drag-col .col-rs::after {
   background: var(--acc);
   opacity: 1;
 }
-.h-dur .col-rs {
+.gantt .h-dur .col-rs {
   right: 4px;
 }
-.row {
+.gantt .row {
   position: absolute;
   left: 0;
   right: 0;
@@ -501,24 +531,24 @@ svg#pinChart {
   touch-action: pan-y;
   cursor: default;
 }
-.row.hover {
+.gantt .row.hover {
   background: var(--bg2);
 }
-.row.group {
+.gantt .row.group {
   background: var(--rowg);
   font-weight: 600;
 }
-.row.group.hover {
+.gantt .row.group.hover {
   background: var(--bg2);
 }
-.row.sel {
+.gantt .row.sel {
   background: var(--acc-s);
 }
-.row.dim .lbl {
+.gantt .row.dim .lbl {
   color: var(--tx3);
   font-weight: 400;
 }
-.c {
+.gantt .c {
   padding: 0 8px;
   white-space: nowrap;
   overflow: hidden;
@@ -527,7 +557,7 @@ svg#pinChart {
   line-height: 33px;
   min-width: 0;
 }
-.c-wbs {
+.gantt .c-wbs {
   color: var(--tx3);
   font-size: 11.5px;
   display: flex;
@@ -537,19 +567,19 @@ svg#pinChart {
   font-variant-numeric: tabular-nums;
   font-weight: 400;
 }
-.c-name {
+.gantt .c-name {
   display: flex;
   align-items: center;
   gap: 5px;
   padding-left: 2px;
 }
-.c-name .lbl {
+.gantt .c-name .lbl {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
   flex: 0 1 auto;
 }
-.tw {
+.gantt .tw {
   width: 18px;
   height: 18px;
   border: 0;
@@ -562,27 +592,27 @@ svg#pinChart {
   border-radius: 4px;
   flex: none;
 }
-.tw:hover {
+.gantt .tw:hover {
   background: var(--line);
 }
-.tw svg {
+.gantt .tw svg {
   transition: transform 0.12s;
 }
-.tw.closed svg {
+.gantt .tw.closed svg {
   transform: rotate(-90deg);
 }
-.tw-sp {
+.gantt .tw-sp {
   width: 18px;
   flex: none;
 }
-.cdot {
+.gantt .cdot {
   width: 11px;
   height: 11px;
   border-radius: 3.5px;
   flex: none;
   cursor: pointer;
 }
-.msi {
+.gantt .msi {
   font-size: 11px;
   color: var(--tx2);
   flex: none;
@@ -590,34 +620,34 @@ svg#pinChart {
   text-align: center;
   line-height: 1;
 }
-.c-owner {
+.gantt .c-owner {
   color: var(--tx2);
   font-weight: 400;
 }
-.c-start,
-.c-end,
-.c-dur {
+.gantt .c-start,
+.gantt .c-end,
+.gantt .c-dur {
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   color: var(--tx2);
   font-weight: 400;
 }
-.c-dur {
+.gantt .c-dur {
   text-align: right;
 }
-#corner .h-dur {
+.gantt #corner .h-dur {
   text-align: right;
 }
-.row.group .c-start,
-.row.group .c-end,
-.row.group .c-dur {
+.gantt .row.group .c-start,
+.gantt .row.group .c-end,
+.gantt .row.group .c-dur {
   color: var(--tx3);
 }
 
 /* ============================================================
    FLOATING UI : label, tooltip, modal, toast, panel
    ============================================================ */
-#tip {
+.gantt #tip {
   position: absolute;
   left: 0;
   top: 0;
@@ -633,23 +663,23 @@ svg#pinChart {
   min-width: 190px;
   max-width: 320px;
 }
-#tip b {
+.gantt #tip b {
   display: block;
   font-size: 13px;
   margin-bottom: 5px;
 }
-#tip table {
+.gantt #tip table {
   border-collapse: collapse;
   font-size: 12px;
 }
-#tip td {
+.gantt #tip td {
   padding: 1px 0;
 }
-#tip td:first-child {
+.gantt #tip td:first-child {
   color: var(--tx3);
   padding-right: 12px;
 }
-#toasts {
+.gantt #toasts {
   position: absolute;
   bottom: 42px;
   left: 50%;
@@ -661,7 +691,7 @@ svg#pinChart {
   align-items: center;
   pointer-events: none;
 }
-.toast {
+.gantt .toast {
   background: #1f2733;
   color: #fff;
   padding: 8px 14px;
@@ -669,10 +699,10 @@ svg#pinChart {
   box-shadow: var(--shadow);
   max-width: 560px;
 }
-.toast.err {
+.gantt .toast.err {
   background: #b4344a;
 }
-#panel {
+.gantt #panel {
   width: 330px;
   flex: none;
   border-left: 1px solid var(--line);
@@ -681,10 +711,10 @@ svg#pinChart {
   flex-direction: column;
   min-height: 0;
 }
-#panel.open {
+.gantt #panel.open {
   display: flex;
 }
-#panelHead {
+.gantt #panelHead {
   display: flex;
   align-items: center;
   height: 46px;
@@ -694,35 +724,35 @@ svg#pinChart {
   font-size: 14px;
   flex: none;
 }
-#panelHead span {
+.gantt #panelHead span {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#panelBody {
+.gantt #panelBody {
   overflow: auto;
   padding: 14px 16px 20px;
   flex: 1;
 }
-.f {
+.gantt .f {
   margin-bottom: 12px;
   display: block;
 }
-.f > label,
-.flabel {
+.gantt .f > label,
+.gantt .flabel {
   display: block;
   font-size: 11.5px;
   color: var(--tx2);
   margin-bottom: 4px;
   font-weight: 500;
 }
-.f2 {
+.gantt .f2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-.ro-val {
+.gantt .ro-val {
   min-height: 32px;
   padding: 6px 8px;
   background: var(--bg2);
@@ -732,13 +762,14 @@ svg#pinChart {
   user-select: text;
   -webkit-user-select: text;
 }
-.hint {
+.gantt .hint {
   font-size: 11.5px;
   color: var(--tx3);
   line-height: 1.45;
 }
-.xbtn {
+.gantt .xbtn {
   border: 0;
+  padding: 0;
   background: none;
   width: 22px;
   height: 22px;
@@ -748,11 +779,11 @@ svg#pinChart {
   display: grid;
   place-items: center;
 }
-.xbtn:hover {
+.gantt .xbtn:hover {
   background: var(--line);
   color: var(--danger);
 }
-#status {
+.gantt #status {
   height: 26px;
   flex: none;
   border-top: 1px solid var(--line);
@@ -766,11 +797,11 @@ svg#pinChart {
   white-space: nowrap;
   overflow: hidden;
 }
-#status b {
+.gantt #status b {
   font-weight: 500;
   color: var(--tx2);
 }
-#empty {
+.gantt #empty {
   position: absolute;
   z-index: 2;
   pointer-events: none;
@@ -779,7 +810,7 @@ svg#pinChart {
   display: none;
   line-height: 1.6;
 }
-#empty strong {
+.gantt #empty strong {
   display: block;
   color: var(--tx2);
   font-size: 15px;
@@ -801,18 +832,18 @@ svg#pinChart {
 
 /* Narrow screens: keep the essentials reachable */
 @media (max-width: 1180px) {
-  .btn .tx {
+  .gantt .btn .tx {
     display: none;
   }
-  #search {
+  .gantt #search {
     width: 130px;
   }
 }
 @media (max-width: 720px) {
-  .bar-top {
+  .gantt .bar-top {
     overflow-x: auto;
   }
-  #panel.open {
+  .gantt #panel.open {
     position: fixed;
     inset: 0;
     width: auto;

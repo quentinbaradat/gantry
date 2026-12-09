@@ -1,6 +1,6 @@
 # Architecture
 
-The product is one self-contained page, `dist/gantt.html`: inline CSS and JavaScript, no network request, opened from `file://`. It is built by Vite from `src/`, all of it strict TypeScript (the original script, once `src/legacy/`, is fully migrated and deleted). A second assembly, the read-only viewer, is built from a subset of the same code. The plan behind this is [PLAN.md](../PLAN.md).
+The product is one self-contained page, `dist/gantt.html`: inline CSS and JavaScript, no network request, opened from `file://`. It is built by Vite from `src/`, all of it strict TypeScript (the original script, once `src/legacy/`, is fully migrated and deleted). A second assembly, the read-only viewer, is built from a subset of the same code into `dist/gantt-viewer.js`, one classic script for host pages. The UI is in French and English (`src/i18n`); theming and embedding in a host page are described in [THEMING.md](THEMING.md). The plan behind this is [PLAN.md](../PLAN.md).
 
 ## Layers
 
@@ -9,33 +9,40 @@ src/
   core/     No DOM, no Node: the document and its rules. Runs and is unit-tested in Node.
             dates, colors, text, model (types), ids, project (new projects and tasks),
             project-index (hierarchy, dependencies, queries), schedule, history (undo),
-            commands (document edits), messages (problem codes, French text),
-            format (file reading/writing), gantt.schema.json.
+            commands (document edits), messages (problem codes and their parameters, no
+            text), format (file reading/writing), gantt.schema.json.
   render/   Markup from state, no events: view state and geometry (view), bars, dependency
             arrows, markers and pills, timeline header and background, grid rows, the
             standalone export SVG, SVG CSS, text measurement.
   viewer/   The navigation base and the read-only viewer: instance building and lifecycle,
             context and hook types, the virtualised drawing, drag controller, pointer and
             keyboard navigation, selection, hover and tooltips, zoom / fold / pin / theme /
-            column widths, side panel (read-only details), PNG export, toasts, page CSS.
+            column widths, theme (modes, resolved colours), side panel (read-only details),
+            PNG export, toasts, page CSS; bundle.ts, the entry of dist/gantt-viewer.js.
   io/       Files (open, save, drag and drop), autosave, CSV, XLSX, print.
   editor/   Everything that changes the plan: model operations (mutate, undo), gestures and
             their feedback, inline cell editor, panels, menus and dialogs, toolbar, keys,
             editor CSS, edit-handle markup, and createEditor().
-  i18n/     (next milestone) UI strings.
+  i18n/     UI text, one typed table per language and part: fr.ts / en.ts (what the viewer
+            shows), fr-edit.ts / en-edit.ts (the editor's and io's text), sample.ts (the
+            sample project's text), index.ts (types, resolution, problem messages), edit.ts
+            (the merged tables and the default names for new rows).
   app/      The editor page: index.html, main.ts (creates the editor), debug-api.ts (window.ganttApp).
 ```
 
 Import rule (PLAN.md §4.1). The ESLint rule `layers/imports` (`scripts/eslint-layers.mjs`) enforces it for all of `src/`, from this table:
 
-| Layer      | May import                                    |
-| ---------- | --------------------------------------------- |
-| core, i18n | itself only (no packages, no `node:` modules) |
-| render     | core, i18n                                    |
-| viewer     | render, core, i18n                            |
-| io         | viewer, render, core, i18n                    |
-| editor     | io, viewer, render, core, i18n                |
-| app        | everything                                    |
+| Layer  | May import                                    |
+| ------ | --------------------------------------------- |
+| core   | itself only (no packages, no `node:` modules) |
+| i18n   | core (types: problem codes, sample text)      |
+| render | core, i18n                                    |
+| viewer | render, core, i18n                            |
+| io     | viewer, render, core, i18n                    |
+| editor | io, viewer, render, core, i18n                |
+| app    | everything                                    |
+
+i18n imports core and not the other way round: core is language-free. It returns problem codes with parameters (`Problem`, `core/messages.ts`) and takes the texts it writes into the document as parameters (default names of new rows, the copy suffix, the sample project's text). The two defaults of the file format, an untitled project's name and a marker's label (`DEFAULT_NAME`, `DEFAULT_MARKER_LABEL`), are file-format constants, the same in every language, so that a file reads the same whatever the UI language.
 
 In addition, `src/core/tsconfig.json` has no DOM library and no Node types, so `document`, `HTMLElement` or `process` in core is a type error. Since viewer may import neither io nor editor, the read-only assembly cannot pull in editing or file code; `tests/e2e/readonly.spec.ts` checks the built bundle as well.
 
@@ -48,20 +55,31 @@ In addition, `src/core/tsconfig.json` has no DOM library and no Node types, so `
 - **Panel modes** are a registry, `c.panelModes[mode] = fill`: the viewer registers read-only `task` and `multi`; the editor replaces them and adds `project`, `markers`, `marker`.
 - **Edit markup**: render draws bars, arrows, markers and rows; the edit handles around them (resize and progress zones, link dot, marker hit zones, dependency hit stroke, row grip, colour dot, "add a task" row) come from `c.edit` (`EditMarkup`), which only the editor sets (`editor/markup.ts`). So does the editor CSS (`editor/editor.css`, `EDIT_SVG_CSS`), passed to `createBase` with the chrome.
 - **DOM ownership.** The instance element (`<div class="gantt">`) holds the styles, the shell and the overlays. Theme and custom properties (`--gw`, `--cols`…) are set on it, never on `:root`; drag cursor classes too. Overlays (tooltip, toasts, menus, popovers, modal, drag label and chip, drop zone) are `position: absolute` children of it, positioned from `host.getBoundingClientRect()` (`hostBox`, `placeAt` in `viewer/ui.ts`), so an offset, transformed or `contain`ed ancestor does not shift them (`overflow: clip` on the element keeps them inside it). Limit: a _scaling_ transform on an ancestor is not supported (pointer maths assume CSS pixels = client pixels).
+- **CSS scope.** Every selector of the instance's CSS starts with `.gantt` (the SVG CSS is scoped when injected, `scopeCSS`), checked by `tests/unit/css-scope.test.ts`; the root element resets the inherited text properties. The page-level print rules are the host page's (`src/app/index.html`). See [THEMING.md](THEMING.md#isolation-from-the-host-page).
 - **Shadow roots.** Styles are inside the instance element; `activeEl()` reads the root node's `activeElement`; handlers on `window`/`document` read the real target with `e.composedPath()[0]`.
 - **Lifetime.** `c.life` wraps `addEventListener` on `window`/`document` (an AbortController signal), `setTimeout` and `requestAnimationFrame`; `destroy()` runs `hooks.beforeDestroy` (the editor writes the autosave), aborts, clears timers and frames, disconnects the ResizeObserver and removes the element.
 - **Which instance gets the keyboard.** Keys, file drag and drop and print go to the _active_ instance: the last one that received a pointer down or focus. Instances tell each other through a `gantt:activate` event on `document`.
 - **Gestures** run through one drag controller (`viewer/drag.ts`): `pointermove` only stores the position, a frame loop calls the gesture's `update()` (preview on the dragged elements only), and the document changes once, on release. Window listeners and pointer capture keep a gesture going when the pointer leaves the instance; the cursor shape outside the instance is up to the browser.
 
+## UI language
+
+The tables are plain typed objects, no runtime library. `fr.ts` is the reference: `ViewStrings` is its type with every string widened, and `en.ts` must have the same keys and function signatures (a compile error otherwise). The editor part is typed the same way (`EditStrings` from `fr-edit.ts`). They are split so that the viewer bundle carries only the viewer's text. `tests/unit/i18n.test.ts` checks key parity at run time too, that no value is empty, that every problem code has a text, the XLSX sheet names (31 characters, no `[]:*?/\`), and scans `src/` outside `i18n/` for French text (accents or words found only in the French tables), with an allow-list.
+
+- **Text is rendered at the edge.** Render reads `r.t` (the instance's table); the chrome markup has `data-i18n*` attributes that `applyStrings` fills (text, `title`, `aria-label`, placeholder). Core problems become text with `message(t, problem)`, format errors with `errorText(t, err)`.
+- **Resolution.** Editor: the `lang` option, then the language chosen with the switch (saved with the autosave's UI preferences), then the browser's first preferred language (`fr*` gives French, anything else English). Viewer: the `lang` option, then the nearest `lang` attribute of the container (the shadow host's for a shadow root), then the browser.
+- **Switching** (`setLanguage(c, lang)`, `viewer/instance.ts`) replaces the table, refills the chrome and redraws in place: document, selection, scroll and undo stay; the language is not in the file, not an undo step and does not make the document dirty.
+- **Formats per language** are in the tables: dates (`JJ/MM/AAAA` / ISO `YYYY-MM-DD`; date input accepts both in either language), week (`S46` / `W46`) and quarter labels, durations, percentages, the CSV separator (`;` / `,`, with a BOM in both), the XLSX sheet names, headers, statuses and date format.
+- **Adding a language**: copy `en.ts` and `en-edit.ts`, translate, and add the language to `LANGS`, `LANG_NAMES`, `langFromTag` and `TABLES` (`i18n/index.ts`), the editor table map (`i18n/edit.ts`) and `SAMPLE` (`i18n/sample.ts`). The compiler lists what is missing.
+
 ## The editor
 
-`createEditor(container, { autosaveKey, title, project })`. Options: `autosaveKey` (default `gantt.autosave.v2`; `null` for none), `title` (write `document.title`), `project` (a file, text or object, to open instead of the autosave or the sample). Handle: `{ element, destroy(), destroyed, active, debug }`; `debug` is the test surface that `src/app/debug-api.ts` turns into `window.ganttApp` (not a public API).
+`createEditor(container, { autosaveKey, title, project, lang, theme })`. Options: `autosaveKey` (default `gantt.autosave.v2`; `null` for none), `title` (write `document.title`), `project` (a file, text or object, to open instead of the autosave or the sample), `lang` (`'fr'` or `'en'`), `theme` (`'auto'`, `'light'`, `'dark'`). Handle: `{ element, destroy(), destroyed, active, lang, setLanguage(), theme, setTheme(), debug }`; `debug` is the test surface that `src/app/debug-api.ts` turns into `window.ganttApp` (not a public API).
 
-Every document change goes through `mutate(c, fn)` (`editor/model.ts`): snapshot, edit, re-index and summaries, undo record when the canonical form changed, autosave, render. The edits themselves are in `core/commands.ts` and return a `Problem` when refused (`messageFr(problem)` is shown). View preferences (zoom, widths, folding, pins, theme) are not document changes: they go through `hooks.viewChanged` (autosave only).
+Every document change goes through `mutate(c, fn)` (`editor/model.ts`): snapshot, edit, re-index and summaries, undo record when the canonical form changed, autosave, render. The edits themselves are in `core/commands.ts` and return a `Problem` when refused (`message(c.t, problem)` is shown). View preferences (zoom, widths, folding, pins, theme, language) are not document changes: they go through `hooks.viewChanged` (autosave only).
 
 ## The read-only viewer
 
-`createViewer(container, { project, title })` (`viewer/viewer.ts`): a plan you can scroll, zoom (buttons, Ctrl+wheel, pinch), fit, pan (touch), fold, filter, hover, select (click, Ctrl/Shift, arrows), inspect (details panel, read-only), pin as a view state, resize grid and columns, switch theme and export as PNG. It writes nothing anywhere: no autosave, no file, and the document it was given stays as it was (checked). It has no editor and no io code. Print and an autosave of the view state are left for the viewer milestone.
+`createViewer(container, { project, title, lang, theme })` (`viewer/viewer.ts`): a plan you can scroll, zoom (buttons, Ctrl+wheel, pinch), fit, pan (touch), fold, filter, hover, select (click, Ctrl/Shift, arrows), inspect (details panel, read-only), pin as a view state, resize grid and columns, switch theme and export as PNG. It writes nothing anywhere: no autosave, no file, and the document it was given stays as it was (checked). It has no editor and no io code. Print and an autosave of the view state are left for the viewer milestone. Host pages load it as `dist/gantt-viewer.js` (`window.GanttViewer.createViewer`, also `message` and `errorText`).
 
 ## Core
 
@@ -71,7 +89,7 @@ Core functions take what they work on as parameters: the project, its index, the
 
 `core/format.ts`: `readProject(textOrObject, { today, newId })` and `writeProject(project)`. Format 2 is current; version 1 files and autosaves are still read.
 
-- **Reading**: parse, version checks, then `MIGRATIONS[v]` step by step up to the current version, then one strict validation of the current version, which builds the project. A newer version is refused with a clear message; unknown fields are ignored. Errors are `FormatError` with `code` and `params`; `message` is the French text (unchanged from the original app for every version 1 error).
+- **Reading**: parse, version checks, then `MIGRATIONS[v]` step by step up to the current version, then one strict validation of the current version, which builds the project. A newer version is refused with a clear message; unknown fields are ignored. Errors are `FormatError` with `code` and `params` (its `message` is for developers: the code and the parameters); `errorText(t, err)` gives the UI text, in French unchanged from the original app for every version 1 error.
 - **Writing** is deterministic, for diffs and version control: fixed key order, one task, dependency or marker per line in document order, no volatile field, LF, final newline. Summary rows (groups, tasks with children) are written with null dates and progress 0, since they are derived: moving a task changes one line. Folding and pinning are in a `view` block, not on the tasks.
 - **Schema**: `src/core/gantt.schema.json` (JSON Schema 2020-12) describes format 2 and is copied to `dist/` by the build. `tests/unit/core/format.test.ts` checks that schema and loader agree on the corpus in `tests/fixtures/format/`: `valid/` and `v1-to-v2/` (both accept), `invalid/` (both refuse), `invalid-semantic/` (the schema accepts, the loader refuses: unique ids, parents, cycles, date order). `v1/` holds real files saved by the original app (`scripts/make-v1-fixtures.mjs`).
 - **Autosave** (`io/autosave.ts`): key `gantt.autosave.v2`. The original app's key `gantt.autosave.v1` is read only when there is no v2 entry, and never written: the original app cannot read format 2, and both share `localStorage` when opened from `file://`. The unset timeline range is `NaN` in memory and `null` in the autosave, as before.
@@ -86,12 +104,14 @@ Keep behaviour changes and refactors apart. If you find a bug while moving code,
 `vite build` (Vite 8, Rolldown) produces one chunk, plus `dist/gantt.schema.json`, copied after the bundle is written (`scripts/vite/ship-file.ts`); `scripts/vite/single-file.ts` inlines it into the page as `<script type="module">` at the end of `<body>`, inlines the CSS as `<style>`, and fails the build if any other file would be emitted, if the CSS contains `</style`, or if the script contains `<!--` or `<script`. It escapes `</script` as `<\/script`. CSS is imported as strings (`?inline`) and injected into the instance element.
 
 - **No syntax lowering** (`target: 'esnext'`): the code ships as written.
-- **Not minified.** The page source and the stack traces in a user's bug report stay readable. Revisit with the size budgets (the viewer is where size matters).
+- **`dist/gantt.html` is not minified.** The page is opened from disk: its size costs no transfer, and parsing 290 kB takes a few milliseconds. Minified it would be 192 kB (gzip 64 kB instead of 89 kB). Unminified, the page source and the stack traces in a user's bug report stay readable.
+- **`dist/gantt-viewer.js` is minified** (`vite.viewer.config.ts`, a library build as one IIFE, `window.GanttViewer`): host pages serve it over the network, on every page with a chart. 82 kB minified instead of 136 kB (gzip 28 kB instead of 42 kB). It is a classic script, not a module, because browsers refuse module scripts from `file://`. Its CSS is inside it.
+- **Size budgets**: `npm run size` (`scripts/check-size.mjs`, part of `npm run check` after the build) fails when a shipped file is over its budget, the size measured when the budget was set plus a margin. The message says how to adjust it.
 - Rolldown reprints the code and turns top-level `const`/`let` into `var` (module scope, not global). Correct code behaves the same. One difference: a use before initialisation gives `undefined` in the bundle where the dev server throws.
 
 ## Tests
 
-- `tests/unit/` (Vitest, Node): `core/` modules, and the layer lint rule. Quirks of the original behaviour that the tests pin (instead of fixing them) have test names starting with `PINNED QUIRK`.
-- `tests/pages/` (built by the e2e global setup into `dist-test/`, never shipped): `two.html` (two editors side by side, no autosave), `shadow.html` (one editor in a shadow root), `framed.html` (an editor in an offset, transformed, `contain`ed container), `readonly.html` (the viewer; `?framed` puts it in such a container). `probe.ts` records the listeners on `window`/`document` and the pending timers, to check `destroy()`. `vite.pages.config.ts` builds one page per run (`GANTT_TEST_PAGE`).
-- `tests/e2e/` (Playwright Test, Chrome, Edge, Firefox, WebKit): the 234 original browser checks against `dist/gantt.html` from `file://`, plus tests added since: `instances.spec.ts` (independence of two instances, shadow root, destroy and re-mount), `format-compat.spec.ts` (format 1 file and autosave), `readonly.spec.ts` (the viewer works and cannot edit; its bundle has no editor or io code, and its size), `editor.spec.ts` (working-days drag move pinned as a calendar shift; overlays and a drag released outside, in a framed container). The parity reporter counts the added checks apart ("+ N checks outside the legacy sections"). Specs reach the app only through `window.ganttApp`.
+- `tests/unit/` (Vitest, Node): `core/` modules, the layer lint rule, the language tables and the French-text scan (`i18n.test.ts`), the CSS scope (`css-scope.test.ts`). Quirks of the original behaviour that the tests pin (instead of fixing them) have test names starting with `PINNED QUIRK`.
+- `tests/pages/` (built by the e2e global setup into `dist-test/`, never shipped): `two.html` (two editors side by side, no autosave), `shadow.html` (one editor in a shadow root), `framed.html` (an editor in an offset, transformed, `contain`ed container), `readonly.html` (the viewer; `?framed` puts it in such a container, `?lang=`, `?hostlang=`, `?nolang` set its language), `host.html` (a viewer or an editor, in the light DOM or a shadow root, on a host page with its own styles; `?hostile`, `?theme=`, `?tokens`). `viewer-script.html` is not built: it loads `dist/gantt-viewer.js` with a classic script, as a host page does. `probe.ts` records the listeners on `window`/`document` and the pending timers, to check `destroy()`. `vite.pages.config.ts` builds one page per run (`GANTT_TEST_PAGE`).
+- `tests/e2e/` (Playwright Test, Chrome, Edge, Firefox, WebKit): the 234 original browser checks against `dist/gantt.html` from `file://`, plus tests added since: `instances.spec.ts` (independence of two instances, shadow root, destroy and re-mount), `format-compat.spec.ts` (format 1 file and autosave), `readonly.spec.ts` (the viewer works and cannot edit; its bundle has no editor or io code, and its size), `editor.spec.ts` (working-days drag move pinned as a calendar shift; overlays and a drag released outside, in a framed container), `i18n.spec.ts` (the English UI, exports and files, the language switch, the viewer's language), `host-isolation.spec.ts` (host page styles, both ways; theme option, system setting, tokens and exports). The parity reporter counts the added checks apart ("+ N checks outside the legacy sections"). Specs reach the app only through `window.ganttApp`.
 - `reference/gantt-0.html` is the original single file, kept as a baseline. `GANTT_URL=reference/gantt-0.html npx playwright test` runs the same suite against it (a shim in `tests/e2e/helpers.ts` builds the new `ganttApp` members from its globals). Use it when you change a spec, to check that the spec still means what it meant.

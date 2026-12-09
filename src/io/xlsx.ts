@@ -3,7 +3,7 @@
  * data bars) in a ZIP container, without dependency; and the workbook of a plan.
  */
 import { mix, safeColor } from '../core/colors';
-import { dow, fr, isoWeek, monday, n2ymd, todayN, workdays, ymd2n } from '../core/dates';
+import { dow, isoWeek, monday, n2ymd, todayN, workdays, ymd2n } from '../core/dates';
 import type { Task } from '../core/model';
 import { childrenOf, getTask, isSummary, projectExtent, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -210,6 +210,9 @@ export function XlsxBook(): XlsxWorkbook {
   };
   style();
   const sheet = (name: string, opt: SheetOpts = {}): XSheet => {
+    // Excel refuses these names (and they appear in defined names: print titles, filters)
+    if (!name || name.length > 31 || /[[\]:*?/\\]/.test(name) || /^'|'$/.test(name))
+      throw new Error(`Invalid sheet name: ${name}`);
     const sh: XSheet = {
       name,
       opt,
@@ -342,9 +345,10 @@ export function XlsxBook(): XlsxWorkbook {
   };
 }
 
-/** The workbook: Synthèse, Planning (Gantt drawn with cells), Tâches, Jalons et repères, Dépendances. */
+/** The workbook: summary, schedule (Gantt drawn with cells), tasks, milestones and markers, dependencies. */
 export function buildXLSX(c: IoCtx): XlsxWorkbook {
-  const { P, idx } = c;
+  const { P, idx, t: T } = c,
+    X = T.xlsx;
   const kidsOf = (id: string | null) => childrenOf(idx, id);
   const colorOf = (t: Task) => taskColor(idx, t);
   const sum_ = (t: Task) => isSummary(idx, t);
@@ -362,25 +366,12 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     RED = '#C0392B',
     GREEN = '#2E7D4F',
     BAR = '#B5C3EC';
-  const DATE = 'dd/mm/yyyy',
-    MO = [
-      'janvier',
-      'février',
-      'mars',
-      'avril',
-      'mai',
-      'juin',
-      'juillet',
-      'août',
-      'septembre',
-      'octobre',
-      'novembre',
-      'décembre',
-    ],
-    MOS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const DATE = X.dateFormat,
+    MO = T.months,
+    MOS = T.monthsShort;
   const st = wb.style,
     // Excel serial (dates before 1900 stay text)
-    dv = (n: number | null): CellValue => (n == null ? null : n + 25569 >= 61 ? n + 25569 : fr(n));
+    dv = (n: number | null): CellValue => (n == null ? null : n + 25569 >= 61 ? n + 25569 : T.date(n));
   const list: Task[] = [];
   (function walk(l: Task[]) {
     l.forEach((t) => {
@@ -395,32 +386,35 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   const dated = (t: Task): t is Dated => t.start != null;
   const leaves = list.filter((t): t is Dated => isLeaf(t) && dated(t)),
     miles = list.filter((t): t is Dated => isMs(t) && dated(t));
-  const status = (t: Task) =>
+  type Status = '' | 'stDone' | 'stReached' | 'stLate' | 'stRunning' | 'stUpcoming' | 'stPast';
+  const status = (t: Task): Status =>
     t.start == null
       ? ''
       : isMs(t)
         ? t.progress >= 100
-          ? 'Atteint'
+          ? 'stReached'
           : t.start < today
-            ? 'Passé'
-            : 'À venir'
+            ? 'stPast'
+            : 'stUpcoming'
         : t.progress >= 100
-          ? 'Terminé'
+          ? 'stDone'
           : t.end! < today
-            ? 'En retard'
+            ? 'stLate'
             : t.start <= today
-              ? 'En cours'
-              : 'À venir';
-  const stColor: Record<string, string> = {
-    Terminé: GREEN,
-    Atteint: GREEN,
-    'En retard': RED,
-    'En cours': ACCENT,
-    'À venir': MUTED,
-    Passé: MUTED,
+              ? 'stRunning'
+              : 'stUpcoming';
+  const stText = (s: Status) => (s ? X[s] : '');
+  const stColor: Record<Status, string | undefined> = {
+    '': undefined,
+    stDone: GREEN,
+    stReached: GREEN,
+    stLate: RED,
+    stRunning: ACCENT,
+    stUpcoming: MUTED,
+    stPast: MUTED,
   };
   const typeOf = (t: Task) =>
-    t.kind === 'group' ? 'Groupe' : isMs(t) ? 'Jalon' : sum_(t) ? 'Récapitulative' : 'Tâche';
+    t.kind === 'group' ? T.kindGroup : isMs(t) ? T.kindMilestone : sum_(t) ? T.kindSummary : T.kindTask;
   const wAvg = (ts: Dated[]) => {
     let w = 0,
       p = 0;
@@ -441,9 +435,9 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     })(kidsOf(t.id));
     return out;
   };
-  const durLabel = P.settings.workingDays ? 'Durée (j ouvrés)' : 'Durée (j)',
+  const durLabel = X.duration(P.settings.workingDays),
     days = (s: number, e: number) => (P.settings.workingDays ? workdays(s, e) : e - s + 1);
-  const late = (ts: Task[]) => ts.filter((t) => status(t) === 'En retard').length;
+  const late = (ts: Task[]) => ts.filter((t) => status(t) === 'stLate').length;
   const sTitle = st({ b: true, sz: 20, color: HEAD }),
     sSub = st({ sz: 10, color: MUTED }),
     sH = st({ b: true, sz: 10, color: WHITE, fill: HEAD, h: 'center' }),
@@ -453,16 +447,16 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   const cell = (o: XStyle = {}) => st(Object.assign({ bB: ['thin', LINE] }, o));
   const title = (sh: XSheet, sub: string) => {
     sh.row(0, { ht: 30 });
-    sh.set(0, sh.t0 || 0, P.name || 'Projet', sTitle);
+    sh.set(0, sh.t0 || 0, P.name || X.project, sTitle);
     sh.set(1, sh.t0 || 0, sub, sSub);
   };
-  const stamp = `exporté le ${fr(today)}`;
+  const stamp = X.exported(T.date(today));
 
   /* ---------- Synthèse ---------- */
-  const y = wb.sheet('Synthèse', { tab: ACCENT, portrait: true });
+  const y = wb.sheet(X.sheetSummary, { tab: ACCENT, portrait: true });
   y.cols = [1.6, 34, 17, 17, 17, 18, 12, 15];
   y.t0 = 1;
-  title(y, `Synthèse du projet · ${stamp}`);
+  title(y, X.summaryTitle(stamp));
   let r = 3;
   if (P.description.trim()) {
     y.set(r, 1, P.description.trim(), st({ sz: 10, color: INK, wrap: true, v: 'top' }));
@@ -476,17 +470,13 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     r += 2;
   }
   const kpis: [string, CellValue, XStyle][] = [
-    ['AVANCEMENT', wAvg(leaves), { fmt: '0%' }],
-    ['DÉBUT', ext.hasTasks ? dv(ext.taskMin) : '—', { fmt: DATE }],
-    ['FIN', ext.hasTasks ? dv(ext.taskMax) : '—', { fmt: DATE }],
-    [
-      P.settings.workingDays ? 'DURÉE (J OUVRÉS)' : 'DURÉE (JOURS)',
-      ext.hasTasks ? days(ext.taskMin, ext.taskMax) : '—',
-      {},
-    ],
-    ['TÂCHES', leaves.length, {}],
-    ['JALONS', miles.length, {}],
-    ['EN RETARD', late(leaves), late(leaves) ? { color: RED } : {}],
+    [X.kpiProgress, wAvg(leaves), { fmt: '0%' }],
+    [X.kpiStart, ext.hasTasks ? dv(ext.taskMin) : '—', { fmt: DATE }],
+    [X.kpiEnd, ext.hasTasks ? dv(ext.taskMax) : '—', { fmt: DATE }],
+    [X.kpiDuration(P.settings.workingDays), ext.hasTasks ? days(ext.taskMin, ext.taskMax) : '—', {}],
+    [X.kpiTasks, leaves.length, {}],
+    [X.kpiMilestones, miles.length, {}],
+    [X.kpiLate, late(leaves), late(leaves) ? { color: RED } : {}],
   ];
   kpis.forEach(([lab, val, o], i) => {
     const side: XStyle = i < kpis.length - 1 ? { bR: ['medium', WHITE] } : {};
@@ -519,9 +509,9 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     sh.row(row, { ht: 20 });
     labels.forEach((l, i) => sh.set(row, c0 + i, l, left[i] === 'L' ? sHL : sH));
   };
-  section(y, r, 1, 7, 'Phases');
+  section(y, r, 1, 7, X.phases);
   r++;
-  header(y, r, 1, ['Phase', 'Début', 'Fin', durLabel, 'Avancement', 'Tâches', 'En retard']);
+  header(y, r, 1, X.phaseHeads(durLabel));
   r++;
   let b0 = r;
   for (const t of kidsOf(null)) {
@@ -544,28 +534,20 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   }
   y.bar(5, b0, r - 1, BAR);
   r++;
-  section(y, r, 1, 7, 'Par responsable');
+  section(y, r, 1, 7, X.byOwner);
   r++;
-  header(y, r, 1, [
-    'Responsable',
-    'Tâches',
-    'Charge (j)',
-    'Terminées',
-    'Avancement',
-    'En retard',
-    'Échéance',
-  ]);
+  header(y, r, 1, X.ownerHeads);
   r++;
   const owners = new Map<string, Dated[]>();
   for (const t of leaves) {
-    const k = t.owner.trim() || '(non affecté)';
+    const k = t.owner.trim() || X.unassigned;
     let a = owners.get(k);
     if (!a) owners.set(k, (a = []));
     a.push(t);
   }
   b0 = r;
   for (const [name, ts] of [...owners].sort(
-    (a, b) => Number(a[0][0] === '(') - Number(b[0][0] === '(') || a[0].localeCompare(b[0], 'fr'),
+    (a, b) => Number(a[0][0] === '(') - Number(b[0][0] === '(') || a[0].localeCompare(b[0], X.collation),
   )) {
     const n = late(ts),
       next = Math.min(...ts.filter((t) => t.progress < 100).map((t) => t.end));
@@ -590,7 +572,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     r++;
   }
   if (!owners.size) {
-    y.set(r, 1, 'Aucune tâche datée.', cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
+    y.set(r, 1, X.noDatedTasks, cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
     r++;
   }
   y.bar(5, b0, r - 1, BAR);
@@ -600,9 +582,9 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     .sort((a, b) => a.start - b.start)
     .slice(0, 8);
   if (nextMs.length) {
-    section(y, r, 1, 7, 'Prochains jalons');
+    section(y, r, 1, 7, X.nextMilestones);
     r++;
-    header(y, r, 1, ['Jalon', 'Date', 'Échéance', 'Responsable']);
+    header(y, r, 1, X.nextMsHeads);
     r++;
     for (const t of nextMs) {
       y.set(r, 0, '◆', st({ color: colorOf(t), h: 'center', sz: 9 }));
@@ -611,7 +593,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       y.set(
         r,
         3,
-        t.start === today ? "aujourd'hui" : `dans ${t.start - today} j`,
+        t.start === today ? X.dueToday : X.dueIn(t.start - today),
         cell({ h: 'center', color: MUTED }),
       );
       y.set(r, 4, t.owner, cell({ h: 'center' }));
@@ -656,7 +638,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       0,
       U - 1,
     );
-  const g = wb.sheet('Planning', {
+  const g = wb.sheet(X.sheetPlanning, {
     tab: '#2E9E8F',
     freeze: { c: NL, r: R0 },
     titles: `$A:$${xcol(NL - 1)},$4:$6`,
@@ -664,25 +646,9 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   });
   g.cols = [7, 34, 14, 11, 11, 7, 9];
   for (let u = 0; u < U; u++) g.cols.push(mode === 'day' ? 2.9 : mode === 'week' ? 4.4 : 6.2);
-  title(
-    g,
-    `Planning ${mode === 'day' ? 'jour par jour' : mode === 'week' ? 'par semaine' : 'par mois'} · du ${fr(ext.min)} au ${fr(ext.max)} · ${stamp}`,
-  );
-  g.set(
-    2,
-    1,
-    'Couleur pleine : réalisé  ·  couleur claire : reste à faire  ·  ◆ jalon',
-    st({ sz: 8, color: MUTED, i: true }),
-  );
-  [
-    'N°',
-    'Tâche',
-    'Responsable',
-    'Début',
-    'Fin',
-    P.settings.workingDays ? 'J ouv.' : 'Jours',
-    'Avanc.',
-  ].forEach((l, k) => {
+  title(g, X.planningTitle(mode, T.date(ext.min), T.date(ext.max), stamp));
+  g.set(2, 1, X.legend, st({ sz: 8, color: MUTED, i: true }));
+  X.planningHeads(P.settings.workingDays).forEach((l, k) => {
     for (let q = 3; q < 6; q++)
       g.set(
         q,
@@ -739,7 +705,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     runs(
       4,
       (u) => monday(u.s),
-      (u, n) => (n >= 2 ? 'S' + isoWeek(u.s) : ''),
+      (u, n) => (n >= 2 ? T.week(isoWeek(u.s)) : ''),
       sMid,
     );
     units.forEach((u, i) => g.set(5, NL + i, n2ymd(u.s)[2], sBot(i, dow(u.s) >= 5)));
@@ -754,7 +720,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       sTop,
     );
     units.forEach((u, i) => {
-      g.set(4, NL + i, 'S' + isoWeek(u.s), sMid);
+      g.set(4, NL + i, T.week(isoWeek(u.s)), sMid);
       g.set(5, NL + i, n2ymd(u.s)[2], sBot(i, false));
     });
   } else {
@@ -767,7 +733,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     runs(
       4,
       (u) => Math.floor(ym(u.s) / 3),
-      (u, n) => (n >= 2 ? 'T' + (Math.floor((n2ymd(u.s)[1] - 1) / 3) + 1) : ''),
+      (u, n) => (n >= 2 ? T.quarter(Math.floor((n2ymd(u.s)[1] - 1) / 3) + 1) : ''),
       sMid,
     );
     units.forEach((u, i) => g.set(5, NL + i, MOS[n2ymd(u.s)[1] - 1], sBot(i, false)));
@@ -866,32 +832,14 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
         );
     }
   });
-  if (!list.length) g.set(R0, 1, 'Aucune tâche.', cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
+  if (!list.length) g.set(R0, 1, X.noTasks, cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
   g.bar(6, R0, R0 + list.length - 1, BAR);
 
   /* ---------- Tâches ---------- */
-  const k = wb.sheet('Tâches', { tab: '#D2933A', freeze: { c: 2, r: 4 }, titles: '$4:$4' });
+  const k = wb.sheet(X.sheetTasks, { tab: '#D2933A', freeze: { c: 2, r: 4 }, titles: '$4:$4' });
   k.cols = [8, 46, 15, 18, 12, 12, 13, 13, 12, 15, 60];
-  title(k, `Liste des tâches · ${stamp}`);
-  header(
-    k,
-    3,
-    0,
-    [
-      'N°',
-      'Tâche',
-      'Type',
-      'Responsable',
-      'Début',
-      'Fin',
-      durLabel,
-      'Avancement',
-      'État',
-      'Prédécesseurs',
-      'Notes',
-    ],
-    'LLLL-----LL',
-  );
+  title(k, X.tasksTitle(stamp));
+  header(k, 3, 0, X.taskHeads(durLabel), 'LLLL-----LL');
   list.forEach((t, i) => {
     const row = 4 + i,
       d = idx.depth.get(t.id) || 0,
@@ -925,8 +873,8 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     k.set(
       row,
       8,
-      s,
-      cell(Object.assign({ h: 'center' }, base, { b: s === 'En retard' || undefined, color: stColor[s] })),
+      stText(s),
+      cell(Object.assign({ h: 'center' }, base, { b: s === 'stLate' || undefined, color: stColor[s] })),
     );
     k.set(
       row,
@@ -945,14 +893,14 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   k.bar(7, 4, 3 + list.length, BAR);
 
   /* ---------- Jalons et repères ---------- */
-  const j = wb.sheet('Jalons et repères', { tab: '#8A6BBF', portrait: true });
+  const j = wb.sheet(X.sheetMilestones, { tab: '#8A6BBF', portrait: true });
   j.cols = [1.6, 44, 14, 14, 16, 20];
   j.t0 = 1;
-  title(j, `Jalons et repères · ${stamp}`);
+  title(j, X.milestonesTitle(stamp));
   r = 3;
-  section(j, r, 1, 5, 'Jalons');
+  section(j, r, 1, 5, X.milestones);
   r++;
-  header(j, r, 1, ['Jalon', 'N°', 'Date', 'État', 'Responsable']);
+  header(j, r, 1, X.milestoneHeads);
   r++;
   for (const t of [...miles].sort((a, b) => a.start - b.start)) {
     const s = status(t);
@@ -960,35 +908,35 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     j.set(r, 1, t.name, cell({ h: 'left', indent: 1 }));
     j.set(r, 2, idx.wbs.get(t.id), cell({ h: 'center', color: MUTED }));
     j.set(r, 3, dv(t.start), cell({ fmt: DATE, h: 'center' }));
-    j.set(r, 4, s, cell({ h: 'center', color: stColor[s] }));
+    j.set(r, 4, stText(s), cell({ h: 'center', color: stColor[s] }));
     j.set(r, 5, t.owner, cell({ h: 'center' }));
     r++;
   }
   if (!miles.length) {
-    j.set(r, 1, 'Aucun jalon.', cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
+    j.set(r, 1, X.noMilestones, cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
     r++;
   }
   r++;
-  section(j, r, 1, 5, 'Repères');
+  section(j, r, 1, 5, X.markers);
   r++;
-  header(j, r, 1, ['Repère', 'Type', 'Début', 'Fin', 'Durée (j)']);
+  header(j, r, 1, X.markerHeads);
   r++;
   for (const m of [...P.markers].sort((a, b) => a.date - b.date)) {
     j.set(r, 0, null, st({ fill: safeColor(m.color) }));
-    j.set(r, 1, m.label || '(sans libellé)', cell({ h: 'left', indent: 1 }));
-    j.set(r, 2, m.end != null ? 'Période' : 'Date', cell({ h: 'center', color: MUTED }));
+    j.set(r, 1, m.label || X.noLabel, cell({ h: 'left', indent: 1 }));
+    j.set(r, 2, m.end != null ? X.period : X.date, cell({ h: 'center', color: MUTED }));
     j.set(r, 3, dv(m.date), cell({ fmt: DATE, h: 'center' }));
     j.set(r, 4, dv(m.end), cell({ fmt: DATE, h: 'center' }));
     j.set(r, 5, m.end != null ? m.end - m.date + 1 : null, cell({ h: 'center' }));
     r++;
   }
-  if (!P.markers.length) j.set(r, 1, 'Aucun repère.', cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
+  if (!P.markers.length) j.set(r, 1, X.noMarkers, cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
 
   /* ---------- Dépendances ---------- */
-  const dp = wb.sheet('Dépendances', { tab: '#667489', freeze: { r: 4 }, titles: '$4:$4' });
+  const dp = wb.sheet(X.sheetDeps, { tab: '#667489', freeze: { r: 4 }, titles: '$4:$4' });
   dp.cols = [8, 38, 13, 5, 8, 38, 13, 12];
-  title(dp, `Dépendances (fin → début) · ${stamp}`);
-  header(dp, 3, 0, ['N°', 'Prédécesseur', 'Fin', '', 'N°', 'Successeur', 'Début', 'Marge (j)'], 'LL--LL--');
+  title(dp, X.depsTitle(stamp));
+  header(dp, 3, 0, X.depHeads, 'LL--LL--');
   const deps = P.deps
     .map((x) => [getTask(idx, x.from), getTask(idx, x.to)] as const)
     .filter((x): x is readonly [Task, Task] => !!x[0] && !!x[1])
@@ -1020,17 +968,17 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       ),
     );
   });
-  if (!deps.length) dp.set(4, 1, 'Aucune dépendance.', cell({ i: true, color: MUTED, h: 'left' }));
+  if (!deps.length) dp.set(4, 1, X.noDeps, cell({ i: true, color: MUTED, h: 'left' }));
   else dp.filter = `A4:H${4 + deps.length}`;
   return wb;
 }
 
 export async function exportXLSX(c: IoCtx): Promise<void> {
   try {
-    download(c, await buildXLSX(c).blob(), fileBaseName(c.P) + '.xlsx');
-    toast(c, 'Classeur Excel exporté');
+    download(c, await buildXLSX(c).blob(), fileBaseName(c) + '.xlsx');
+    toast(c, c.t.xlsxDone);
   } catch (err) {
     console.error(err);
-    toast(c, 'Impossible de générer le classeur Excel.', true);
+    toast(c, c.t.xlsxFailed, true);
   }
 }

@@ -7,6 +7,9 @@ import { todayN } from '../core/dates';
 import { createIdGenerator } from '../core/ids';
 import type { Project, Task } from '../core/model';
 import { blankProject, sampleProject } from '../core/project';
+import { LANGS, LANG_NAMES, type Lang, browserLang, isLang } from '../i18n';
+import { editStrings } from '../i18n/edit';
+import { SAMPLE } from '../i18n/sample';
 import { isSummary, projectExtent, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { clamp } from '../core/text';
@@ -18,9 +21,10 @@ import { guardDirty, installFileInput, loadDoc, openProject, saveProject } from 
 import { installPrint } from '../io/print';
 import { type XlsxWorkbook, buildXLSX, exportXLSX } from '../io/xlsx';
 import { exportPNG } from '../viewer/export-png';
-import { type Instance, createBase } from '../viewer/instance';
+import { type Instance, createBase, setLanguage } from '../viewer/instance';
 import { maxPins, onScroll, reindex, renderAll, vpH, vpW } from '../viewer/draw';
-import { COL_MIN, scrollToProject, setTheme, togglePin } from '../viewer/navigation';
+import { COL_MIN, scrollToProject, togglePin } from '../viewer/navigation';
+import { type ThemeMode, isThemeMode, setThemeMode } from '../viewer/theme';
 import { closePanel, openPanel } from '../viewer/panel';
 import { selectOnly, selectRange, toggleSel } from '../viewer/selection';
 import { busy, chartPt, dayAt, rowAt } from '../viewer/drag';
@@ -73,7 +77,7 @@ export interface EditorDebug {
   readonly state: EditorCtx['S'];
   readonly view: ViewRange;
   serialize(): string;
-  /** Strict validation: throws an Error with a user-readable French message. */
+  /** Strict validation: throws a FormatError (code + params). */
   deserialize(text: string | object): Project;
   isDirty(): boolean;
   flushAutosave(): void;
@@ -93,31 +97,61 @@ export interface EditorDebug {
 }
 
 export interface EditorInstance extends Instance {
+  /** The UI language in use. */
+  readonly lang: Lang;
+  /**
+   * Switches the UI language in place (as the language switch does): a UI preference, saved
+   * with the autosave's view preferences; not an undo step, not an unsaved change.
+   */
+  setLanguage(lang: Lang): void;
+  /** The theme mode in use ('auto' follows the system setting). */
+  readonly theme: ThemeMode;
+  /** Sets the theme mode; the same mode again re-reads the host page's tokens. Not saved. */
+  setTheme(mode: ThemeMode): void;
   readonly debug: EditorDebug;
 }
 
 const zoneOf = (tg: Element) => (tg as HTMLElement | SVGElement).dataset?.z;
 
 export function createEditor(container: Element | ShadowRoot, options: EditorOptions = {}): EditorInstance {
-  const opts: { autosaveKey: string | null; title: boolean; project: unknown } = {
+  const opts: {
+    autosaveKey: string | null;
+    title: boolean;
+    project: unknown;
+    lang?: unknown;
+    theme?: unknown;
+  } = {
     autosaveKey: DEFAULT_AUTOSAVE_KEY,
     title: false,
     project: null,
     ...options,
   };
+  const key = opts.autosaveKey ?? null,
+    keyV1 = key === DEFAULT_AUTOSAVE_KEY ? 'gantt.autosave.v1' : null;
+  // Language: the option, else the one chosen with the switch (UI preference), else the browser's
+  const ui = readAutosave({ autosaveKey: key, autosaveKeyV1: keyV1 })?.ui;
+  const langPref = isLang(ui?.lang) ? ui.lang : null;
+  const lang = isLang(opts.lang) ? opts.lang : (langPref ?? browserLang());
+  // Theme: the option, else the one chosen with the button (older autosaves: dark: true), else 'auto'
+  const themePref = ui?.theme === 'light' || ui?.theme === 'dark' ? ui.theme : ui?.dark ? 'dark' : null;
+  const theme: ThemeMode = isThemeMode(opts.theme) ? opts.theme : (themePref ?? 'auto');
   const base = createBase(container, {
     chrome: EDITOR_CHROME,
     icons: EDITOR_ICONS,
     css: EDIT_CSS,
     svgCss: EDIT_SVG_CSS,
     edit: EDIT_MARKUP,
+    lang,
+    tables: editStrings,
+    theme,
   });
-  const key = opts.autosaveKey ?? null;
   // The context grows into the editor's: document state, io and editing fields.
   const c = Object.assign(base.c, {
     newId: createIdGenerator(),
     autosaveKey: key,
-    autosaveKeyV1: key === DEFAULT_AUTOSAVE_KEY ? 'gantt.autosave.v1' : null,
+    autosaveKeyV1: keyV1,
+    langPref,
+    themePref,
     autosaveTimer: 0,
     dragDepth: 0,
     title: !!opts.title,
@@ -164,7 +198,14 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
     buildXLSX: () => buildXLSX(c),
     buildExportSVG: (ppd) => buildExportSVG(c, ppd),
   };
-  return Object.assign(base.inst, { debug });
+  // Live getters: Object.assign would copy their current values
+  return Object.defineProperties(base.inst, {
+    lang: { get: () => c.lang, enumerable: true },
+    theme: { get: () => c.themeMode, enumerable: true },
+    setLanguage: { value: (l: Lang) => chooseLanguage(c, l), enumerable: true },
+    setTheme: { value: (m: ThemeMode) => setThemeMode(c, m), enumerable: true },
+    debug: { value: debug, enumerable: true },
+  }) as EditorInstance;
 }
 
 function installHooks(c: EditorCtx): void {
@@ -191,6 +232,14 @@ function installHooks(c: EditorCtx): void {
   };
   hooks.dragEnd = () => clearFeedback(c);
   hooks.beforeDestroy = () => flushAutosave(c);
+  hooks.themeChosen = () => {
+    c.themePref = c.S.dark ? 'dark' : 'light';
+  };
+  hooks.langChanged = () => {
+    closeMenus(c);
+    closeLinkPop(c);
+    langSel(c).value = c.lang;
+  };
 
   hooks.chartPointerDown = (e) => {
     const tg = e.target as Element,
@@ -364,7 +413,7 @@ function installPointerEditing(c: EditorCtx): void {
 
 async function newProject(c: EditorCtx): Promise<void> {
   if (!(await guardDirty(c))) return;
-  loadDoc(c, blankProject(todayN()));
+  loadDoc(c, blankProject(todayN(), c.t.newProject));
   openPanel(c, 'project');
   const inp = c.els.panelBody.querySelector<HTMLInputElement>('[data-p="name"]');
   inp?.focus();
@@ -404,6 +453,21 @@ function bindToolbar(c: EditorCtx): void {
     }),
   );
   on('projName', () => openPanel(c, 'project'));
+  const sel = langSel(c);
+  sel.innerHTML = LANGS.map((l) => `<option value="${l}">${LANG_NAMES[l]}</option>`).join('');
+  sel.value = c.lang;
+  sel.addEventListener('change', () => {
+    if (isLang(sel.value)) chooseLanguage(c, sel.value);
+  });
+}
+
+const langSel = (c: EditorCtx) => c.host.querySelector<HTMLSelectElement>('#langSel')!;
+
+/** The language switch: a UI preference, saved with the autosave's view preferences. */
+function chooseLanguage(c: EditorCtx, lang: Lang): void {
+  c.langPref = lang;
+  setLanguage(c, lang);
+  flushAutosave(c);
 }
 
 /** Opens the given project, the autosave (with its view preferences), or the sample. */
@@ -430,7 +494,6 @@ function boot(c: EditorCtx, project: unknown): void {
         const w = ui.colW[k];
         if (fin(w)) S.colW[k] = clamp(w, COL_MIN[k], 2400);
       }
-    setTheme(c, !!ui.dark);
     c.P = doc;
     S.fileName = saved.fileName || null;
     reindex(c);
@@ -444,7 +507,7 @@ function boot(c: EditorCtx, project: unknown): void {
     if (fin(ui.st)) els.sc.scrollTop = ui.st;
     onScroll(c);
   } else {
-    c.P = sampleProject(todayN(), c.newId);
+    c.P = sampleProject(todayN(), c.newId, SAMPLE[c.lang]);
     reindex(c);
     S.savedCanon = canon(c);
     renderAll(c);

@@ -6,7 +6,8 @@ import { dirname, relative, resolve, sep } from 'node:path';
 /** Layer -> layers it may import from (itself included). */
 export const ALLOWED = {
   core: ['core'],
-  i18n: ['i18n'],
+  // i18n formats core's dates and names core's problem codes; core never imports it
+  i18n: ['i18n', 'core'],
   render: ['render', 'core', 'i18n'],
   viewer: ['viewer', 'render', 'core', 'i18n'],
   io: ['io', 'viewer', 'render', 'core', 'i18n'],
@@ -15,10 +16,11 @@ export const ALLOWED = {
 };
 const NO_PACKAGES = new Set(['core', 'i18n']);
 
-/** Layer of a file, or null when it is not under src/<layer>/. */
+/** Layer of a file (or of a layer folder imported as a whole: '../i18n'), or null when it is not under src/<layer>/. */
 function layerOf(file, srcDir) {
   const rel = relative(srcDir, file);
-  if (rel.startsWith('..') || rel === '' || !rel.includes(sep)) return null;
+  if (rel.startsWith('..') || rel === '') return null;
+  if (!rel.includes(sep)) return Object.hasOwn(ALLOWED, rel) ? rel : null;
   return rel.split(sep)[0];
 }
 

@@ -10,6 +10,7 @@ import { checks, drag, measure } from './helpers';
 const ROOT = join(import.meta.dirname, '..', '..');
 const FILE = join(ROOT, 'dist-test', 'readonly.html');
 const URL_RO = pathToFileURL(FILE).href;
+const SCRIPT = join(ROOT, 'dist', 'gantt-viewer.js');
 
 test.skip(!!process.env.GANTT_URL, 'viewer checks use the test page built from the current sources');
 
@@ -156,13 +157,37 @@ test('Read-only bundle: no editor, file, CSV, XLSX or autosave code', async () =
     'ZIP writer': 'CompressionStream',
     'print': 'printRoot',
   };
-  const found = Object.entries(absent).filter(([, s]) => html.includes(s)).map(([k, s]) => `${k} (${s})`);
-  eq(found, [], 'the read-only bundle contains none of these');
-  for (const s of ['gantt:activate', 'Image PNG exportée', 'h-top', 'Détails'])
-    ok(html.includes(s), `sanity: the bundle has the viewer (${s})`);
+  // The test page, and the product bundle (dist/gantt-viewer.js, minified: same strings)
+  const script = readFileSync(SCRIPT, 'utf8');
+  for (const [name, text] of [['test page', html], ['dist/gantt-viewer.js', script]] as const) {
+    const found = Object.entries(absent).filter(([, s]) => text.includes(s)).map(([k, s]) => `${k} (${s})`);
+    eq(found, [], `${name}: the read-only bundle contains none of these`);
+    for (const s of ['gantt:activate', 'Image PNG exportée', 'h-top', 'Détails'])
+      ok(text.includes(s), `sanity: ${name} has the viewer (${s})`);
+  }
   const ro = statSync(FILE).size, full = statSync(app).size;
-  measure('bundle sizes (bytes)', { readonly: ro, app: full });
+  measure('bundle sizes (bytes)', { readonly: ro, app: full, script: statSync(SCRIPT).size });
   ok(ro < full * 0.7, 'the read-only bundle is much smaller than the app', { ro, full });
+});
+
+test('Read-only bundle as a host page loads it (classic script, file://)', async ({ browser }) => {
+  const { ok, eq } = checks();
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 700 }, locale: 'en-US' });
+  const page = await ctx.newPage();
+  const errors: string[] = [], requests: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', (r) => requests.push(r.url().replace(/^.*\//, '')));
+  await page.goto(pathToFileURL(join(ROOT, 'tests', 'pages', 'viewer-script.html')).href);
+  await page.waitForTimeout(300);
+  // Firefox does not report file:// requests to Playwright: the list is then empty
+  eq(requests.filter((r) => r !== 'viewer-script.html' && r !== 'gantt-viewer.js'), [], 'no request other than the page and the script');
+  if (requests.length) eq(requests, ['viewer-script.html', 'gantt-viewer.js'], 'the page, then the script');
+  eq(await ev(page, `[...document.querySelectorAll('.gantt #lyBars .bar')].length`), 3, 'the bars are drawn');
+  eq(await ev(page, `[window.viewer.lang, window.viewer.theme, typeof GanttViewer.errorText]`), ['en', 'auto', 'function'], 'API: lang from the page, theme auto, errorText exported');
+  ok(await ev(page, `getComputedStyle(document.querySelector('.gantt')).backgroundColor === 'rgb(255, 255, 255)'`), 'its CSS is inside');
+  eq(errors, [], 'no page error');
+  await ctx.close();
 });
 
 test('Viewer in a transformed, offset container', async ({ browser }) => {

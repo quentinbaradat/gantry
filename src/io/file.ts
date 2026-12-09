@@ -1,6 +1,7 @@
 /** Opening and saving project files (File System Access when available, download otherwise). */
 import type { Project } from '../core/model';
 import { esc } from '../core/text';
+import { errorText } from '../i18n';
 import { reindex, renderAll } from '../viewer/draw';
 import { scrollToProject } from '../viewer/navigation';
 import { closePanel } from '../viewer/panel';
@@ -15,7 +16,7 @@ interface FilePickers {
   showOpenFilePicker?(o: object): Promise<FileSystemFileHandle[]>;
 }
 const pickers = (): FilePickers => window as FilePickers;
-const JSON_TYPES = [{ description: 'Projet Gantt', accept: { 'application/json': ['.json'] } }];
+const jsonTypes = (c: IoCtx) => [{ description: c.t.fileType, accept: { 'application/json': ['.json'] } }];
 const isAbort = (err: unknown) => err instanceof Error && err.name === 'AbortError';
 
 function markSaved(c: IoCtx): void {
@@ -29,47 +30,43 @@ export async function saveProject(c: IoCtx, as: boolean): Promise<boolean> {
   const { S } = c;
   flushFocus(c);
   const json = serialize(c),
-    name = fileBaseName(c.P) + '.gantt.json';
+    name = fileBaseName(c) + '.gantt.json';
   const fs = pickers();
   if (fs.showSaveFilePicker) {
     try {
       if (as || !S.fileHandle)
         S.fileHandle = await fs.showSaveFilePicker({
           suggestedName: S.fileName && !as ? S.fileName : name,
-          types: JSON_TYPES,
+          types: jsonTypes(c),
         });
       const w = await S.fileHandle.createWritable();
       await w.write(json);
       await w.close();
       S.fileName = S.fileHandle.name;
       markSaved(c);
-      toast(c, `Enregistré : ${S.fileName}`);
+      toast(c, c.t.saved(S.fileName));
       return true;
     } catch (err) {
       if (isAbort(err)) return false;
       S.fileHandle = null;
-      toast(c, 'Écriture directe impossible : le fichier est téléchargé à la place.', true);
+      toast(c, c.t.directWriteFailed, true);
     }
   }
   download(c, new Blob([json], { type: 'application/json' }), name);
   S.fileName = name;
   markSaved(c);
-  toast(c, `Téléchargé : ${name}`);
+  toast(c, c.t.downloaded(name));
   return true;
 }
 
 /** Before replacing the document: offers to save unsaved changes. Resolves false to stay. */
 export async function guardDirty(c: IoCtx): Promise<boolean> {
   if (!isDirty(c)) return true;
-  const v = await c.modal(
-    'Modifications non enregistrées',
-    `Le projet <b>${esc(c.P.name)}</b> contient des modifications qui n'ont pas été enregistrées.`,
-    [
-      { label: 'Annuler', value: 'cancel' },
-      { label: 'Ne pas enregistrer', value: 'discard', cls: 'outline danger' },
-      { label: 'Enregistrer', value: 'save', cls: 'primary' },
-    ],
-  );
+  const v = await c.modal(c.t.unsavedTitle, c.t.unsavedBody(esc(c.P.name)), [
+    { label: c.t.cancel, value: 'cancel' },
+    { label: c.t.discard, value: 'discard', cls: 'outline danger' },
+    { label: c.t.save, value: 'save', cls: 'primary' },
+  ]);
   if (v === 'save') return await saveProject(c, false);
   return v === 'discard';
 }
@@ -111,13 +108,11 @@ async function openText(
   try {
     doc = deserialize(c, text);
   } catch (err) {
-    await c.modal("Impossible d'ouvrir ce fichier", esc((err as Error).message), [
-      { label: 'Fermer', value: 1, cls: 'primary' },
-    ]);
+    await c.modal(c.t.openFailed, esc(errorText(c.t, err)), [{ label: c.t.close, value: 1, cls: 'primary' }]);
     return false;
   }
   loadDoc(c, doc, file);
-  toast(c, `Projet ouvert : ${doc.name}`);
+  toast(c, c.t.opened(doc.name));
   return true;
 }
 
@@ -128,7 +123,7 @@ export async function openProject(c: IoCtx): Promise<void> {
   const fs = pickers();
   if (fs.showOpenFilePicker) {
     try {
-      const [h] = await fs.showOpenFilePicker({ types: JSON_TYPES });
+      const [h] = await fs.showOpenFilePicker({ types: jsonTypes(c) });
       const f = await h!.getFile();
       await openText(c, await f.text(), { fileName: f.name, handle: h });
     } catch (err) {

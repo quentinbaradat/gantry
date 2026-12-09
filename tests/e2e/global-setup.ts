@@ -1,5 +1,5 @@
-// Builds dist/gantt.html (vite build) and the test pages (tests/pages -> dist-test/) before the
-// run, unless GANTT_URL points the suite at another page.
+// Builds dist/gantt.html (vite build), dist/gantt-viewer.js and the test pages
+// (tests/pages -> dist-test/) before the run, unless GANTT_URL points the suite at another page.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -11,6 +11,7 @@ export default function globalSetup() {
   const root = join(import.meta.dirname, '..', '..');
   const vite = join(root, 'node_modules', 'vite', 'bin', 'vite.js');
   execFileSync(process.execPath, [vite, 'build', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
-  for (const page of ['two', 'shadow', 'readonly', 'framed'])
+  execFileSync(process.execPath, [vite, 'build', '--config', 'vite.viewer.config.ts', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
+  for (const page of ['two', 'shadow', 'readonly', 'framed', 'host'])
     execFileSync(process.execPath, [vite, 'build', '--config', 'vite.pages.config.ts', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit', env: { ...process.env, GANTT_TEST_PAGE: page } });
 }

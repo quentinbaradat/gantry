@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Test page: an instance inside a host page with its own styles</title>
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column}
+/* A fixed height, so that the instance gets the same area with or without ?hostile */
+#hostUi{flex:none;height:60px;overflow:hidden;padding:0 8px;display:flex;gap:8px;align-items:center}
+#mount{flex:1;min-height:0}
+/* The host's own elements use class names the instance also uses */
+.btn{color:rgb(10,120,30);border:3px solid rgb(10,120,30);background:rgb(240,250,240);padding:6px 14px}
+.row{display:flex;gap:4px;background:rgb(255,240,200)}
+.bar{fill:rgb(200,0,0)}
+.menu,.tip,.panel{font-style:italic;color:rgb(90,0,90)}
+</style>
+<!-- ?hostile: a host page that styles elements by type, everywhere -->
+<style id="hostile" media="not all">
+*{box-sizing:content-box}
+button{padding:20px}
+svg{display:block}
+body{font-size:22px;line-height:2;color:rgb(120,0,0);font-family:Georgia,serif;letter-spacing:1px}
+input,select{padding:10px;border:4px solid red}
+div{margin:0;padding:0}
+</style>
+</head>
+<body>
+<div id="hostUi">
+  <button class="btn" id="hostBtn">Host button</button>
+  <div class="row" id="hostRow"><span>a</span><span>b</span></div>
+  <svg width="40" height="16" id="hostSvg"><rect class="bar" width="40" height="16"/></svg>
+  <p class="menu" id="hostMenu">host text</p>
+</div>
+<div id="mount"></div>
+<script type="module" src="./host.ts"></script>
+</body>
+</html>

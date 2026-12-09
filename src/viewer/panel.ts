@@ -2,7 +2,6 @@
  * The side panel. Each mode ('task', 'multi', and the editor's 'project', 'markers',
  * 'marker') has a fill function in c.panelModes; the viewer's show the task read-only.
  */
-import { fr } from '../core/dates';
 import { getTask, isSummary } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { esc } from '../core/text';
@@ -70,12 +69,13 @@ export function buildOnce(c: Ctx, key: string, fn: () => void): void {
 
 /** Read-only details of one task. */
 function fillTaskDetails(c: Ctx, id: string | null): void {
-  const { els, idx, P } = c;
+  const { els, idx, P } = c,
+    T = c.t;
   const t = getTask(idx, id);
   if (!t) {
     buildOnce(c, 'none', () => {
-      els.panelTitle.textContent = 'Détails';
-      els.panelBody.innerHTML = `<p class="hint">Sélectionnez une tâche pour afficher ses détails.</p>`;
+      els.panelTitle.textContent = c.t.details;
+      els.panelBody.innerHTML = `<p class="hint">${c.t.selectTaskHint}</p>`;
     });
     return;
   }
@@ -84,7 +84,7 @@ function fillTaskDetails(c: Ctx, id: string | null): void {
   const key = `ro:${t.id}:${P.tasks.length}:${t.name}:${t.start}:${t.end}:${t.progress}:${t.owner}:${t.notes}`;
   buildOnce(c, key, () => {
     els.panelTitle.textContent =
-      t.kind === 'group' ? 'Groupe' : ms ? 'Jalon' : sum ? 'Tâche récapitulative' : 'Tâche';
+      t.kind === 'group' ? T.kindGroup : ms ? T.kindMilestone : sum ? T.kindSummaryLong : T.kindTask;
     const f = (label: string, v: string) =>
       `<div class="f"><span class="flabel">${label}</span><div class="ro-val">${v === '' ? '—' : esc(v)}</div></div>`;
     const preds = (idx.pred.get(t.id) || []).map(
@@ -92,27 +92,24 @@ function fillTaskDetails(c: Ctx, id: string | null): void {
     );
     const dur = durationOf(P.settings, t, t.start, t.end);
     els.panelBody.innerHTML =
-      f('Nom', t.name) +
-      f('Responsable', t.owner) +
+      f(T.fieldName, t.name) +
+      f(T.fieldOwner, t.owner) +
       (ms
-        ? f('Date', fr(t.start))
-        : `<div class="f2">${f('Début', fr(t.start))}${f('Fin', fr(t.end))}</div>` +
-          f(
-            P.settings.workingDays ? 'Durée (jours ouvrés)' : 'Durée (jours)',
-            dur == null ? '' : String(dur),
-          ) +
-          f('Avancement', t.start == null ? '' : t.progress + ' %')) +
-      f('Notes', t.notes) +
-      (sum ? '' : f('Prédécesseurs (fin → début)', preds.join('\n')));
+        ? f(T.fieldDate, T.date(t.start))
+        : `<div class="f2">${f(T.fieldStart, T.date(t.start))}${f(T.fieldEnd, T.date(t.end))}</div>` +
+          f(T.fieldDurationUnit(P.settings.workingDays), dur == null ? '' : String(dur)) +
+          f(T.fieldProgress, t.start == null ? '' : T.percent(t.progress))) +
+      f(T.fieldNotes, t.notes) +
+      (sum ? '' : f(T.fieldPreds, preds.join('\n')));
   });
 }
 
 function fillMultiDetails(c: Ctx): void {
   buildOnce(c, 'multi', () => {
-    c.els.panelTitle.textContent = 'Sélection';
+    c.els.panelTitle.textContent = c.t.selection;
     c.els.panelBody.innerHTML = `<p class="hint" id="multiN"></p>`;
   });
-  c.host.querySelector('#multiN')!.textContent = `${c.S.sel.size} éléments sélectionnés.`;
+  c.host.querySelector('#multiN')!.textContent = c.t.multiViewer(c.S.sel.size);
 }
 
 /** The read-only panel modes. */

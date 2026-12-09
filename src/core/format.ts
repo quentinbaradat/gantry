@@ -5,7 +5,7 @@
  *
  * Reading: parse -> version checks -> migrate step by step up to CURRENT_VERSION ->
  * validate and build the in-memory Project. Unknown fields are ignored at every level.
- * Problems are FormatError (code + params; the message is the French text).
+ * Problems are FormatError (code + params; src/i18n gives the text in the UI language).
  *
  * Version 2 (current) differs from version 1 in two ways:
  * - folding and pinning are view state: they moved from each task (`collapsed`,
@@ -17,7 +17,7 @@
 import { HEX, PALETTE } from './colors';
 import { iso, parseIso, type DayNumber } from './dates';
 import type { NewId } from './ids';
-import { messageFr, where as at, type MessageCode, type Params, type Problem } from './messages';
+import { where as at, type MessageCode, type Params, type Problem } from './messages';
 import type { Dependency, Marker, MarkerStyle, Project, Task, TaskKind } from './model';
 import { FORMAT_VERSION } from './project';
 import { clamp } from './text';
@@ -26,11 +26,20 @@ export const FORMAT = 'gantt-planner';
 /** The version written; files up to this version are read. */
 export const CURRENT_VERSION = FORMAT_VERSION;
 
+/**
+ * What a file without a name or a marker label is read with. These are part of the file
+ * format (the original app's values), not UI text: they are the same whatever the UI
+ * language, so that a file opens identically in every language.
+ */
+export const DEFAULT_NAME = 'Sans titre';
+export const DEFAULT_MARKER_LABEL = 'Repère';
+
 export class FormatError extends Error implements Problem {
   readonly code: MessageCode;
   readonly params: Params;
   constructor(code: MessageCode, params: Params = {}) {
-    super(messageFr({ code, params }));
+    // The text is produced in the UI language at the edge (i18n `message`); this one is for developers.
+    super(`${code} ${JSON.stringify(params)}`);
     this.name = 'FormatError';
     this.code = code;
     this.params = params;
@@ -98,7 +107,7 @@ function v1ToV2(o: Obj): Obj {
         if (!isObj(m)) return m;
         return {
           ...(withId(m) as Obj),
-          label: String(m.label ?? 'Repère'),
+          label: String(m.label ?? DEFAULT_MARKER_LABEL),
           color: HEX.test(typeof m.color === 'string' ? m.color : '') ? m.color : PALETTE[0],
           style: STYLES.includes(m.style as MarkerStyle) ? m.style : 'solid',
         };
@@ -110,7 +119,7 @@ function v1ToV2(o: Obj): Obj {
     ...(st != null && { start: st }),
     format: FORMAT,
     version: 2,
-    name: String(o.name ?? 'Sans titre'),
+    name: String(o.name ?? DEFAULT_NAME),
     description: String(o.description ?? ''),
     settings: {
       workingDays: !!s.workingDays,
@@ -131,7 +140,7 @@ const MIGRATIONS: Record<number, (o: Obj) => Obj> = { 1: v1ToV2 };
 
 /**
  * Reads a project file (text, or an already parsed object). Throws FormatError with a
- * French message for anything that is not a valid project of a supported version.
+ * problem (code + params) for anything that is not a valid project of a supported version.
  */
 export function readProject(input: unknown, ctx: ReadContext): Project {
   let o: unknown;
@@ -227,7 +236,7 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
     )
       return fail('invalidDependency', { n: i + 1 });
     if (d.id !== undefined && typeof d.id !== 'string')
-      fail('invalidField', { field: 'id', where: `dépendance n° ${i + 1}` });
+      fail('invalidField', { field: 'id', where: at.dependency(i) });
     const id = typeof d.id === 'string' && d.id && !depIds.has(d.id) ? d.id : ctx.newId('d');
     depIds.add(id);
     return { id, from: d.from, to: d.to };
@@ -262,7 +271,7 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
     if (!STYLES.includes(style)) fail('invalidField', { field: 'style', where });
     return {
       id,
-      label: str(m.label, 'Repère', 'label', where),
+      label: str(m.label, DEFAULT_MARKER_LABEL, 'label', where),
       date: dt,
       end: en,
       color: color as string,
@@ -271,10 +280,10 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
   });
   const start = o.start !== undefined ? date(o.start, at.projectStart, false)! : ctx.today;
   const s = or(o.settings, {});
-  if (!isObj(s) || Array.isArray(s)) return fail('invalidField', { field: 'settings', where: 'projet' });
+  if (!isObj(s) || Array.isArray(s)) return fail('invalidField', { field: 'settings', where: at.project });
   const flag = (k: string, dflt: boolean) => {
     const val = or(s[k], dflt);
-    return typeof val === 'boolean' ? val : fail('invalidField', { field: k, where: 'projet' });
+    return typeof val === 'boolean' ? val : fail('invalidField', { field: k, where: at.project });
   };
   const settings = {
     workingDays: flag('workingDays', false),
@@ -293,9 +302,9 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
   for (const id of idList((view as Obj).pinned)) if (byId.has(id)) byId.get(id)!.pinned = true;
   return {
     version: CURRENT_VERSION,
-    name: str(o.name, 'Sans titre', 'name', 'projet'),
+    name: str(o.name, DEFAULT_NAME, 'name', at.project),
     start,
-    description: str(o.description, '', 'description', 'projet'),
+    description: str(o.description, '', 'description', at.project),
     settings,
     tasks,
     deps,

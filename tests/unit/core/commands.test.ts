@@ -20,7 +20,14 @@ import {
   subtreeIds,
   togglePins,
 } from '../../../src/core/commands';
-import { messageFr } from '../../../src/core/messages';
+import { message } from '../../../src/i18n';
+import { defaultNames, editStrings } from '../../../src/i18n/edit';
+
+const fr = editStrings('fr');
+
+// Core speaks in codes; the French table gives the texts these tests compare.
+const messageFr = (e: Parameters<typeof message>[1]) => message(fr, e);
+const names = defaultNames(fr);
 import { durationOf } from '../../../src/core/schedule';
 import { getTask, indexProject, topMost } from '../../../src/core/project-index';
 import { PALETTE } from '../../../src/core/colors';
@@ -202,7 +209,7 @@ describe('insertion', () => {
     const p = plan(),
       ix = indexed(p);
     p.tasks[0]!.collapsed = true;
-    const t = newItem('task', day(8), counterIds());
+    const t = newItem('task', day(8), counterIds(), names);
     placeTask(p, ix, t, { parent: 'g', after: 'a' });
     expect(ids(p)).toEqual(['g', 'a', t.id, 'b', 'c', 'm']);
     expect([t.parent, p.tasks[0]!.collapsed]).toEqual(['g', false]);
@@ -221,18 +228,18 @@ describe('insertion', () => {
 
   it('new items: a 5-day task, a milestone, a phase with the next palette colour', () => {
     const nid = counterIds();
-    expect(newItem('task', day(0), nid)).toMatchObject({
+    expect(newItem('task', day(0), nid, names)).toMatchObject({
       id: 't1',
       start: day(0),
       end: day(4),
       kind: 'task',
     });
-    expect(newItem('milestone', day(0), nid)).toMatchObject({
+    expect(newItem('milestone', day(0), nid, names)).toMatchObject({
       name: 'Nouveau jalon',
       start: day(0),
       end: day(0),
     });
-    expect(newGroup(indexed(plan()), nid)).toMatchObject({
+    expect(newGroup(indexed(plan()), nid, names)).toMatchObject({
       kind: 'group',
       name: 'Nouvelle phase',
       color: PALETTE[1],
@@ -254,7 +261,7 @@ describe('delete, duplicate', () => {
     const p = plan(),
       ix = indexed(p);
     p.tasks[1]!.pinned = true;
-    const created = duplicateTasks(p, ix, topMost(p, ix, ['g']), counterIds());
+    const created = duplicateTasks(p, ix, topMost(p, ix, ['g']), counterIds(), fr.copySuffix);
     expect(created).toEqual(['t1']);
     // makeTask draws a default id before the given one replaces it: every other id is skipped (harmless)
     expect(ids(p)).toEqual(['g', 'a', 'b', 't1', 't3', 't5', 'c', 'm']);
@@ -270,7 +277,7 @@ describe('delete, duplicate', () => {
   it('duplicating a single task copies no dependency', () => {
     const p = plan(),
       ix = indexed(p);
-    duplicateTasks(p, ix, [getTask(ix, 'a')!], counterIds());
+    duplicateTasks(p, ix, [getTask(ix, 'a')!], counterIds(), fr.copySuffix);
     expect(p.deps).toHaveLength(1);
   });
 });
@@ -345,7 +352,7 @@ describe('indent, outdent, move', () => {
     it('duplicating keeps the dates', () => {
       const p = wd(),
         ix = indexed(p);
-      duplicateTasks(p, ix, [getTask(ix, 'a')!], counterIds());
+      duplicateTasks(p, ix, [getTask(ix, 'a')!], counterIds(), fr.copySuffix);
       expect(span(p, 't1')).toEqual([3, 7]);
     });
   });
