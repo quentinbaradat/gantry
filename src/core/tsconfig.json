@@ -1,0 +1,10 @@
+{
+  // core runs anywhere: no DOM and no Node types, so any use of document, window,
+  // HTMLElement, process, Buffer… is a type error here.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["**/*.ts"]
+}

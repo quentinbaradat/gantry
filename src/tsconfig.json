@@ -1,0 +1,10 @@
+{
+  // Browser code. Legacy JavaScript (src/legacy/*.js) is not type-checked; its
+  // exports are typed in src/legacy/scope.d.ts.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": ["**/*.ts"]
+}

@@ -1,0 +1,135 @@
+// Shared helpers for the browser suite. Ported from the legacy tests/legacy/test.mjs:
+// same page setup, same pointer helpers, same check semantics.
+//
+// Each legacy check is one named soft assertion made through `checks()`: a failing
+// check is reported under its original name and the test goes on, as the legacy
+// script did. The check-count reporter counts these assertions per section.
+import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { inflateRawSync, crc32 } from 'node:zlib';
+import { pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+
+/**
+ * Page under test: the built dist/gantt.html (built by global-setup), or GANTT_URL, a URL
+ * or a file path relative to the repository root (e.g. GANTT_URL=reference/gantt-0.html).
+ */
+export const GANTT_URL = !process.env.GANTT_URL ? pathToFileURL(join(ROOT, 'dist', 'gantt.html')).href
+  : /^[a-z][a-z0-9+.-]+:\/\//i.test(process.env.GANTT_URL) ? process.env.GANTT_URL : pathToFileURL(resolve(ROOT, process.env.GANTT_URL)).href;
+
+/**
+ * The specs use window.ganttApp (src/app/debug-api.ts). The pre-bundle page
+ * (reference/gantt-0.html) had a smaller ganttApp and its code in the global scope: this
+ * init script completes its ganttApp from those globals, so that the suite can still run
+ * against the original file. It does nothing on a current build.
+ */
+const PRE_BUNDLE_SHIM = `addEventListener('DOMContentLoaded', () => {
+  const app = window.ganttApp; if (!app || 'view' in app) return;
+  Object.defineProperty(app, 'view', { get: () => V });
+  Object.assign(app, { isDirty, flushAutosave, mkTask, colorOf, durationOf: (t) => durationOf(t), projectExtent,
+    layout: { vpW, vpH, headH, maxPins }, palette: PALETTE,
+    dates: { ymd2n, n2ymd, iso, fr, todayN, dow, monday, isoWeek, parseIso, parseDateInput, workdays, addWorkdays } });
+});`;
+
+export const isChromium = (browser: Browser) => browser.browserType().name() === 'chromium';
+/** Skip reasons for the Chromium-only checks (the legacy suite skipped them too). */
+export const SKIP_REASON = {
+  touch: 'Chromium only: touch input is sent through the Chrome DevTools Protocol (Input.dispatchTouchEvent)',
+  pdf: 'Chromium only: page.pdf() exists only in Chromium',
+};
+
+export type Box = { x: number; y: number; w?: number; h?: number };
+export type Fresh = { ctx: BrowserContext; page: Page; url: string };
+
+/** Console errors and warnings, reported by the check-count reporter (not a failure, as in the legacy suite). */
+function collectConsole(page: Page, info: TestInfo) {
+  const push = (text: string) => info.annotations.push({ type: 'console', description: text });
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) push(m.text()); });
+  page.on('pageerror', (e) => push('pageerror: ' + e.message));
+}
+
+/** New context and page on the sample project, in week zoom (legacy `fresh`). */
+export async function fresh(browser: Browser, opts: { tz?: string; init?: string; touch?: boolean } = {}): Promise<Fresh> {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, timezoneId: opts.tz || 'Europe/Paris', locale: 'fr-FR', acceptDownloads: true, hasTouch: !!opts.touch });
+  const page = await ctx.newPage();
+  collectConsole(page, test.info());
+  if (opts.init) await page.addInitScript(opts.init);
+  if (process.env.GANTT_URL) await page.addInitScript(PRE_BUNDLE_SHIM);
+  await page.goto(GANTT_URL); await page.waitForTimeout(200);
+  await page.evaluate(() => { (document.querySelector('#zoomSeg [data-z=week]') as HTMLElement).click(); });
+  await page.waitForTimeout(80);
+  return { ctx, page, url: page.url() };
+}
+
+export const task = (page: Page, id: string) => page.evaluate((i) => { const t = ganttApp.project.tasks.find((x: any) => x.id === i); return t ? { start: t.start, end: t.end, progress: t.progress, parent: t.parent, kind: t.kind } : null; }, id) as Promise<any>;
+export const undoLen = (page: Page) => page.evaluate(() => ganttApp.state.undo.length) as Promise<number>;
+export const ppd = (page: Page) => page.evaluate(() => ganttApp.state.ppd) as Promise<number>;
+
+/** Client-space box of a sub-zone of a bar. */
+export async function zone(page: Page, id: string, z: string): Promise<any> {
+  return page.evaluate(([i, zz]) => {
+    const g = [...document.querySelectorAll('#lyBars .bar')].find((b) => (b as HTMLElement).dataset.id === i); if (!g) return null;
+    const el = g.querySelector(`[data-z="${zz}"]`); if (!el) return null;
+    const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+  }, [id, z]);
+}
+
+export async function ensureVisible(page: Page, id: string) {
+  await page.evaluate((i) => {
+    const app = ganttApp, t = app.project.tasks.find((x: any) => x.id === i);
+    const sc = document.querySelector('#scroller') as HTMLElement, r = app.state.rowIndex.get(i);
+    sc.scrollTop = Math.max(0, r * 34 - 200);
+    sc.scrollLeft = Math.max(0, (t.start - app.view.start) * app.state.ppd - 200);
+  }, id);
+  await page.waitForTimeout(60);
+}
+
+/** Real mouse drag in `steps` moves, with an optional callback before release. */
+export async function drag(page: Page, from: Box, to: Box, opts: { steps?: number; mid?: () => Promise<void>; noUp?: boolean } = {}) {
+  await page.mouse.move(from.x, from.y); await page.waitForTimeout(20);
+  await page.mouse.down();
+  const steps = opts.steps || 8;
+  for (let i = 1; i <= steps; i++) { await page.mouse.move(from.x + (to.x - from.x) * i / steps, from.y + (to.y - from.y) * i / steps); await page.waitForTimeout(16); }
+  await page.waitForTimeout(30);
+  if (opts.mid) await opts.mid();
+  if (!opts.noUp) await page.mouse.up();
+  await page.waitForTimeout(40);
+}
+
+/** Minimal ZIP reader: central directory, CRC check, inflate. Returns part name -> { text, method }. */
+export function unzip(buf: Buffer) {
+  const out = new Map<string, { text: string; method: number }>();
+  let e = buf.length - 22; while (buf.readUInt32LE(e) !== 0x06054b50) e--;
+  let p = buf.readUInt32LE(e + 16);
+  for (let i = 0, n = buf.readUInt16LE(e + 10); i < n; i++) {
+    const m = buf.readUInt16LE(p + 10), crc = buf.readUInt32LE(p + 16), cs = buf.readUInt32LE(p + 20), nl = buf.readUInt16LE(p + 28), lo = buf.readUInt32LE(p + 42), name = buf.subarray(p + 46, p + 46 + nl).toString();
+    const ds = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28), raw = buf.subarray(ds, ds + cs), data = m === 8 ? inflateRawSync(raw) : raw;
+    if (crc32(data) !== crc) throw new Error('crc ' + name);
+    out.set(name, { text: data.toString('utf8'), method: m });
+    p += 46 + nl;
+  }
+  return out;
+}
+
+const norm = (v: unknown) => (v === undefined ? '<undefined>' : JSON.parse(JSON.stringify(v)));
+
+/**
+ * The two legacy check forms, as soft assertions named after the check.
+ * - ok(cond, name, extra?): passes when cond is truthy; `extra` is shown on failure.
+ * - eq(got, want, name): deep equality after a JSON round trip (the legacy script compared JSON strings).
+ */
+export function checks() {
+  const ok = (cond: unknown, name: string, extra?: unknown) => {
+    if (extra === undefined) expect.soft(!!cond, name).toBe(true);
+    else expect.soft({ pass: !!cond, detail: cond ? undefined : norm(extra) }, name).toMatchObject({ pass: true });
+  };
+  const eq = (got: unknown, want: unknown, name: string) => expect.soft(norm(got), name).toEqual(norm(want));
+  return { ok, eq };
+}
+
+/** One legacy section run as a step of the current test. */
+export const section = (name: string, body: () => Promise<void>) => test.step(name, body);
+
+/** Records a measured value next to a check with a stable name. */
+export const measure = (name: string, value: unknown) => test.info().annotations.push({ type: 'measure', description: `${name}: ${JSON.stringify(value)}` });

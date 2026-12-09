@@ -1,0 +1,10 @@
+node_modules/
+dist/
+
+# Browser test output (Playwright Test: per-test screenshots, downloads, check-counts.json)
+test-results/
+playwright-report/
+blob-report/
+# Legacy suite output and local Excel-check workbooks
+/tests/legacy/shots/
+/tests/tools/excel/workbooks/

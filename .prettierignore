@@ -1,0 +1,14 @@
+# Not formatted: generated, frozen, or dense legacy code kept as written.
+dist/
+reference/
+gantt.html
+PLAN.md
+package-lock.json
+src/legacy/*.js
+src/legacy/*.css
+src/app/index.html
+tests/e2e/
+tests/legacy/
+tests/tools/
+test-results/
+playwright-report/

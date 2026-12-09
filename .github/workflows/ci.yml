@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # Type-check, lint (ESLint + Prettier), unit tests (Vitest, Node), build.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
+
+  # Browser tests (tests/e2e, Playwright Test) on Linux, all four projects.
+  # Firefox and WebKit come from `playwright install --with-deps` (with their system
+  # libraries); the chrome and msedge projects use the Google Chrome and Microsoft Edge
+  # that the ubuntu-latest image already ships.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      # One run of the whole suite, so that the parity reporter sees every section and
+      # PARITY_STRICT=1 fails the job if a check is missing or renamed (a run of part of
+      # the suite is reported as partial and never fails on parity).
+      # The two timing budgets (600-task full render 40 ms, drag work per frame 10 ms) were
+      # set on a desktop machine. Shared runners are slower, so PERF_SLACK=2 doubles them;
+      # the perf test also retries twice (tests/e2e/performance.spec.ts). Still a gate, but
+      # a coarser one: it catches a drag that re-renders the whole chart in Firefox/WebKit,
+      # not a 12 ms-per-frame slowdown (see README, Tests).
+      - name: Browser tests (all checks, strict parity, @perf budgets x2)
+        run: npx playwright test
+        env:
+          PARITY_STRICT: '1'
+          PERF_SLACK: '2'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

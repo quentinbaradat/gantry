@@ -1,0 +1,12 @@
+{
+  // Node-side code: build configuration, Vite plugins, unit tests.
+  // The app and the browser tests have their own: src/, src/core/, tests/e2e/.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts", "scripts/**/*.ts", "tests/unit/**/*.ts"],
+  "exclude": ["playwright.config.ts"]
+}

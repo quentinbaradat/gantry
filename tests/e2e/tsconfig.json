@@ -1,0 +1,13 @@
+{
+  // The browser specs are dense ports of the original test script and read the page
+  // through window.ganttApp. They are checked for API use (wrong member names, wrong
+  // arguments) but without the null checks, which would only add `!` everywhere.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strictNullChecks": false,
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["**/*.ts", "../../playwright.config.ts"]
+}
