@@ -19,7 +19,7 @@ function dragStart(d, e, capEl) {
 /* Capture only when a drag really starts: capturing on press would retarget click and dblclick. */
 /** True when this press must be ignored: a drag from another pointer is running. A stale drag from the same pointer is dropped. */
 function busy(e) { if (!D) return false; if (e.pointerId !== D.pid) return true; cancelDrag(); return false; }
-function activate() { try { D.capEl.setPointerCapture(D.pid); } catch { /* synthetic pointer */ } D.active = true; D.dirty = true; document.body.classList.add('dragging', 'drag-' + D.type); hideTip(); D.onStart?.(); }
+function activate() { try { D.capEl.setPointerCapture(D.pid); } catch { /* synthetic pointer */ } D.active = true; D.dirty = true; host.classList.add('dragging', 'drag-' + D.type); hideTip(); D.onStart?.(); }
 const dragDist = () => Math.hypot(D.cx - D.x0, D.cy - D.y0);
 function dragTick() {
   if (!D) return;
@@ -51,7 +51,7 @@ function endDrag() {
   cancelAnimationFrame(D.raf);
   if (D.lp) clearTimeout(D.lp);
   if (D.active) try { D.capEl.releasePointerCapture(D.pid); } catch { /* already released */ }
-  document.body.classList.remove('dragging', 'drag-' + D.type);
+  host.classList.remove('dragging', 'drag-' + D.type);
   for (const el of [...lyBars.querySelectorAll('.active,.drop'), ...pinBars.querySelectorAll('.active,.drop')]) el.classList.remove('active', 'drop');
   lyOver.innerHTML = ''; hOv.innerHTML = ''; pinOv.innerHTML = ''; floatEl.style.display = 'none'; chipEl.style.display = 'none';
   $('#dropLine').style.display = 'none'; $('#dropRow').style.display = 'none';
@@ -66,9 +66,9 @@ function finishDrag() {
   if (d.active) { d.update(); const fn = d.commit; const leaf = d; endDrag(); fn?.call(leaf); }
   else { const fn = d.click; endDrag(); fn?.call(d); }
 }
-window.addEventListener('pointermove', e => { if (!D || e.pointerId !== D.pid) return; D.cx = e.clientX; D.cy = e.clientY; D.alt = e.altKey; D.shift = e.shiftKey; D.ctrl = e.ctrlKey || e.metaKey; D.dirty = true; });
-window.addEventListener('pointerup', e => { if (!D || e.pointerId !== D.pid) return; D.cx = e.clientX; D.cy = e.clientY; D.alt = e.altKey; D.shift = e.shiftKey; finishDrag(); });
-window.addEventListener('pointercancel', e => { if (D && e.pointerId === D.pid) cancelDrag(); });
+listen(window, 'pointermove', e => { if (!D || e.pointerId !== D.pid) return; D.cx = e.clientX; D.cy = e.clientY; D.alt = e.altKey; D.shift = e.shiftKey; D.ctrl = e.ctrlKey || e.metaKey; D.dirty = true; });
+listen(window, 'pointerup', e => { if (!D || e.pointerId !== D.pid) return; D.cx = e.clientX; D.cy = e.clientY; D.alt = e.altKey; D.shift = e.shiftKey; finishDrag(); });
+listen(window, 'pointercancel', e => { if (D && e.pointerId === D.pid) cancelDrag(); });
 
 /* --- Shared drag feedback ---------------------------------------------- */
 function showFloat(html, xCenter, row) {
@@ -501,7 +501,7 @@ gridRows.addEventListener('click', e => {
   }
   if (e.pointerType === 'touch' || S.lastPT === 'touch') { const r = e.target.closest('.row'); if (r && r.dataset.id) selectOnly(r.dataset.id); }
 });
-window.addEventListener('pointerdown', e => { S.lastPT = e.pointerType; }, true);
+listen(window, 'pointerdown', e => { S.lastPT = e.pointerType; }, true);
 gridRows.addEventListener('dblclick', e => {
   const cell = e.target.closest('[data-f]'), rowEl = e.target.closest('.row');
   if (!cell || !rowEl || e.target.closest('[data-act]')) return;
@@ -547,7 +547,7 @@ function commitEdit() {
   setField(ed.id, ed.f, ed.inp.value);
 }
 /** Commit whatever text field has focus before a pointer gesture re-renders things. */
-function flushFocus() { const a = document.activeElement; if (a && a.matches('input,textarea,select') && a.id !== 'search') a.blur(); }
+function flushFocus() { const a = activeEl(); if (a && a.matches('input,textarea,select') && a.id !== 'search') a.blur(); }
 
 /* --- Pinned rows: same gestures as the plan, without vertical ones -------- */
 pinChart.addEventListener('pointerdown', e => {
@@ -598,7 +598,7 @@ function setColW(ctx, w) {
     if (g < 180) { w += 180 - g; g = 180; }
   }
   S.colW[ctx.key] = w; S.gw = g;
-  applyCols(); document.documentElement.style.setProperty('--gw', S.gw + 'px');
+  applyCols(); host.style.setProperty('--gw', S.gw + 'px');
 }
 /** Width that shows every value of a column in full, for all rows (not only the rendered ones). */
 function colContentW(key) {
@@ -640,9 +640,9 @@ $('#split').addEventListener('pointerdown', e => {
   const gw0 = S.gw;
   dragStart({
     type: 'splitter', axes: '', thr: 1,
-    update() { S.gw = clamp(gw0 + this.cx - this.x0, 180, Math.max(260, sc.clientWidth - 160)); document.documentElement.style.setProperty('--gw', S.gw + 'px'); },
+    update() { S.gw = clamp(gw0 + this.cx - this.x0, 180, Math.max(260, sc.clientWidth - 160)); host.style.setProperty('--gw', S.gw + 'px'); },
     commit() { renderAll(); scheduleAutosave(); },
-    onCancel() { S.gw = gw0; document.documentElement.style.setProperty('--gw', S.gw + 'px'); },
+    onCancel() { S.gw = gw0; host.style.setProperty('--gw', S.gw + 'px'); },
   }, e, $('#split'));
 });
 
@@ -686,19 +686,21 @@ sc.addEventListener('wheel', e => {
 sc.addEventListener('scroll', onScroll, { passive: true });
 
 /* --- Keyboard ------------------------------------------------------------- */
-document.addEventListener('keydown', e => {
+listen(document, 'keydown', e => {
   if (D) {
     if (e.key === 'Escape') { e.preventDefault(); cancelDrag(); return; }
     if (e.key === 'Alt' || e.key === 'Shift' || e.key === 'Control') { e.preventDefault(); D.alt = e.altKey; D.shift = e.shiftKey; D.ctrl = e.ctrlKey; D.dirty = true; return; }
     if (e.altKey) e.preventDefault();
     return;
   }
-  const inField = e.target.matches && e.target.matches('input,textarea,select');
+  if (!active) return;   // another instance on the page has the keyboard
+  const kt = e.composedPath()[0];   // the real target, also inside a shadow root
+  const inField = kt.matches && kt.matches('input,textarea,select');
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   if (mod && k === 's') { e.preventDefault(); saveProject(e.shiftKey); return; }
   if (mod && k === 'o') { e.preventDefault(); openProject(); return; }
   if ($('#modalBack').style.display === 'flex') { if (e.key === 'Escape') closeModal(); return; }
-  if (inField) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (inField) { if (e.key === 'Escape') kt.blur(); return; }
   if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) redo(); else undo(); return; }
   if (mod && k === 'd') { e.preventDefault(); duplicateSelection(); return; }
   if (mod && k === 'a') { e.preventDefault(); S.sel = new Set(S.rows.map(r => r.t.id)); refreshSelection(); return; }
@@ -728,7 +730,7 @@ document.addEventListener('keydown', e => {
     case '?': showHelp(); break;
   }
 });
-document.addEventListener('keyup', e => {
+listen(document, 'keyup', e => {
   if (D && (e.key === 'Alt' || e.key === 'Shift' || e.key === 'Control')) { e.preventDefault(); D.alt = e.altKey; D.shift = e.shiftKey; D.ctrl = e.ctrlKey; D.dirty = true; return; }
   if (e.key === 'Alt') e.preventDefault();
 });

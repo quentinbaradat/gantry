@@ -78,7 +78,7 @@ body.dragging .bar .b-label{transition:none}
 .drop-l{stroke:var(--acc);stroke-width:2;pointer-events:none}
 `;
 const LIGHT_VARS = '--bg:#ffffff;--tx:#1f2733;--tx2:#566172;--tx3:#7f8a9a;--grid:#eff1f5;--grid2:#dde1e9;--we:#f5f6f9;--rowg:#fafbfc;--acc:#4661e6';
-(() => { const st = document.createElement('style'); st.textContent = SVG_CSS + SVG_CSS_LIVE; document.head.appendChild(st); })();
+(() => { const st = document.createElement('style'); st.textContent = SVG_CSS + SVG_CSS_LIVE; host.prepend(st); })();
 
 const _shade = new Map();
 function shade(c) { const k = c + (S.dark ? 'd' : 'l'); let v = _shade.get(k); if (!v) { v = S.dark ? { soft: mix(c, '#171b22', .52), prog: mix(c, '#ffffff', .1), base: mix(c, '#171b22', .3) } : { soft: mix(c, '#ffffff', .64), prog: mix(c, '#000000', .1), base: mix(c, '#ffffff', .45) }; _shade.set(k, v); } return v; }
@@ -363,17 +363,17 @@ function ensureView() {
 }
 const COL_KEYS = ['wbs', 'name', 'owner', 'start', 'end', 'dur'];
 function applyCols() {
-  const c = S.colW, st = document.documentElement.style;
+  const c = S.colW, st = host.style;
   st.setProperty('--cols', `${c.wbs}px minmax(${c.name}px,1fr) ${c.owner}px ${c.start}px ${c.end}px ${c.dur}px`);
   st.setProperty('--c-wbs', c.wbs + 'px');
 }
 function applySizes() {
   applyCols();
-  document.documentElement.style.setProperty('--head-h', headH() + 'px');
-  document.documentElement.style.setProperty('--pin-h', pinH() + 'px');
+  host.style.setProperty('--head-h', headH() + 'px');
+  host.style.setProperty('--pin-h', pinH() + 'px');
   $('#sheet').classList.toggle('haspins', S.pinRows.length > 0);
   $('#pinWrap').style.width = chartW() + 'px';
-  document.documentElement.style.setProperty('--gw', S.gw + 'px');
+  host.style.setProperty('--gw', S.gw + 'px');
   $('#hdrWrap').style.width = chartW() + 'px';
   $('#chartWrap').style.width = chartW() + 'px';
   $('#chartWrap').style.height = chartH() + 'px';

@@ -17,7 +17,7 @@ function applyIcons(root) {
   }
 }
 function onResize() { if (!P) return; if (S.editing) commitEdit(); renderAll(); }
-function setTheme(dark) { S.dark = dark; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }
+function setTheme(dark) { S.dark = dark; host.dataset.theme = dark ? 'dark' : 'light'; }
 function bindToolbar() {
   const on = (id, fn) => $('#' + id).addEventListener('click', fn);
   on('bNew', newProject); on('bOpen', openProject); on('bSave', () => saveProject(false)); on('bSaveAs', () => saveProject(true));
@@ -39,9 +39,10 @@ function bindToolbar() {
 function boot() {
   applyIcons(document);
   bindToolbar();
-  S.gw = clamp(Math.round(innerWidth * .42), 200, 640);
+  S.gw = clamp(Math.round((host.clientWidth || innerWidth) * .42), 200, 640);
   let saved = null;
-  try { const raw = localStorage.getItem(LS_KEY) ?? localStorage.getItem(LS_KEY_V1); if (raw) saved = JSON.parse(raw); } catch { saved = null; }
+  try { const raw = !LS_KEY ? null : localStorage.getItem(LS_KEY) ?? (LS_KEY_V1 && localStorage.getItem(LS_KEY_V1)); if (raw) saved = JSON.parse(raw); } catch { saved = null; }
+  if (opts.project != null) saved = { doc: opts.project, dirty: false, ui: {} };
   let doc = null;
   if (saved && saved.doc) { try { doc = deserialize(saved.doc); } catch { doc = null; } }
   if (doc) {
@@ -60,5 +61,5 @@ function boot() {
     P = sampleProject(); reindex(); recompute(); S.savedCanon = canon();
     renderAll(); scrollToProject(); flushAutosave();
   }
-  new ResizeObserver(() => onResize()).observe(sc);
+  resizeObs = new ResizeObserver(() => onResize()); resizeObs.observe(sc);
 }

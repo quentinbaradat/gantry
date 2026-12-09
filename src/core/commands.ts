@@ -147,7 +147,7 @@ export function duplicateTasks(p: Project, ix: ProjectIndex, tops: Task[], newId
   return created;
 }
 
-/** Maximum nesting depth reached by indenting (a task at depth 7 is not indented further). */
+/** Maximum nesting depth reached by indenting: an item is not indented if that would put it, or any item under it, below depth 7. */
 export const MAX_DEPTH = 7;
 
 /** Makes each item a child of the previous sibling that is not a milestone. */
@@ -161,7 +161,9 @@ export function indentTasks(p: Project, ix: ProjectIndex, tops: Task[]): void {
         prev = sib[j]!;
         break;
       }
-    if (!prev || (ix.depth.get(t.id) ?? 0) >= MAX_DEPTH) continue;
+    // the whole subtree goes one level down: its deepest item must stay within the limit
+    const deepest = Math.max(...[t, ...descendantsOf(ix, t)].map((x) => ix.depth.get(x.id) ?? 0));
+    if (!prev || deepest >= MAX_DEPTH) continue;
     t.parent = prev.id;
     prev.collapsed = false;
     indexProject(ix, p);

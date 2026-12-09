@@ -1,5 +1,8 @@
 # Not formatted: generated, frozen, or dense legacy code kept as written.
 dist/
+dist-test/
+tests/pages/*.html
+src/legacy/*.html
 reference/
 gantt.html
 PLAN.md

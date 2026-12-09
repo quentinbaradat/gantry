@@ -9,6 +9,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      'dist-test/**',
       'reference/**',
       'gantt.html',
       'src/legacy/**/*.js',

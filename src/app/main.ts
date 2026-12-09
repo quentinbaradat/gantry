@@ -1,9 +1,6 @@
-// Entry point of the standalone editor (dist/gantt.html).
-// Importing the legacy scope runs its sections in order (they register their event
-// listeners at load time); then the app boots and the debug surface is installed,
-// in the order the original script did it.
-import { boot } from '../legacy/scope.js';
-import { installDebugApi } from './debug-api';
+// The editor page: one instance filling the page, exposed for tests as window.ganttApp.
+import { createInstance } from '../legacy/scope.js';
+import { createDebugApi } from './debug-api';
 
-boot();
-installDebugApi();
+const app = createInstance(document.getElementById('host')!, { title: true });
+window.ganttApp = createDebugApi(app);

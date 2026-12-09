@@ -127,12 +127,30 @@ export function computePush(p: Project, ix: ProjectIndex, over: DateOverrides): 
       if (q.end != null) min = Math.max(min, earliestStart(p.settings, { kind: raw.kind, end: q.end }, t));
     }
     if (cur.start < min) {
-      const dl = min - cur.start;
-      out.set(id, { start: cur.start + dl, end: cur.end! + dl });
+      out.set(id, pushedTo(p.settings, t, cur.start, cur.end!, min));
       changed.add(id);
     }
   }
   return out;
+}
+
+/**
+ * The dates of a task (currently s..e) pushed to start on `min`. It keeps its duration:
+ * in days, or in working days in working-days mode (a task spanning no working day keeps
+ * its calendar span).
+ */
+export function pushedTo(
+  settings: ProjectSettings,
+  t: { kind: TaskKind },
+  s: DayNumber,
+  e: DayNumber,
+  min: DayNumber,
+): { start: DayNumber; end: DayNumber } {
+  if (settings.workingDays && t.kind !== 'milestone') {
+    const n = workdays(s, e);
+    if (n >= 1) return { start: min, end: addWorkdays(min, n) };
+  }
+  return { start: min, end: e + (min - s) };
 }
 
 /** Applies dates to the tasks (summaries are skipped: they follow their children). */
@@ -162,9 +180,9 @@ export function pushFrom(p: Project, ix: ProjectIndex, ids: Iterable<string>): v
       if (q.end != null) min = Math.max(min, earliestStart(p.settings, q, t));
     }
     if (t.start < min) {
-      const dl = min - t.start;
-      t.start += dl;
-      t.end! += dl;
+      const v = pushedTo(p.settings, t, t.start, t.end!, min);
+      t.start = v.start;
+      t.end = v.end;
       changed.add(id);
     }
   }

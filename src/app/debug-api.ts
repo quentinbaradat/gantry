@@ -21,28 +21,7 @@ import {
   addWorkdays,
 } from '../core/dates';
 import { PALETTE } from '../core/colors';
-import {
-  P,
-  S,
-  V,
-  serialize,
-  deserialize,
-  isDirty,
-  flushAutosave,
-  renderAll,
-  exportPNG,
-  exportXLSX,
-  buildXLSX,
-  buildExportSVG,
-  mkTask,
-  colorOf,
-  durationOf,
-  projectExtent,
-  vpW,
-  vpH,
-  headH,
-  maxPins,
-} from '../legacy/scope.js';
+import type { LegacyInstance } from '../legacy/scope.js';
 import type { Project, Task } from '../core/model';
 import type { ProjectExtent, UiState, ViewRange, XlsxWorkbook } from '../legacy/scope.js';
 
@@ -97,31 +76,33 @@ declare global {
   }
 }
 
-export function installDebugApi(): void {
-  window.ganttApp = {
+/** The debug surface of one instance (each instance has its own; the app page exposes its single one). */
+export function createDebugApi(inst: LegacyInstance): GanttDebugApi {
+  const d = inst.debug;
+  return {
     get project() {
-      return P;
+      return d.project;
     },
     get state() {
-      return S;
+      return d.state;
     },
     get view() {
-      return V;
+      return d.view;
     },
-    serialize,
-    deserialize,
-    isDirty,
-    flushAutosave,
-    reindex: () => renderAll(),
-    exportPNG,
-    exportXLSX,
-    buildXLSX,
-    buildExportSVG,
-    mkTask,
-    colorOf,
-    durationOf: (t) => durationOf(t),
-    projectExtent,
-    layout: { vpW, vpH, headH, maxPins },
+    serialize: () => d.serialize(),
+    deserialize: (text) => d.deserialize(text),
+    isDirty: () => d.isDirty(),
+    flushAutosave: () => d.flushAutosave(),
+    reindex: () => d.renderAll(),
+    exportPNG: () => d.exportPNG(),
+    exportXLSX: () => d.exportXLSX(),
+    buildXLSX: () => d.buildXLSX(),
+    buildExportSVG: (ppd) => d.buildExportSVG(ppd),
+    mkTask: (o) => d.mkTask(o),
+    colorOf: (t) => d.colorOf(t),
+    durationOf: (t) => d.durationOf(t),
+    projectExtent: () => d.projectExtent(),
+    layout: { vpW: () => d.vpW(), vpH: () => d.vpH(), headH: () => d.headH(), maxPins: () => d.maxPins() },
     dates: {
       ymd2n,
       n2ymd,

@@ -218,9 +218,8 @@ describe('computePush (preview, nothing modified)', () => {
     expect(spans(computePush(p, indexed(p), over({ a: [2, 4] })))).toEqual({ a: [2, 4], b: [7, 8] });
   });
 
-  // PINNED QUIRK (reported, not fixed): the push shifts by calendar days, so in working-days
-  // mode the successor keeps its calendar span, not its working-day duration.
-  it('PINNED QUIRK: in working-days mode a pushed task can change working-day duration', () => {
+  // Fixed in milestone 3: the push used to shift by calendar days (3 working days became 5 here).
+  it('in working-days mode a pushed task keeps its working-day duration', () => {
     const p = project(
       [
         { id: 'a', start: 0, end: 2 },
@@ -230,10 +229,51 @@ describe('computePush (preview, nothing modified)', () => {
       { workingDays: true },
     );
     const out = computePush(p, indexed(p), over({ a: [2, 4] })); // a now ends on Friday
-    expect(spans(out).b).toEqual([7, 11]); // Mon..Fri
+    expect(spans(out).b).toEqual([7, 9]); // Mon..Wed
     const b = p.tasks[1]!;
     expect(durationOf(WD, b)).toBe(3);
-    expect(durationOf(WD, b, day(7), day(11))).toBe(5); // 3 working days became 5
+    expect(durationOf(WD, b, day(7), day(9))).toBe(3);
+    // the same rule when pushing in place
+    p.tasks[0]!.end = day(4);
+    pushFrom(p, indexed(p), ['a']);
+    expect(span(p, 'b')).toEqual([7, 9]);
+  });
+
+  it('in working-days mode the rule holds along a chain crossing weekends', () => {
+    const p = project(
+      [
+        { id: 'a', start: 0, end: 1 },
+        { id: 'b', start: 2, end: 4 }, // Wed..Fri, 3 working days
+        { id: 'c', start: 7, end: 11 }, // Mon..Fri, 5
+        { id: 'm', kind: 'milestone', start: 11, end: 11 },
+      ],
+      ['a>b', 'b>c', 'c>m'],
+      { workingDays: true },
+    );
+    const out = computePush(p, indexed(p), over({ a: [0, 3] })); // a now ends on Thursday
+    expect(spans(out)).toEqual({ a: [0, 3], b: [4, 8], c: [9, 15], m: [15, 15] });
+    expect(
+      ['b', 'c'].map((id) =>
+        durationOf(
+          WD,
+          p.tasks.find((t) => t.id === id)!,
+          day(spans(out)[id]![0]!),
+          day(spans(out)[id]![1]!),
+        ),
+      ),
+    ).toEqual([3, 5]);
+  });
+
+  it('in working-days mode a task with no working day keeps its calendar span when pushed', () => {
+    const p = project(
+      [
+        { id: 'a', start: 0, end: 4 },
+        { id: 'w', start: 5, end: 6 }, // Sat..Sun: 0 working days
+      ],
+      ['a>w'],
+      { workingDays: true },
+    );
+    expect(spans(computePush(p, indexed(p), over({ a: [0, 7] }))).w).toEqual([8, 9]);
   });
 
   it('returns the overrides themselves without auto-push or without dependencies', () => {

@@ -56,28 +56,48 @@ export interface XlsxWorkbook {
   blob(): Promise<Blob>;
 }
 
-export function boot(): void;
-/** The open project (reassigned on New / Open, so read it through the live binding). */
-export let P: Project;
-export const S: UiState;
-export const V: ViewRange;
-export function serialize(): string;
-/** Strict loader; throws an Error with a French message. */
-export function deserialize(text: string | object): Project;
-export function isDirty(): boolean;
-export function flushAutosave(): void;
-export function renderAll(): void;
-export function mkTask(o?: Partial<Task>): Task;
-export function colorOf(t: Task): string;
-/** Days (or working days), 0 for a milestone, null for a task without dates. */
-export function durationOf(t: Task, s?: DayNumber | null, e?: DayNumber | null): number | null;
-export function projectExtent(): ProjectExtent;
-export function vpW(): number;
-export function vpH(): number;
-export function headH(): number;
-export function maxPins(): number;
-/** Resolves with the canvas, or null if the image could not be drawn. */
-export function exportPNG(): Promise<HTMLCanvasElement | null>;
-export function exportXLSX(): Promise<void>;
-export function buildXLSX(): XlsxWorkbook;
-export function buildExportSVG(ppd: number): { svg: string; W: number; H: number };
+/** What createInstance's handle exposes for tests and debugging (see src/app/debug-api.ts). */
+export interface LegacyDebug {
+  readonly project: Project;
+  readonly state: UiState;
+  readonly view: ViewRange;
+  serialize(): string;
+  /** Strict validation: throws an Error with a user-readable French message. */
+  deserialize(text: string | object): Project;
+  isDirty(): boolean;
+  flushAutosave(): void;
+  renderAll(): void;
+  mkTask(o?: Partial<Task>): Task;
+  colorOf(t: Task): string;
+  durationOf(t: Task, s?: DayNumber | null, e?: DayNumber | null): number | null;
+  projectExtent(): ProjectExtent;
+  vpW(): number;
+  vpH(): number;
+  headH(): number;
+  maxPins(): number;
+  exportPNG(): Promise<HTMLCanvasElement | null>;
+  exportXLSX(): Promise<void>;
+  buildXLSX(): XlsxWorkbook;
+  buildExportSVG(ppd: number): { svg: string; W: number; H: number };
+}
+
+export interface InstanceOptions {
+  /** localStorage key of the autosave; null: no autosave. Default 'gantt.autosave.v2'. */
+  autosaveKey?: string | null;
+  /** Show the project name and unsaved state in document.title. Default false. */
+  title?: boolean;
+  /** A project file (text) to open instead of the autosave or the sample. */
+  project?: string | null;
+}
+
+export interface LegacyInstance {
+  /** The instance element (class "gantt"), appended to the container. */
+  readonly element: HTMLElement;
+  readonly destroyed: boolean;
+  /** Receives keyboard shortcuts and page-wide events (last interacted with). */
+  readonly active: boolean;
+  destroy(): void;
+  readonly debug: LegacyDebug;
+}
+
+export function createInstance(container: Element | ShadowRoot, options?: InstanceOptions): LegacyInstance;

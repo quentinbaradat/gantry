@@ -1,83 +1,13 @@
 <!doctype html>
-<html lang="fr" data-theme="light">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planificateur Gantt</title>
-<link rel="stylesheet" href="../legacy/styles.css">
+<style>html,body,#host{height:100%;margin:0;overflow:hidden}</style>
 </head>
 <body>
-<div id="app">
-  <header id="topbar" class="bar-top">
-    <div class="brand" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h9M8 12h11M6 18h7"/></svg></div>
-    <button id="projName" title="Propriétés du projet"><span id="projNameText"></span><span id="dirtyDot" title="Modifications non enregistrées">●</span></button>
-    <div class="sep"></div>
-    <button class="btn icon" id="bNew" data-ic="new" title="Nouveau projet"></button>
-    <button class="btn icon" id="bOpen" data-ic="open" title="Ouvrir… (Ctrl+O)"></button>
-    <button class="btn" id="bSave" data-ic="save" title="Enregistrer (Ctrl+S)"><span class="tx">Enregistrer</span></button>
-    <button class="btn" id="bSaveAs" data-ic="saveas" title="Enregistrer sous… (Ctrl+Maj+S)"><span class="tx">Enregistrer sous</span></button>
-    <button class="btn" id="bExport" data-ic="export" title="Exporter ou imprimer"><span class="tx">Exporter</span></button>
-    <div class="sep"></div>
-    <button class="btn icon" id="bUndo" data-ic="undo" title="Annuler (Ctrl+Z)"></button>
-    <button class="btn icon" id="bRedo" data-ic="redo" title="Rétablir (Ctrl+Y)"></button>
-    <div class="spacer"></div>
-    <div class="searchwrap"><span data-ic="search"></span><input id="search" type="search" placeholder="Nom ou responsable…" aria-label="Filtrer" autocomplete="off"></div>
-    <button class="btn" id="bMarkers" data-ic="flag" title="Gérer les repères verticaux"><span class="tx">Repères</span></button>
-    <button class="btn icon" id="bTheme" data-ic="moon" title="Mode clair / sombre"></button>
-    <button class="btn icon" id="bHelp" data-ic="help" title="Aide et raccourcis (?)"></button>
-  </header>
-  <div id="toolbar" class="bar-top">
-    <button class="btn" id="bAddTask" data-ic="plus" title="Ajouter une tâche (Inser)"><span class="tx">Tâche</span></button>
-    <button class="btn" id="bAddGroup" data-ic="folder" title="Ajouter un groupe / une phase"><span class="tx">Groupe</span></button>
-    <button class="btn" id="bAddMs" data-ic="diamond" title="Ajouter un jalon"><span class="tx">Jalon</span></button>
-    <div class="sep"></div>
-    <button class="btn icon" id="bDup" data-ic="copy" title="Dupliquer (Ctrl+D)"></button>
-    <button class="btn icon" id="bDel" data-ic="trash" title="Supprimer (Suppr)"></button>
-    <button class="btn icon" id="bOutdent" data-ic="outdent" title="Désindenter (Maj+Tab)"></button>
-    <button class="btn icon" id="bIndent" data-ic="indent" title="Indenter (Tab)"></button>
-    <button class="btn icon" id="bDetails" data-ic="details" title="Détails de la tâche (Entrée)"></button>
-    <button class="btn icon" id="bPin" data-ic="pin" title="Épingler / détacher la ligne (P)"></button>
-    <div class="sep"></div>
-    <button class="btn icon" id="bCollapse" data-ic="collapse" title="Tout réduire"></button>
-    <button class="btn icon" id="bExpand" data-ic="expand" title="Tout développer"></button>
-    <div class="sep"></div>
-    <button class="btn" id="bPush" data-ic="push" title="Décaler automatiquement les successeurs quand un prédécesseur bouge"><span class="tx">Décalage auto</span></button>
-    <div class="spacer"></div>
-    <div class="seg" id="zoomSeg" role="group" aria-label="Zoom">
-      <button data-z="day">Jour</button><button data-z="week">Semaine</button><button data-z="month">Mois</button><button data-z="quarter">Trimestre</button>
-    </div>
-    <button class="btn" id="bFit" data-ic="fit" title="Ajuster le projet à l'écran"><span class="tx">Ajuster</span></button>
-    <button class="btn" id="bToday" data-ic="today" title="Aller à aujourd'hui"><span class="tx">Aujourd'hui</span></button>
-  </div>
-  <main id="main">
-    <div id="viewport">
-      <div id="scroller">
-        <div id="sheet">
-          <div id="corner"><div id="cornerInfo"></div><div class="cols"><div>N°<span class="col-rs" data-col="wbs" title="Glisser pour redimensionner, double-cliquer pour ajuster"></span></div><div>Tâche<span class="col-rs" data-col="name" title="Glisser pour redimensionner, double-cliquer pour ajuster"></span></div><div>Responsable<span class="col-rs" data-col="owner" title="Glisser pour redimensionner, double-cliquer pour ajuster"></span></div><div>Début<span class="col-rs" data-col="start" title="Glisser pour redimensionner, double-cliquer pour ajuster"></span></div><div>Fin<span class="col-rs" data-col="end" title="Glisser pour redimensionner, double-cliquer pour ajuster"></span></div><div class="h-dur">Durée<span class="col-rs" data-col="dur" title="Glisser pour redimensionner, double-cliquer pour ajuster"></span></div></div></div>
-          <div id="hdrWrap"><svg id="hdr" xmlns="http://www.w3.org/2000/svg"><g id="hBg"></g><g id="hOv"></g><g id="hPills"></g></svg></div>
-          <div id="pinGrid"><div id="pinRows"></div></div>
-          <div id="pinWrap"><svg id="pinChart" xmlns="http://www.w3.org/2000/svg"><g id="pinBg"></g><g id="pinSel"></g><g id="pinMarkers"></g><g id="pinBars"></g><g id="pinOv"></g></svg></div>
-          <div id="gridBody"><div id="gridRows"></div><div id="dropRow"></div><div id="dropLine"></div></div>
-          <div id="chartWrap">
-            <svg id="chart" xmlns="http://www.w3.org/2000/svg">
-              <g id="lyBg"></g><g id="lySel"></g><rect id="rowHover" x="0" width="0" height="34" fill="var(--hover)" style="pointer-events:none;display:none"></rect>
-              <g id="lyMarkers"></g><g id="lyDeps"></g><g id="lyBars"></g><g id="lyOver"></g>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <div id="split" title="Redimensionner"></div>
-      <div id="empty"><strong>Votre planning est vide</strong>Dessinez une barre sur la frise, ou cliquez sur « Ajouter une tâche ».</div>
-    </div>
-    <aside id="panel"><div id="panelHead"><span id="panelTitle"></span><button class="xbtn" id="panelClose" title="Fermer" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="panelBody"></div></aside>
-  </main>
-  <footer id="status"><span id="stCount"></span><span id="stHint"></span></footer>
-</div>
-<div id="float"></div><div id="tip"></div><div id="dragChip"></div><div id="toasts" aria-live="polite"></div>
-<div id="modalBack"><div id="modal" role="dialog" aria-modal="true"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalFoot"></div></div></div>
-<div id="dropZone">Déposez le fichier .json pour l'ouvrir</div>
-<input id="fileInput" type="file" accept=".json,application/json" hidden>
-<div id="printRoot"></div>
+<div id="host"></div>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@ import {
   togglePins,
 } from '../../../src/core/commands';
 import { messageFr } from '../../../src/core/messages';
+import { durationOf } from '../../../src/core/schedule';
 import { getTask, indexProject, topMost } from '../../../src/core/project-index';
 import { PALETTE } from '../../../src/core/colors';
 import type { Project } from '../../../src/core/model';
@@ -303,9 +304,8 @@ describe('indent, outdent, move', () => {
     expect(parents(deep).z).toBe('n6');
   });
 
-  // PINNED QUIRK (reported, not fixed): the limit is checked on the indented item only,
-  // so its children can end up deeper than MAX_DEPTH.
-  it('PINNED QUIRK: indenting a subtree can nest its children beyond depth 7', () => {
+  // Fixed in milestone 3: the limit used to be checked on the indented item only (y went to depth 8).
+  it('indent refuses when the deepest item of the subtree would go beyond depth 7', () => {
     const p = project(
       Array.from({ length: 7 }, (_, i) => ({ id: 'n' + i, parent: i ? 'n' + (i - 1) : null })).concat([
         { id: 'x', parent: 'n5' }, // depth 6, after n6
@@ -314,7 +314,40 @@ describe('indent, outdent, move', () => {
     );
     const ix = indexed(p);
     indentTasks(p, ix, [getTask(ix, 'x')!]);
-    expect([parents(p).x, ix.depth.get('x'), ix.depth.get('y')]).toEqual(['n6', 7, 8]);
+    expect([parents(p).x, ix.depth.get('x'), ix.depth.get('y')]).toEqual(['n5', 6, 7]);
+    // without its child, x may go to depth 7
+    removeTasks(p, new Set(['y']));
+    indexProject(ix, p);
+    indentTasks(p, ix, [getTask(ix, 'x')!]);
+    expect([parents(p).x, ix.depth.get('x')]).toEqual(['n6', 7]);
+  });
+
+  describe('moving tasks in working-days mode (other paths than the push)', () => {
+    const wd = () => project([{ id: 'a', start: 3, end: 7 }], [], { workingDays: true }); // Thu..Mon, 3 working days
+    it('a start edit keeps the working-day duration (and may start on a weekend)', () => {
+      const p = wd();
+      edit(p, 'a', 'start', '10/11/2026'); // Tuesday
+      expect(span(p, 'a')).toEqual([1, 3]);
+      edit(p, 'a', 'start', '14/11/2026'); // Saturday: allowed, 3 working days -> Sat..Wed
+      expect(span(p, 'a')).toEqual([5, 9]);
+    });
+    it('a keyboard nudge and a drag move shift by calendar days: the working-day duration can change', () => {
+      const p = wd(),
+        ix = indexed(p);
+      nudgeTasks(p, ix, nudgeTargets(ix, ['a'], 'move'), 'move', 1); // Fri..Tue
+      expect(span(p, 'a')).toEqual([4, 8]);
+      expect(durationOf(p.settings, p.tasks[0]!)).toBe(3);
+      nudgeTasks(p, ix, nudgeTargets(ix, ['a'], 'move'), 'move', 1); // Sat..Wed
+      expect(durationOf(p.settings, p.tasks[0]!)).toBe(3);
+      nudgeTasks(p, ix, nudgeTargets(ix, ['a'], 'move'), 'move', 2); // Mon..Fri: 5 working days
+      expect([span(p, 'a'), durationOf(p.settings, p.tasks[0]!)]).toEqual([[7, 11], 5]);
+    });
+    it('duplicating keeps the dates', () => {
+      const p = wd(),
+        ix = indexed(p);
+      duplicateTasks(p, ix, [getTask(ix, 'a')!], counterIds());
+      expect(span(p, 't1')).toEqual([3, 7]);
+    });
   });
 
   it('outdent puts the task right after its former parent', () => {

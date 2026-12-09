@@ -42,7 +42,7 @@ function showHelp() {
 }
 function closeMenus() { $$('.menu').forEach(m => m.remove()); $$('.pop:not(#linkPop)').forEach(m => m.remove()); }
 function closeLinkPop() { $('#linkPop')?.remove(); }
-function placePop(el, x, y) { document.body.appendChild(el); const w = el.offsetWidth, h = el.offsetHeight; el.style.left = clamp(x, 8, innerWidth - w - 8) + 'px'; el.style.top = clamp(y, 8, innerHeight - h - 8) + 'px'; }
+function placePop(el, x, y) { host.appendChild(el); const w = el.offsetWidth, h = el.offsetHeight; el.style.left = clamp(x, 8, innerWidth - w - 8) + 'px'; el.style.top = clamp(y, 8, innerHeight - h - 8) + 'px'; }
 function openLinkPop(id, x, y) {
   closeLinkPop();
   const el = document.createElement('div'); el.className = 'pop'; el.id = 'linkPop';
@@ -68,7 +68,7 @@ function openExportMenu(anchor) {
   m.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; closeMenus(); if (a === 'png') exportPNG(); if (a === 'xlsx') exportXLSX(); if (a === 'csv') exportCSV(); if (a === 'print') window.print(); });
   const r = anchor.getBoundingClientRect(); placePop(m, r.left, r.bottom + 4);
 }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu,.pop,#bExport')) { closeMenus(); closeLinkPop(); } }, true);
+listen(document, 'pointerdown', e => { const tg = e.composedPath()[0]; if (!(tg.closest && tg.closest('.menu,.pop,#bExport'))) { closeMenus(); closeLinkPop(); } }, true);
 
 /* --- Side panel ------------------------------------------------------------ */
 const panelEl = $('#panel'), panelBody = $('#panelBody');
@@ -91,7 +91,7 @@ function fillPanel() {
   if (mode === 'marker') return fillMarkerPanel(P.markers.find(m => m.id === id));
 }
 function buildOnce(key, fn) { if (S.panel.built !== key) { S.panel.built = key; fn(); applyIcons(panelBody); } }
-function setVal(f, v) { const el = panelBody.querySelector(`[data-f="${f}"]`); if (el && document.activeElement !== el) el.value = v ?? ''; }
+function setVal(f, v) { const el = panelBody.querySelector(`[data-f="${f}"]`); if (el && activeEl() !== el) el.value = v ?? ''; }
 function fillTaskPanel(t) {
   if (!t) { buildOnce('none', () => { $('#panelTitle').textContent = 'Détails'; panelBody.innerHTML = `<p class="hint">Sélectionnez une tâche pour afficher ses détails.</p>`; }); return; }
   const sum = isSummary(t), ms = t.kind === 'milestone';
@@ -118,7 +118,7 @@ function fillTaskPanel(t) {
     const preds = idx.pred.get(t.id) || [];
     pl.innerHTML = preds.map(d => `<div class="chip"><span>${esc(idx.wbs.get(d.from))} · ${esc(T(d.from)?.name)}</span><button class="xbtn" data-delpred="${esc(d.id)}" title="Retirer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
     const cand = P.tasks.filter(x => x.id !== t.id && !isSummary(x) && x.start != null && !depError(x, t));
-    const sel = $('#predAdd'); if (document.activeElement !== sel) sel.innerHTML = `<option value="">+ Ajouter un prédécesseur…</option>` + cand.map(x => `<option value="${esc(x.id)}">${esc(idx.wbs.get(x.id))} · ${esc(x.name)}</option>`).join('');
+    const sel = $('#predAdd'); if (activeEl() !== sel) sel.innerHTML = `<option value="">+ Ajouter un prédécesseur…</option>` + cand.map(x => `<option value="${esc(x.id)}">${esc(idx.wbs.get(x.id))} · ${esc(x.name)}</option>`).join('');
   }
 }
 function fillProjectPanel() {
@@ -133,7 +133,7 @@ function fillProjectPanel() {
       <label class="chk"><input type="checkbox" data-s="autoPush"> Décaler automatiquement les successeurs</label>
       <p class="hint" id="pStats"></p>`;
   });
-  const pv = (k, v) => { const el = panelBody.querySelector(`[data-p="${k}"]`); if (el && document.activeElement !== el) el.value = v ?? ''; };
+  const pv = (k, v) => { const el = panelBody.querySelector(`[data-p="${k}"]`); if (el && activeEl() !== el) el.value = v ?? ''; };
   pv('name', P.name); pv('start', fr(P.start)); pv('description', P.description);
   for (const c of panelBody.querySelectorAll('[data-s]')) c.checked = !!P.settings[c.dataset.s];
   const e = projectExtent();
@@ -160,7 +160,7 @@ function fillMarkerPanel(m) {
       <div class="f"><span class="flabel">Style</span><div class="radios" id="mkStyle"><label data-st="solid"><input type="radio" name="st">Continu</label><label data-st="dashed"><input type="radio" name="st">Tirets</label><label data-st="dotted"><input type="radio" name="st">Pointillés</label></div></div>
       <button class="btn danger" id="mkDelete" data-ic="trash">Supprimer ce repère</button>`;
   });
-  const mv = (k, v) => { const el = panelBody.querySelector(`[data-m="${k}"]`); if (el && document.activeElement !== el) el.value = v ?? ''; };
+  const mv = (k, v) => { const el = panelBody.querySelector(`[data-m="${k}"]`); if (el && activeEl() !== el) el.value = v ?? ''; };
   mv('label', m.label); mv('date', fr(m.date)); mv('end', fr(m.end));
   $('#mkColors').innerHTML = swatchesHTML(m.color, false);
   for (const l of $$('#mkStyle label')) l.classList.toggle('on', l.dataset.st === m.style);

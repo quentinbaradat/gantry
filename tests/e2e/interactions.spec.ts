@@ -124,7 +124,7 @@ test('interactions on the sample project (19 legacy sections, one shared page)',
     eq(await task(page, 't21'), t0, 'Escape: model unchanged');
     eq(await page.evaluate(() => [...document.querySelectorAll('#lyBars .bar')].find((b: any) => b.dataset.id === 't21')!.getAttribute('transform')), before, 'Escape: bar back at origin');
     eq(await undoLen(page), u0, 'Escape: no undo entry');
-    ok(await page.evaluate(() => !document.body.classList.contains('dragging')), 'Escape: drag state cleared');
+    ok(await page.evaluate(() => !document.querySelector('.gantt')!.classList.contains('dragging')), 'Escape: drag state cleared'); // milestone 3: the drag class is on the instance element, no longer on <body>
   });
 
   await section('Snapping', async () => {

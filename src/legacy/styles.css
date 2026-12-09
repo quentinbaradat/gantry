@@ -1,7 +1,7 @@
 /* ============================================================
    THEME
    ============================================================ */
-:root{
+.gantt{
   --bg:#ffffff; --bg2:#f7f8fa; --bg3:#eff1f5; --line:#e4e7ed; --line2:#d3d8e1;
   --grid:#eff1f5; --grid2:#dde1e9; --we:#f5f6f9; --rowg:#fafbfc;
   --tx:#1f2733; --tx2:#566172; --tx3:#7f8a9a;
@@ -11,7 +11,7 @@
   --head-h:52px; --pin-h:0px; --gw:640px; --row:34px;
   --cols:62px minmax(150px,1fr) 104px 86px 86px 58px; --c-wbs:62px;
 }
-html[data-theme=dark]{
+.gantt[data-theme=dark]{
   --bg:#171b22; --bg2:#1e232c; --bg3:#272d38; --line:#2c333f; --line2:#3a4250;
   --grid:#232933; --grid2:#323a47; --we:#1c2129; --rowg:#1b2028;
   --tx:#e7eaf0; --tx2:#a7b0be; --tx3:#7d8796;
@@ -19,9 +19,8 @@ html[data-theme=dark]{
   --danger:#ef6f84; --hover:rgba(123,144,245,.07); --sel:rgba(123,144,245,.14);
   --shadow:0 8px 28px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3);
 }
-*{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--tx);font:13px/1.4 -apple-system,"Segoe UI",Inter,Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.gantt,.gantt *{box-sizing:border-box}
+.gantt{position:relative;height:100%;background:var(--bg);color:var(--tx);font:13px/1.4 -apple-system,"Segoe UI",Inter,Roboto,sans-serif;overflow:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100%;user-select:none;-webkit-user-select:none}
 input,textarea{user-select:text;-webkit-user-select:text}
@@ -80,14 +79,14 @@ svg#chart{display:block;touch-action:none;-webkit-touch-callout:none}
 svg#hdr{display:block;touch-action:none}
 #split{position:absolute;top:0;bottom:0;left:calc(var(--gw) - 4px);width:8px;z-index:8;cursor:col-resize;touch-action:none}
 #split::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:2px;background:transparent;transition:background .12s}
-#split:hover::after,body.drag-splitter #split::after{background:var(--acc)}
+#split:hover::after,.gantt.drag-splitter #split::after{background:var(--acc)}
 
 /* Pinned rows: a sticky band between the header and the scrolling rows */
 #pinGrid{position:sticky;left:0;top:var(--head-h);z-index:5;background:var(--bg);border-right:1px solid var(--line2);overflow:hidden;height:var(--pin-h)}
 #pinRows{position:relative;height:var(--pin-h)}
 #pinWrap{position:sticky;top:var(--head-h);z-index:3;background:var(--bg);height:var(--pin-h)}
 #sheet.haspins #pinGrid,#sheet.haspins #pinWrap{box-shadow:0 3px 7px -2px rgba(22,30,50,.22)}
-html[data-theme=dark] #sheet.haspins #pinGrid,html[data-theme=dark] #sheet.haspins #pinWrap{box-shadow:0 3px 7px -2px rgba(0,0,0,.6)}
+.gantt[data-theme=dark] #sheet.haspins #pinGrid,.gantt[data-theme=dark] #sheet.haspins #pinWrap{box-shadow:0 3px 7px -2px rgba(0,0,0,.6)}
 svg#pinChart{display:block;touch-action:none}
 #pinChart .z-dep,#pinChart .dot-v{display:none}
 #pinRows .row:hover{background:var(--bg2)}
@@ -106,7 +105,7 @@ svg#pinChart{display:block;touch-action:none}
 .col-rs{position:absolute;top:0;bottom:0;right:0;width:10px;cursor:col-resize;touch-action:none}
 .col-rs::after{content:"";position:absolute;right:0;top:6px;bottom:6px;width:2px;border-radius:1px;background:var(--line2);opacity:0;transition:opacity .1s}
 #corner:hover .col-rs::after{opacity:1}
-.col-rs:hover::after,body.drag-col .col-rs::after{background:var(--acc);opacity:1}
+.col-rs:hover::after,.gantt.drag-col .col-rs::after{background:var(--acc);opacity:1}
 .h-dur .col-rs{right:4px}
 .row{position:absolute;left:0;right:0;height:var(--row);border-bottom:1px solid var(--grid);align-items:center;background:var(--bg);touch-action:pan-y;cursor:default}
 .row.hover{background:var(--bg2)}
@@ -212,11 +211,11 @@ kbd{background:var(--bg3);border:1px solid var(--line2);border-bottom-width:2px;
 #empty strong{display:block;color:var(--tx2);font-size:15px;font-weight:600;margin-bottom:2px}
 
 /* drag state cursors */
-body.dragging,body.dragging *{cursor:grabbing!important}
-body.drag-l,body.drag-l *,body.drag-r,body.drag-r *,body.drag-prog,body.drag-prog *,body.drag-marker,body.drag-marker *{cursor:ew-resize!important}
-body.drag-draw,body.drag-draw *,body.drag-rubber,body.drag-rubber *,body.drag-dep,body.drag-dep *{cursor:crosshair!important}
-body.drag-splitter,body.drag-splitter *,body.drag-col,body.drag-col *{cursor:col-resize!important}
-body.drag-reorder,body.drag-reorder *{cursor:grabbing!important}
+.gantt.dragging,.gantt.dragging *{cursor:grabbing!important}
+.gantt.drag-l,.gantt.drag-l *,.gantt.drag-r,.gantt.drag-r *,.gantt.drag-prog,.gantt.drag-prog *,.gantt.drag-marker,.gantt.drag-marker *{cursor:ew-resize!important}
+.gantt.drag-draw,.gantt.drag-draw *,.gantt.drag-rubber,.gantt.drag-rubber *,.gantt.drag-dep,.gantt.drag-dep *{cursor:crosshair!important}
+.gantt.drag-splitter,.gantt.drag-splitter *,.gantt.drag-col,.gantt.drag-col *{cursor:col-resize!important}
+.gantt.drag-reorder,.gantt.drag-reorder *{cursor:grabbing!important}
 
 /* Narrow screens: keep the essentials reachable */
 @media (max-width:1180px){.btn .tx{display:none}#search{width:130px}}
@@ -231,7 +230,7 @@ body.drag-reorder,body.drag-reorder *{cursor:grabbing!important}
 #printRoot{display:none}
 @media print{
   @page{size:A4 landscape;margin:8mm}
-  html,body{height:auto;overflow:visible;background:#fff}
+  html,body,.gantt{height:auto;overflow:visible;background:#fff}
   #app,#float,#tip,#toasts,#modalBack,#dropZone,.menu,.pop{display:none!important}
   #printRoot{display:block}
   #printRoot h1{font:600 14px -apple-system,"Segoe UI",Inter,Roboto,sans-serif;margin:0 0 6px;color:#1f2733}

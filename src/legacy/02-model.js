@@ -3,7 +3,7 @@
    ============================================================ */
 // Autosave: the v2 key holds format-2 documents; the v1 key belongs to builds before format 2
 // (they cannot read format 2), it is only read once, when there is no v2 autosave yet.
-const LS_KEY = 'gantt.autosave.v2', LS_KEY_V1 = 'gantt.autosave.v1', UNDO_LIMIT = 200;
+const LS_KEY = opts.autosaveKey, LS_KEY_V1 = LS_KEY === DEFAULT_AUTOSAVE_KEY ? 'gantt.autosave.v1' : null, UNDO_LIMIT = 200;
 let P = null;                 // the project document (dates = day integers)
 const newId = createIdGenerator();
 
@@ -76,7 +76,7 @@ function computePush(over) { return SCHED.computePush(P, idx, over); }
 
 /* --- Undo / dirty --------------------------------------------------- */
 const canon = () => HIST.canonical(P);
-function setDirtyUI() { const d = isDirty(); $('#dirtyDot').classList.toggle('on', d); document.title = (d ? '● ' : '') + (P.name || 'Sans titre') + ' — Gantt'; $('#bUndo').disabled = !S.undo.length; $('#bRedo').disabled = !S.redo.length; }
+function setDirtyUI() { const d = isDirty(); $('#dirtyDot').classList.toggle('on', d); if (opts.title) document.title = (d ? '● ' : '') + (P.name || 'Sans titre') + ' — Gantt'; $('#bUndo').disabled = !S.undo.length; $('#bRedo').disabled = !S.redo.length; }
 const isDirty = () => S.savedCanon !== canon();
 /** The single entry point for every document change. */
 function mutate(fn) {

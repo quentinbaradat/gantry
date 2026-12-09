@@ -8,3 +8,4 @@ blob-report/
 # Legacy suite output and local Excel-check workbooks
 /tests/legacy/shots/
 /tests/tools/excel/workbooks/
+dist-test/

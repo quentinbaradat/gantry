@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc -p src/core && tsc -p src && tsc -p . && tsc -p tests/e2e",
+    "typecheck": "tsc -p src/core && tsc -p src && tsc -p . && tsc -p tests/e2e && tsc -p tests/pages",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test:unit": "vitest run",

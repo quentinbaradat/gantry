@@ -16,7 +16,7 @@ src/
   editor/   (phase 2) everything that changes the plan.
   io/       (phase 2) files, autosave, CSV, XLSX, PNG, print.
   i18n/     (phase 2) UI strings.
-  app/      The editor page: index.html, main.ts (entry), debug-api.ts (window.ganttApp).
+  app/      The editor page: index.html, main.ts (creates the instance), debug-api.ts (window.ganttApp).
   legacy/   The rest of the original script, not yet migrated.
 ```
 
@@ -34,16 +34,19 @@ Import rule (PLAN.md §4.1). The ESLint rule `layers/imports` (`scripts/eslint-l
 
 In addition, `src/core/tsconfig.json` has no DOM library and no Node types, so `document`, `HTMLElement` or `process` in core is a type error.
 
-## The legacy scope
+## The legacy scope: one factory, one instance per call
 
-The original script was seven sections sharing one global scope. The sections call each other in both directions (the model calls rendering and panels, rendering reads drag state from interactions, panels call boot), and several register event listeners when they load. Turning each file into an ES module would create import cycles and change the evaluation order. Instead, they stay one scope inside one module:
+The original script was seven sections sharing one global scope; they call each other in both directions. They now share the scope of one function instead: `createInstance(container, options)` in `src/legacy/scope.js`. Each call builds one independent editor.
 
-- `src/legacy/scope.js` is the module. Its `//#include 02-model.js` … `//#include 07-boot.js` lines are replaced, in that order, by the section files' text at build time and in the dev server (`scripts/vite/legacy-scope.ts`, which also emits a line source map so the debugger shows the section files).
-- At its top, `scope.js` **imports** what has already moved out of legacy (section 1 is gone: its code is in `core/` and `render/`). The section code uses those names unchanged.
-- At its end, `scope.js` **exports** what the typed code needs (`boot`, `P`, `S`, `V`, `serialize`…). Their types are written by hand in `src/legacy/scope.d.ts`. Only `src/app` imports them.
-- The legacy `.js` files are not type-checked, linted or formatted. Do not add new code there.
-
-Load order: the moved modules (they have no side effects), then the sections in order (they register their listeners), then `app/main.ts` calls `boot()` and installs `window.ganttApp`.
+- The `//#include 02-model.js` … `//#include 07-boot.js` lines inside the factory are replaced by the section files' text at build time and in the dev server (`scripts/vite/legacy-scope.ts`, with a line source map). Top-level `let`/`const` of the sections are locals of the call: there is no module-level mutable state.
+- **DOM ownership.** The factory creates the instance element (`<div class="gantt">`) in the container, fills it with `shell.html` (the former page body) and a `<style>` with `styles.css`, and defines `$`/`$$` as queries scoped to that element. The page shell (`src/app/index.html`) only has an empty `#host`. Theme and custom properties (`--gw`, `--cols`…) are set on the instance element, never on `:root`/`<html>`; drag cursor classes too. Menus, popovers, toasts, the modal and the drag tooltip are children of the instance element (`position: fixed`, so do not give it a `transform`).
+- **Shadow roots.** The container may be inside a shadow root: styles are inside the instance element, `activeEl()` reads the root node's `activeElement`, and handlers on `window`/`document` read the real target with `e.composedPath()[0]` (keyboard, outside clicks closing menus).
+- **Lifetime.** Listeners on `window`/`document` are added with `listen()` (an AbortController signal); `setTimeout`/`requestAnimationFrame` inside the factory are tracked wrappers; the ResizeObserver is kept. `handle.destroy()` flushes the autosave, aborts, clears timers and frames, disconnects the observer and removes the instance element.
+- **Which instance gets the keyboard.** Keyboard shortcuts, file drag and drop and print go to the _active_ instance: the last one that received a pointer down or focus (the newest one until then). Instances tell each other through a `gantt:activate` event on `document`, so there is no shared registry.
+- **Options**: `autosaveKey` (default `gantt.autosave.v2`; `null` for none), `title` (whether to write `document.title`; the app page sets it), `project` (a file to open instead of the autosave or the sample).
+- **Handle**: `{ element, destroy(), destroyed, active, debug }`. `debug` is the test surface; `src/app/debug-api.ts` turns it into the `window.ganttApp` of the app page. Types: `src/legacy/scope.d.ts`.
+- At its top, `scope.js` **imports** what has already moved out of legacy. The legacy `.js` files are not type-checked, linted or formatted. Do not add new code there.
+- A name declared in a section must not collide with the factory's own locals (`host`, `listen`, `active`, `opts`…): the bundler reports it as a redeclaration.
 
 ## Core and the legacy wrappers
 
@@ -78,7 +81,7 @@ Pitfalls:
 - An import is read-only. A `let` that legacy reassigns (`P = …`, `seq`, the drag state `D`) cannot simply move: put it in an object, or export a setter, and change the assignments in legacy deliberately.
 - Imports: named imports, or a namespace used only for member access (`IX.getTask(…)`): the bundler then resolves the names statically (checked in the milestone 2 bundle: no namespace object). Using a namespace as a value (passing it, `Object.keys(ns)`) makes the bundler build a runtime object.
 - A legacy wrapper and its core function often share a name (`moveTasks`, `pushFrom`): import the core module as a namespace (`CMD`, `SCHED`…) rather than renaming the legacy function, which other sections and the tests call.
-- Code that runs when a section loads (top-level statements: event listeners, the SVG style injection in 03-rendering.js, the DOM lookups such as `const sc = $('#scroller')`) depends on the section order and on the DOM being parsed. Keep it in legacy until its section is split.
+- Code that runs when a section is evaluated (top-level statements: event listeners, the SVG style injection in 03-rendering.js, the DOM lookups such as `const sc = $('#scroller')`) runs once per instance, in section order, after the shell is built. Moving it out means giving it the instance (its element, `listen`, its state) explicitly.
 
 ## Build output
 
@@ -91,5 +94,6 @@ Pitfalls:
 ## Tests
 
 - `tests/unit/` (Vitest, Node): `core/` modules, and the layer lint rule. Quirks of the original behaviour that the tests pin (instead of fixing them) have test names starting with `PINNED QUIRK`.
-- `tests/e2e/` (Playwright Test, Chrome, Edge, Firefox, WebKit): the 234 original browser checks against `dist/gantt.html` from `file://`, plus tests added since (`format-compat.spec.ts`: a format 1 file and a format 1 autosave from the original app). The parity reporter counts the added checks apart ("+ N checks outside the legacy sections"). Specs reach the app only through `window.ganttApp`, the test and debug surface in `src/app/debug-api.ts` (not a public API).
+- `tests/pages/` (built by the e2e global setup into `dist-test/`, never shipped): `two.html` (two editors side by side, different projects, no autosave) and `shadow.html` (one editor in a shadow root). `probe.ts` records the listeners on `window`/`document` and the pending timers, to check `destroy()`. `vite.pages.config.ts` builds one page per run (`GANTT_TEST_PAGE`).
+- `tests/e2e/` (Playwright Test, Chrome, Edge, Firefox, WebKit): the 234 original browser checks against `dist/gantt.html` from `file://`, plus tests added since (`instances.spec.ts`: independence of two instances, shadow root, destroy and re-mount; `format-compat.spec.ts`: a format 1 file and a format 1 autosave from the original app). The parity reporter counts the added checks apart ("+ N checks outside the legacy sections"). Specs reach the app only through `window.ganttApp`, the test and debug surface in `src/app/debug-api.ts` (not a public API).
 - `reference/gantt-0.html` is the original single file, kept as a baseline. `GANTT_URL=reference/gantt-0.html npx playwright test` runs the same suite against it (a shim in `tests/e2e/helpers.ts` builds the new `ganttApp` members from its globals). Use it when you change a spec, to check that the spec still means what it meant.

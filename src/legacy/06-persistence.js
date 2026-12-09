@@ -66,10 +66,11 @@ async function newProject() {
 }
 /* Drag & drop of a .json file */
 let dragDepth = 0;
-window.addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); dragDepth++; $('#dropZone').style.display = 'flex'; } });
-window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#dropZone').style.display = 'none'; } });
-window.addEventListener('drop', async e => {
+listen(window, 'dragenter', e => { if (active && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); dragDepth++; $('#dropZone').style.display = 'flex'; } });
+listen(window, 'dragover', e => { if (active && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+listen(window, 'dragleave', () => { if (active && --dragDepth <= 0) { dragDepth = 0; $('#dropZone').style.display = 'none'; } });
+listen(window, 'drop', async e => {
+  if (!active) return;
   e.preventDefault(); dragDepth = 0; $('#dropZone').style.display = 'none';
   const f = e.dataTransfer.files[0]; if (!f) return;
   if (!(await guardDirty())) return;
@@ -81,10 +82,11 @@ let autosaveTimer = 0;
 function scheduleAutosave() { clearTimeout(autosaveTimer); autosaveTimer = setTimeout(flushAutosave, 350); }
 function flushAutosave() {
   clearTimeout(autosaveTimer);
+  if (!LS_KEY || destroyed) return;
   try { localStorage.setItem(LS_KEY, JSON.stringify({ doc: serialize(), dirty: isDirty(), fileName: S.fileName, ui: { ppd: S.ppd, gw: S.gw, colW: S.colW, dark: S.dark, sl: sc.scrollLeft, st: sc.scrollTop, vs: V.start, ve: V.end } })); } catch { /* storage unavailable or full */ }
 }
-window.addEventListener('pagehide', flushAutosave);
-window.addEventListener('beforeunload', e => { flushAutosave(); if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+listen(window, 'pagehide', flushAutosave);
+listen(window, 'beforeunload', e => { flushAutosave(); if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 /* CSV */
 function exportCSV() {
@@ -100,7 +102,7 @@ function exportCSV() {
   download(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), safeName() + '.csv');
   toast('CSV exporté');
 }
-﻿/* XLSX-BEGIN */
+/* XLSX-BEGIN */
 /* XLSX : a small OOXML spreadsheet writer (styles, merges, frozen panes, outlines, data bars) in a ZIP container. No dependency. */
 const xesc = s => String(s).replace(/[^\x09\x0A\x0D\x20-퟿-�\u{10000}-\u{10FFFF}]/gu, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const xcol = c => { let s = ''; for (c++; c; c = Math.floor((c - 1) / 26)) s = String.fromCharCode(65 + (c - 1) % 26) + s; return s; };
@@ -397,7 +399,8 @@ function exportPNG() {
   });
 }
 /* Print : replace the app by a full-width SVG of the whole timeline */
-window.addEventListener('beforeprint', () => {
+listen(window, 'beforeprint', () => {
+  if (!active) return;
   const e = projectExtent(), days = e.max - e.min + 12;
   const ppd = clamp(1250 / days, .5, 40);
   const { svg } = buildExportSVG(ppd);
@@ -405,4 +408,4 @@ window.addEventListener('beforeprint', () => {
   root.className = S.rows.length <= 42 ? 'fit' : '';
   root.innerHTML = `<h1>${esc(P.name)}</h1>` + svg;
 });
-window.addEventListener('afterprint', () => { $('#printRoot').innerHTML = ''; });
+listen(window, 'afterprint', () => { $('#printRoot').innerHTML = ''; });
