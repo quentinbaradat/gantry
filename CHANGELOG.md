@@ -2,7 +2,7 @@
 
 All notable changes, from the user's point of view. Versions follow [Semantic Versioning](https://semver.org/); the version is in `package.json`.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-10)
 
 The first release built from sources, and the first under the name Gantry and the MIT licence. It follows the original single-file app, which had no name, version number or licence (it is in the git history, at the first commit). The files keep generic names (`gantt.html`, `gantt-viewer.js`, `gantt-viewer.html`, `gantt-validate.mjs`), and the file format keeps its id `gantt-planner`.
 

@@ -67,7 +67,7 @@ npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 
 ## Status
 
-- Version 1.0.0, not yet released. See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
+- Version 1.0.0. The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
 - Plans are saved in format 2. Format 1 files from the original still open; the original cannot open format 2 files.
 - Tested:
   - in current Chrome, Edge, Firefox and WebKit, on Windows;
