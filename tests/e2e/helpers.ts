@@ -22,6 +22,15 @@ export const GANTT_URL = !process.env.GANTT_URL ? pathToFileURL(join(ROOT, 'dist
   : /^[a-z][a-z0-9+.-]+:\/\//i.test(process.env.GANTT_URL) ? process.env.GANTT_URL : pathToFileURL(resolve(ROOT, process.env.GANTT_URL)).href;
 
 export const isChromium = (browser: Browser) => browser.browserType().name() === 'chromium';
+
+/**
+ * The names a download may get for the name the page gives it. WebKit on Linux (the build
+ * Playwright runs in CI) replaces the spaces of the name with underscores: seen in CI as
+ * "Customer_portal_redesign.csv" for "Customer portal redesign.csv". Every other browser and
+ * platform keeps the name exactly.
+ */
+export const downloadNames = (name: string): string[] =>
+  test.info().project.name === 'webkit' && process.platform === 'linux' ? [name, name.replace(/ /g, '_')] : [name];
 /** Skip reasons for the Chromium-only checks (the legacy suite skipped them too). */
 export const SKIP_REASON = {
   touch: 'Chromium only: touch input is sent through the Chrome DevTools Protocol (Input.dispatchTouchEvent)',
@@ -114,7 +123,8 @@ const norm = (v: unknown) => (v === undefined ? '<undefined>' : JSON.parse(JSON.
 export function checks() {
   const ok = (cond: unknown, name: string, extra?: unknown) => {
     if (extra === undefined) expect.soft(!!cond, name).toBe(true);
-    else expect.soft({ pass: !!cond, detail: cond ? undefined : norm(extra) }, name).toMatchObject({ pass: true });
+    // toEqual, not toMatchObject: a failure then prints the detail (the received value)
+    else expect.soft({ pass: !!cond, detail: cond ? undefined : norm(extra) }, name).toEqual({ pass: true, detail: undefined });
   };
   const eq = (got: unknown, want: unknown, name: string) => expect.soft(norm(got), name).toEqual(norm(want));
   return { ok, eq };

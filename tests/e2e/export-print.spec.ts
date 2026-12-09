@@ -1,7 +1,7 @@
 // Legacy section "Export & print" (PNG, CSV, XLSX, print CSS, PDF).
 import { test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { fresh, checks, unzip, isChromium, SKIP_REASON } from './helpers';
+import { fresh, checks, unzip, isChromium, SKIP_REASON, downloadNames } from './helpers';
 
 test('Export & print', async ({ browser }, info) => {
   test.setTimeout(120_000);
@@ -25,7 +25,7 @@ test('Export & print', async ({ browser }, info) => {
   await page.click('#bExport'); await page.waitForTimeout(40);
   eq(await page.evaluate(() => [...document.querySelectorAll('.menu [data-a]')].map((b) => (b as HTMLElement).dataset.a)), ['png', 'xlsx', 'csv', 'print'], 'export menu lists each entry once');
   await page.keyboard.press('Escape'); await page.mouse.click(900, 500); await page.waitForTimeout(40);
-  ok(x.name === 'Refonte du portail client.xlsx', 'XLSX exported from the menu', x.name);
+  ok(downloadNames('Refonte du portail client.xlsx').includes(x.name), 'XLSX exported from the menu', x.name);
   eq([...x.z.keys()].filter((n) => n.includes('sheet')).length, 5, 'XLSX has 5 sheets');
   const wbx = x.z.get('xl/workbook.xml')!.text;
   eq([...wbx.matchAll(/<sheet name="([^"]+)"/g)].map((m) => m[1]), ['Synthèse', 'Planning', 'Tâches', 'Jalons et repères', 'Dépendances'], 'XLSX sheet names');

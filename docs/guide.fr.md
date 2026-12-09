@@ -89,6 +89,8 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 - **Liste des tâches (CSV)** ;
 - **Imprimer / PDF**. L'impression utilise toujours le thème clair.
 
+Les fichiers enregistrés et exportés portent le nom du planning. WebKit sous Linux remplace les espaces du nom d'un fichier téléchargé par des tirets bas (constaté dans le navigateur de test ; GNOME Web fait probablement de même).
+
 ## Copies en lecture seule
 
 Pour montrer un planning en lecture seule dans une page web, un wiki ou un site MkDocs, voir [EMBEDDING.md](EMBEDDING.md) (en anglais). Pour le clavier et les technologies d'assistance, voir [ACCESSIBILITY.md](ACCESSIBILITY.md) (en anglais).

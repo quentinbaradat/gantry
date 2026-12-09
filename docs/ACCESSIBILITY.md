@@ -35,7 +35,7 @@ What the editor and the viewer support for keyboard and assistive-technology use
 **Keyboard**
 
 - Tab goes through the toolbar in the order it is drawn, then the chart, then out of the viewer. There is no trap, also in full screen.
-- In WebKit (Safari), the "download the plan" link is skipped by Tab unless the system setting allows it. Safari's own default.
+- The "download the plan" button is a link. Browsers that leave links out of the Tab order skip it: Safari by default (unless "Press Tab to highlight each item" is on), and WebKit on Windows. WebKit on Linux and the other browsers reach it. The test checks the order the browser gives.
 - In the chart:
 
   | Key                        | Action                                                                                   |

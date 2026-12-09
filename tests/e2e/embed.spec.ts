@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { checks, measure } from './helpers';
 
 test.skip(!!process.env.GANTT_URL, 'embed checks use the bundles built from the current sources');
@@ -256,12 +257,31 @@ test('Embed: columns sized to the names, narrow layouts, data-columns, toolbar a
   const PLAN = '/integrations/mkdocs/example/docs/plans/customer-portal.gantt.json';
   const cut = `[...root.querySelectorAll('#gridBody .lbl')].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent)`;
   const shownHeads = `[...root.querySelectorAll('#corner .cols > div')].filter((d) => d.getClientRects().length).map((d) => d.textContent.trim())`;
+  // each column's width by key (0 when hidden), and the instance's inner width
+  const colWidths = `({ W: root.querySelector('.gantt').clientWidth, w: Object.fromEntries([...root.querySelectorAll('#corner .cols > div')].map((d) => [[...d.classList].find((c) => c.startsWith('hc-')).slice(3), d.getClientRects().length ? d.getBoundingClientRect().width : 0])) })`;
   const { page, errors, warnings, close } = await open(browser, BLANK, { width: 1440, height: 900 });
   await mountHTML(page, `<div class="gantt-view" id="wide" data-src="${PLAN}" data-lang="en"></div>`);
   eq(await inShadow(page, 'wide', cut), [], '1440 px: every task name is shown in full (the name column fits its content)');
   eq(await inShadow(page, 'wide', shownHeads), ['No.', 'Task', 'Owner', 'Start', 'End', 'Duration'], '1440 px: all the columns');
   const tb = await inShadow<{ bad: string[]; barH: number }>(page, 'wide', TOOLBAR_PROBE);
   ok(tb.bad.length === 0 && tb.barH <= 51, '1440 px: one toolbar row, every control on screen', tb);
+  // At 1440 px every column shows at its natural width (its content's), which depends on the
+  // installed fonts. The narrow layouts below are checked against those widths, so that the
+  // checks hold whatever the fonts: the grid gets max(160, min(60% of W, W - 220)), the name
+  // column min(natural, max(160, 38% of W)), and the other columns give way in this order
+  // while they do not fit (src/viewer/viewer.ts, layoutColumns).
+  const nat = (await inShadow<{ W: number; w: Record<string, number> }>(page, 'wide', colWidths)).w;
+  const DROP = ['dur', 'wbs', 'end', 'owner', 'start'];
+  const mustHide = (W: number, slack: number) => {
+    const maxGrid = Math.max(160, Math.round(Math.min(W * 0.6, W - 220)));
+    const nameW = Math.min(nat.name!, Math.max(160, Math.round(W * 0.38)));
+    let shown = DROP.slice();
+    for (const k of DROP) {
+      if (shown.reduce((a, x) => a + nat[x]!, 0) + nameW + 1 <= maxGrid + slack) break;
+      shown = shown.filter((x) => x !== k);
+    }
+    return DROP.filter((k) => !shown.includes(k));
+  };
 
   for (const w of [690, 480, 320]) {
     await page.evaluate((px) => {
@@ -269,10 +289,17 @@ test('Embed: columns sized to the names, narrow layouts, data-columns, toolbar a
       return GanttViewer.mountAll()[0]!.ready;
     }, w);
     const g = await inShadow<{ grid: number; host: number; heads: string[] }>(page, 'n', `({ grid: root.querySelector('#corner').getBoundingClientRect().width, host: el.getBoundingClientRect().width, heads: ${shownHeads} })`);
+    const cw = await inShadow<{ W: number; w: Record<string, number> }>(page, 'n', colWidths);
+    const hidden = DROP.filter((k) => cw.w[k] === 0);
+    // within 1 px of the limit, either outcome is right (sub-pixel widths)
+    const want = [mustHide(cw.W, -1), mustHide(cw.W, 1)];
+    ok(want.some((x) => x.join() === hidden.join()), `${w} px: the columns that give way are the fewest that let the others fit, in the order duration, number, end, owner, start`, { W: cw.W, natural: nat, hidden, expected: want[0] });
     ok(g.grid <= g.host * 0.6 + 1 && g.heads.includes('Task'), `${w} px: the grid takes at most 60% of the width, the task names stay`, g);
     if (w === 690) {
       eq(await inShadow(page, 'n', cut), [], '690 px: the names still show in full');
-      eq(g.heads, ['Task', 'Owner', 'Start'], '690 px: duration, number and end columns give way first');
+      // Task, Owner, Start with the fonts of Windows; Owner gives way too where the fonts are
+      // wider (Linux CI). Keeping End would take fonts about 16% narrower than Windows'.
+      ok(hidden.slice(0, 3).join() === 'dur,wbs,end' && g.heads.includes('Start'), '690 px: duration, number and end columns give way first', { heads: g.heads, hidden, natural: nat });
     } else ok(!g.heads.includes('Duration') && !g.heads.includes('No.'), `${w} px: the lower-priority columns are hidden`, g.heads);
     const t = await inShadow<{ bad: string[]; fullShown: boolean; ids: string[] }>(page, 'n', TOOLBAR_PROBE);
     ok(t.bad.length === 0, `${w} px: every toolbar control is inside the viewer and not covered`, t);
@@ -595,7 +622,8 @@ test('Standalone page and dist files: no network request from file://', async ({
     page.on('request', (r) => requests.push(r.url()));
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const url = 'file:///' + join(ROOT, 'dist', file).replace(/\\/g, '/');
+    // the page's own URL as the browser reports it (file:///D:/… on Windows, file:///home/… on Linux)
+    const url = pathToFileURL(join(ROOT, 'dist', file)).href;
     await page.goto(url);
     await page.waitForTimeout(500);
     eq(requests.filter((u) => u !== url && !u.startsWith('data:') && !u.startsWith('blob:')), [], `dist/${file}: no request but the page itself`);

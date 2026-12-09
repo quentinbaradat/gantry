@@ -144,6 +144,14 @@ test('Accessibility: the viewer by keyboard only', async ({ browser }) => {
   const { ok, eq } = checks();
   const { ctx, page, errors } = await openViewer(browser);
   await page.evaluate(() => { Element.prototype.requestFullscreen = function () { return Promise.reject(new Error('denied')); }; });
+  // Does this browser put links in the Tab order? Safari and WebKit on Windows leave them out
+  // by default ("Press Tab to highlight each item"); WebKit on Linux and the others keep them.
+  // The download button is a link (<a download>), so it is reached exactly when links are.
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="tl"><button id="tl1">a</button><a id="tl2" href="#x">b</a></div>'));
+  await page.focus('#tl1');
+  await page.keyboard.press('Tab');
+  const tabsToLinks = (await page.evaluate(() => document.activeElement?.id)) === 'tl2';
+  await page.evaluate(() => document.getElementById('tl')!.remove());
   await page.focus('#before');
   // Tab order: every toolbar action, then the chart, then out to the page (no trap)
   const order: string[] = [];
@@ -156,9 +164,8 @@ test('Accessibility: the viewer by keyboard only', async ({ browser }) => {
     order.push(f.id);
     if (!f.ring) noRing.push(f.id);
   }
-  // WebKit leaves links out of the Tab order by default (Safari's "Press Tab to highlight each item")
-  const webkit = test.info().project.name === 'webkit';
-  eq(order, ['search', 'bCollapse', 'bExpand', 'day', 'week', 'month', 'quarter', 'bFit', 'bToday', 'bDetails', 'bPng', 'bJson', 'bTheme', 'bFull', 'scroller'].filter((x) => !(webkit && x === 'bJson')), 'Tab reaches every action in reading order, then the chart, then leaves the viewer');
+  eq(order, ['search', 'bCollapse', 'bExpand', 'day', 'week', 'month', 'quarter', 'bFit', 'bToday', 'bDetails', 'bPng', 'bJson', 'bTheme', 'bFull', 'scroller'].filter((x) => tabsToLinks || x !== 'bJson'), 'Tab reaches every action in reading order, then the chart, then leaves the viewer');
+  measure('the browser puts links in the Tab order', tabsToLinks);
   eq(noRing, [], 'every focused control shows a focus ring');
   // operate the actions with Enter and Space
   const ppd = () => page.evaluate(() => GanttViewer.handleOf(document.getElementById('a')!)!.viewer!.debug.state.ppd);

@@ -1,7 +1,7 @@
 // Legacy section "Save / reload / open round-trip".
 import { test } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fresh, undoLen, checks } from './helpers';
+import { fresh, undoLen, checks, downloadNames } from './helpers';
 
 test('Save / reload / open round-trip', async ({ browser }, info) => {
   test.setTimeout(120_000);
@@ -57,7 +57,7 @@ test('Save / reload / open round-trip', async ({ browser }, info) => {
   // Download fallback
   const f2 = await fresh(browser, { init: `delete window.showSaveFilePicker; window.showSaveFilePicker=undefined;` });
   const [dl] = await Promise.all([f2.page.waitForEvent('download'), f2.page.keyboard.press('Control+s')]);
-  ok(dl.suggestedFilename() === 'Refonte du portail client.gantt.json', 'fallback download used without File System Access', dl.suggestedFilename());
+  ok(downloadNames('Refonte du portail client.gantt.json').includes(dl.suggestedFilename()), 'fallback download used without File System Access', dl.suggestedFilename());
   const dlPath = out('dl.gantt.json'); await dl.saveAs(dlPath);
   eq(readFileSync(dlPath, 'utf8'), await f2.page.evaluate(() => ganttApp.serialize()), 'downloaded content matches');
   // drag & drop open

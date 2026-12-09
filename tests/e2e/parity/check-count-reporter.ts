@@ -8,8 +8,11 @@
 // the test title. Only the last retry of a test is counted.
 // Checks of tests that are not legacy sections (added since the port) are counted apart.
 // Set PARITY_STRICT=1 to fail the run when a project that ran every section differs.
+// In GitHub Actions it also writes every failed check, with its received value, as one notice
+// per project: GitHub keeps only 10 error annotations per step, so the github reporter's
+// own annotations (one per failed check) lose the rest.
 import type { FullConfig, Reporter, Suite, TestCase, TestResult, TestStep, FullResult } from '@playwright/test/reporter';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 type Pair = [section: string, name: string];
@@ -20,7 +23,7 @@ const baseName = (n: string) => n.replace(/ \[\d+\/\d+\]$/, '');
 
 export default class CheckCountReporter implements Reporter {
   private outDir = 'test-results';
-  private runs = new Map<string, { project: string; checks: Pair[]; failed: number; extra: number; extraFailed: number; skippedSteps: string[]; test: TestCase; result?: TestResult }>();
+  private runs = new Map<string, { project: string; checks: Pair[]; failed: number; extra: number; extraFailed: number; skippedSteps: string[]; failures: string[]; test: TestCase; result?: TestResult }>();
 
   onBegin(config: FullConfig, _suite: Suite) {
     this.outDir = config.projects[0]?.outputDir ?? this.outDir;
@@ -28,13 +31,18 @@ export default class CheckCountReporter implements Reporter {
 
   onTestBegin(test: TestCase, result: TestResult) {
     // a retry starts over
-    this.runs.set(test.id, { project: test.parent.project()?.name ?? '?', checks: [], failed: 0, extra: 0, extraFailed: 0, skippedSteps: [], test, result });
+    this.runs.set(test.id, { project: test.parent.project()?.name ?? '?', checks: [], failed: 0, extra: 0, extraFailed: 0, skippedSteps: [], failures: [], test, result });
   }
 
   onStepEnd(test: TestCase, _result: TestResult, step: TestStep) {
     const run = this.runs.get(test.id); if (!run) return;
     if (step.category === 'test.step') for (const a of step.annotations ?? []) if (a.type === 'skip') run.skippedSteps.push(`${test.title} > ${step.title}: ${a.description ?? ''}`);
     if (step.category !== 'expect') return;
+    if (step.error) {
+      // the check's name, then the matcher's message (expected / received), shortened
+      const msg = (step.error.message ?? '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').filter((l) => l.trim() && !/^\s+at /.test(l)).slice(1, 14).join('\n');
+      run.failures.push(`${test.title} > ${step.title}\n${msg.length > 1500 ? msg.slice(0, 1500) + ' …' : msg}`);
+    }
     let section = test.title;
     for (let s: TestStep | undefined = step.parent; s; s = s.parent) if (s.category === 'test.step' && SECTIONS.includes(s.title)) { section = s.title; break; }
     if (!SECTIONS.includes(section)) { run.extra++; if (step.error) run.extraFailed++; return; }
@@ -87,6 +95,17 @@ export default class CheckCountReporter implements Reporter {
       summary[project] = { total, legacy: refTotal, failedChecks, extra, extraFailed, verdict, rows, console: consoleMsgs, measures, skips };
     }
     console.log(lines.join('\n'));
+    if (process.env.GITHUB_ACTIONS) {
+      const esc = (t: string) => t.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+      for (const [project, runs] of byProject) {
+        const failures = runs.flatMap((r) => r.failures);
+        if (!failures.length) continue;
+        const text = failures.join('\n\n');
+        console.log(`::notice title=Failed checks, ${project} (${failures.length})::${esc(text.length > 60000 ? text.slice(0, 60000) + ' …' : text)}`);
+        if (process.env.GITHUB_STEP_SUMMARY)
+          try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Failed checks, ${project} (${failures.length})\n\n\`\`\`\n${text}\n\`\`\`\n`); } catch { /* report only */ }
+      }
+    }
     try { mkdirSync(this.outDir, { recursive: true }); writeFileSync(join(this.outDir, 'check-counts.json'), JSON.stringify(summary, null, 2)); } catch { /* report only */ }
     if (strictFail && process.env.PARITY_STRICT === '1') return { status: 'failed' as const };
   }

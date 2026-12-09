@@ -89,6 +89,8 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 - **Task list (CSV)**;
 - **Print / PDF**. Printing always uses the light theme.
 
+Saved and exported files are named after the plan. WebKit on Linux replaces the spaces in a downloaded file's name with underscores (seen in the test browser; GNOME Web is likely to do the same).
+
 ## Read-only copies
 
 To show a plan read-only on a web page, a wiki or an MkDocs site, see [EMBEDDING.md](EMBEDDING.md). For keyboard use and assistive technology, see [ACCESSIBILITY.md](ACCESSIBILITY.md).

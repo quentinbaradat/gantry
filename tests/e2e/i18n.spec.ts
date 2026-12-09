@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { editStrings } from '../../src/i18n/edit';
-import { GANTT_URL, checks, unzip } from './helpers';
+import { GANTT_URL, checks, downloadNames, unzip } from './helpers';
 
 test.skip(!!process.env.GANTT_URL, 'language checks use the bundles built from the current sources');
 
@@ -178,7 +178,7 @@ test('English UI: browser language, switch, walk-through, no French left', async
   const text = readFileSync(await csv.path()).toString('utf8');
   eq(text.split('\r\n')[0], '﻿No.,Name,Type,Owner,Start,End,Duration (d),Progress (%),Predecessors,Notes', 'CSV header in English, comma-separated, with BOM');
   ok(/^1\.1,Requirements gathering,Task,Claire Morel,\d{4}-\d\d-\d\d,\d{4}-\d\d-\d\d,/.test(text.split('\r\n')[2]), 'CSV rows: English type words, ISO dates', text.split('\r\n')[2]);
-  eq(csv.suggestedFilename(), 'Customer portal redesign.csv', 'CSV file name');
+  ok(downloadNames('Customer portal redesign.csv').includes(csv.suggestedFilename()), 'CSV file name', csv.suggestedFilename());
 
   // XLSX: sheet names, headers, statuses, months, date format
   await page.click('#bExport'); await page.waitForTimeout(40);

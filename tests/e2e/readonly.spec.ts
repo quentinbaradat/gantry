@@ -5,7 +5,7 @@ import { test, type Page } from '@playwright/test';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { checks, drag, measure } from './helpers';
+import { checks, downloadNames, drag, measure } from './helpers';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const FILE = join(ROOT, 'dist-test', 'readonly.html');
@@ -125,7 +125,7 @@ test('Read-only viewer: navigation works, nothing edits', async ({ browser }) =>
   await page.click('#bTheme'); await page.waitForTimeout(40);
   eq(await ev(page, `document.querySelector('.gantt').dataset.theme`), 'dark', 'theme switch');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#bPng')]);
-  eq(dl.suggestedFilename(), 'Refonte du portail client.png', 'PNG export');
+  ok(downloadNames('Refonte du portail client.png').includes(dl.suggestedFilename()), 'PNG export', dl.suggestedFilename());
 
   // destroy
   await page.evaluate(() => window.viewer.destroy()); await page.waitForTimeout(500);

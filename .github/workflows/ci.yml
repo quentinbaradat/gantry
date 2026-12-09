@@ -24,37 +24,48 @@ jobs:
       - run: npm run build
       - run: npm run size
 
-  # Browser tests (tests/e2e, Playwright Test) on Linux, all four projects.
+  # Browser tests (tests/e2e, Playwright Test) on Linux, one job per project, in parallel:
+  # each job has its own annotations (GitHub keeps 10 errors per step; the parity reporter
+  # also lists every failed check in a notice and in the job summary).
   # Firefox and WebKit come from `playwright install --with-deps` (with their system
   # libraries); the chrome and msedge projects use the Google Chrome and Microsoft Edge
-  # that the ubuntu-latest image already ships.
+  # that the ubuntu-latest image already ships (the step installs Chromium's libraries).
   e2e:
+    name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chrome, install: chromium }
+          - { project: msedge, install: chromium }
+          - { project: firefox, install: firefox }
+          - { project: webkit, install: webkit }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps
-      # One run of the whole suite, so that the parity reporter sees every section and
-      # PARITY_STRICT=1 fails the job if a check is missing or renamed (a run of part of
-      # the suite is reported as partial and never fails on parity).
+      - run: npx playwright install --with-deps ${{ matrix.install }}
+      # The whole suite for one project, so that the parity reporter sees every section of
+      # that project and PARITY_STRICT=1 fails the job if a check is missing or renamed (a
+      # run of part of the suite is reported as partial and never fails on parity).
       # The two timing budgets (600-task full render 40 ms, drag work per frame 10 ms) were
       # set on a desktop machine. Shared runners are slower, so PERF_SLACK=2 doubles them;
       # the perf test also retries twice (tests/e2e/performance.spec.ts). Still a gate, but
       # a coarser one: it catches a drag that re-renders the whole chart in Firefox/WebKit,
       # not a 12 ms-per-frame slowdown (see README, Tests).
       - name: Browser tests (all checks, strict parity, @perf budgets x2)
-        run: npx playwright test
+        run: npx playwright test --project=${{ matrix.project }}
         env:
           PARITY_STRICT: '1'
           PERF_SLACK: '2'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: |
             playwright-report/
             test-results/
@@ -71,7 +82,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - run: npm ci
@@ -87,7 +98,7 @@ jobs:
         run: node dist/gantt-validate.mjs 'integrations/mkdocs/example/docs/plans/*.gantt.json'
       - name: MkDocs browser tests
         run: npm run test:mkdocs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: mkdocs-report
