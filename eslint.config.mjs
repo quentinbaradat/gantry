@@ -16,6 +16,10 @@ export default tseslint.config(
       'tests/tools/**',
       'test-results/**',
       'playwright-report/**',
+      'integrations/mkdocs/.venv/**',
+      'integrations/mkdocs/build/**',
+      'integrations/mkdocs/example/site/**',
+      'integrations/mkdocs/example/docs/assets/**',
     ],
   },
   js.configs.recommended,
@@ -39,6 +43,16 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
     plugins: { layers },
     rules: { 'layers/imports': 'error' },
+  },
+  {
+    // the validation CLI runs in Node
+    files: ['src/cli/**/*.ts'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // the MkDocs glue: a classic browser script, copied as is into documentation sites
+    files: ['integrations/**/*.js', 'tests/embed/*.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
   },
   {
     // core runs anywhere: besides tsc (no DOM lib in src/core/tsconfig.json), name the usual suspects.

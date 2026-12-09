@@ -14,25 +14,35 @@ export const isThemeMode = (v: unknown): v is ThemeMode => v === 'auto' || v ===
 const darkQuery = () =>
   typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
-/** 'rgb(1, 2, 3)', 'rgba(…)' or 'color(srgb 0.1 0.2 0.3)' to '#010203'; null for anything else. */
-export function cssColorToHex(v: string): string | null {
-  let m = v.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);
-  let rgb: number[] | null = m ? [+m[1]!, +m[2]!, +m[3]!] : null;
-  if (!rgb) {
-    m = v.match(/^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/);
-    if (m) rgb = [+m[1]! * 255, +m[2]! * 255, +m[3]! * 255];
+/** 'rgb(1, 2, 3)', 'rgba(…)' or 'color(srgb 0.1 0.2 0.3 / 0.5)' to [r, g, b, alpha]; null for anything else. */
+export function cssColorToRgba(v: string): [number, number, number, number] | null {
+  let m = v.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?/);
+  let c: number[] | null = m ? [+m[1]!, +m[2]!, +m[3]!, m[4] == null ? 1 : +m[4]] : null;
+  if (!c) {
+    m = v.match(/^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.e-]+))?/);
+    if (m) c = [+m[1]! * 255, +m[2]! * 255, +m[3]! * 255, m[4] == null ? 1 : +m[4]];
   }
-  if (!rgb || rgb.some((x) => !Number.isFinite(x))) return null;
-  return (
-    '#' +
-    rgb
-      .map((x) =>
-        Math.round(Math.min(255, Math.max(0, x)))
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
+  if (!c || c.some((x) => !Number.isFinite(x))) return null;
+  return c as [number, number, number, number];
+}
+
+const hex = (c: number[]) =>
+  '#' +
+  c
+    .slice(0, 3)
+    .map((x) =>
+      Math.round(Math.min(255, Math.max(0, x)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
+
+/** A CSS colour as '#rrggbb', a translucent one laid over `under` (a host page token may be translucent). */
+export function cssColorToHex(v: string, under: number[] = [255, 255, 255]): string | null {
+  const c = cssColorToRgba(v);
+  if (!c) return null;
+  const a = Math.min(1, Math.max(0, c[3]));
+  return hex([0, 1, 2].map((i) => c[i]! * a + under[i]! * (1 - a)));
 }
 
 /** Reads the colours the instance's CSS variables resolve to (one style pass for all of them). */
@@ -42,13 +52,22 @@ export function resolveColors(c: Ctx): void {
     probe = document.createElement('div');
     probe.id = 'themeProbe';
     probe.hidden = true;
-    probe.innerHTML = THEME_KEYS.map((k) => `<i style="color:var(--${k})"></i>`).join('');
+    // styles set through the CSSOM, not style attributes (a Content-Security-Policy may forbid those)
+    for (const k of THEME_KEYS) {
+      const i = document.createElement('i');
+      i.style.color = `var(--${k})`;
+      probe.appendChild(i);
+    }
     c.host.appendChild(probe);
   }
   const out = { ...c.S.colors } as ThemeColors;
+  const read = (i: number) => getComputedStyle(probe.children[i]!).color;
+  // the surface first: the other colours are laid over it when translucent
+  const bg = cssColorToRgba(read(THEME_KEYS.indexOf('bg')));
+  const under = bg ? [0, 1, 2].map((i) => bg[i]! * bg[3] + 255 * (1 - bg[3])) : [255, 255, 255];
   THEME_KEYS.forEach((k, i) => {
-    const hex = cssColorToHex(getComputedStyle(probe.children[i]!).color);
-    if (hex) out[k] = hex;
+    const h = cssColorToHex(read(i), under);
+    if (h) out[k] = h;
   });
   c.S.colors = out;
 }

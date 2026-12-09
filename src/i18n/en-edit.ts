@@ -81,6 +81,7 @@ export const enEdit: EditStrings = {
   autoColor: 'Group colour',
   datesComputed: 'These dates are computed from the subtasks.',
   invalidDate: 'Invalid date. Expected format: YYYY-MM-DD.',
+  indentTooDeep: (max: number) => `Cannot indent further: at most ${max} levels.`,
 
   milestoneWord: 'milestone',
   snapWeek: 'week',

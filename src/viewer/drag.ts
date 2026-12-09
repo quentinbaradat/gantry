@@ -50,6 +50,7 @@ export function dragStart(c: Ctx, spec: DragSpec, e: PointerEvent | SyntheticPre
     spec,
   );
   c.D = D;
+  watchPointer(c);
   const tick = () => {
     const d = c.D;
     if (!d) return;
@@ -175,6 +176,7 @@ export function endDrag(c: Ctx): void {
   c.hooks.dragEnd?.();
   c.S.mkOver.clear();
   c.D = null;
+  stopWatching(c);
 }
 
 export function cancelDrag(c: Ctx): void {
@@ -228,28 +230,55 @@ export function startPan(c: Ctx, e: PointerEvent, click: (this: Drag) => void): 
   );
 }
 
-export function installDrag(c: Ctx): void {
-  const { listen } = c.life;
-  listen(window, 'pointermove', (e) => {
-    const D = c.D;
-    if (!D || e.pointerId !== D.pid) return;
-    D.cx = e.clientX;
-    D.cy = e.clientY;
-    D.alt = e.altKey;
-    D.shift = e.shiftKey;
-    D.ctrl = e.ctrlKey || e.metaKey;
-    D.dirty = true;
-  });
-  listen(window, 'pointerup', (e) => {
-    const D = c.D;
-    if (!D || e.pointerId !== D.pid) return;
-    D.cx = e.clientX;
-    D.cy = e.clientY;
-    D.alt = e.altKey;
-    D.shift = e.shiftKey;
-    finishDrag(c);
-  });
-  listen(window, 'pointercancel', (e) => {
-    if (c.D && e.pointerId === c.D.pid) cancelDrag(c);
-  });
+const watching = new WeakMap<Ctx, AbortController>();
+
+/**
+ * The window listeners of a drag, while it lasts: the pointer may leave the instance. None
+ * is installed otherwise (a page may hold many viewers; the original app had them always).
+ */
+function watchPointer(c: Ctx): void {
+  stopWatching(c);
+  const ac = new AbortController();
+  watching.set(c, ac);
+  c.life.signal.addEventListener('abort', () => ac.abort(), { once: true, signal: ac.signal });
+  const o = { signal: ac.signal };
+  addEventListener(
+    'pointermove',
+    (e) => {
+      const D = c.D;
+      if (!D || e.pointerId !== D.pid) return;
+      D.cx = e.clientX;
+      D.cy = e.clientY;
+      D.alt = e.altKey;
+      D.shift = e.shiftKey;
+      D.ctrl = e.ctrlKey || e.metaKey;
+      D.dirty = true;
+    },
+    o,
+  );
+  addEventListener(
+    'pointerup',
+    (e) => {
+      const D = c.D;
+      if (!D || e.pointerId !== D.pid) return;
+      D.cx = e.clientX;
+      D.cy = e.clientY;
+      D.alt = e.altKey;
+      D.shift = e.shiftKey;
+      finishDrag(c);
+    },
+    o,
+  );
+  addEventListener(
+    'pointercancel',
+    (e) => {
+      if (c.D && e.pointerId === c.D.pid) cancelDrag(c);
+    },
+    o,
+  );
+}
+
+function stopWatching(c: Ctx): void {
+  watching.get(c)?.abort();
+  watching.delete(c);
 }

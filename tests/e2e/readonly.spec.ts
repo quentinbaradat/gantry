@@ -15,7 +15,7 @@ const SCRIPT = join(ROOT, 'dist', 'gantt-viewer.js');
 test.skip(!!process.env.GANTT_URL, 'viewer checks use the test page built from the current sources');
 
 async function open(browser: import('@playwright/test').Browser, query = '') {
-  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', timezoneId: 'Europe/Paris', locale: 'fr-FR', acceptDownloads: true });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -172,7 +172,7 @@ test('Read-only bundle: no editor, file, CSV, XLSX or autosave code', async () =
 
 test('Read-only bundle as a host page loads it (classic script, file://)', async ({ browser }) => {
   const { ok, eq } = checks();
-  const ctx = await browser.newContext({ viewport: { width: 1200, height: 700 }, locale: 'en-US' });
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 700 }, colorScheme: 'light', locale: 'en-US' });
   const page = await ctx.newPage();
   const errors: string[] = [], requests: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

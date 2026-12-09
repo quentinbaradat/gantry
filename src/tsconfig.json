@@ -1,9 +1,11 @@
 {
-  // Browser code: every layer but core (which has its own, DOM-free, config).
+  // Browser code: every layer but core (which has its own, DOM-free, config) and cli (Node).
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts"],
+  // the CLI runs in Node: src/cli/tsconfig.json
+  "exclude": ["cli/**"]
 }

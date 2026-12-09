@@ -1,6 +1,6 @@
 /**
  * Keyboard, navigation base. Only the active instance (the last one pressed or focused)
- * takes keys; a running drag takes Escape and the modifiers first. The editor's keys go
+ * takes keys, and in the viewer only while the focus is inside it (c.keysNeedFocus); a running drag takes Escape and the modifiers first. The editor's keys go
  * through c.hooks.keyFirst / c.hooks.key.
  */
 import { clamp } from '../core/text';
@@ -16,7 +16,10 @@ const MODIFIERS = new Set(['Alt', 'Shift', 'Control']);
 export function installKeyboard(c: Ctx): void {
   const { listen } = c.life;
   const { S, hooks } = c;
-  listen(document, 'keydown', (e) => {
+  // a guest of the page (the embed) listens on its own element: keys need its focus anyway
+  const target: EventTarget = c.keysNeedFocus ? c.host : document;
+  listen(target, 'keydown', (ev) => {
+    const e = ev as KeyboardEvent;
     const D = c.D;
     if (D) {
       if (e.key === 'Escape') {
@@ -36,6 +39,7 @@ export function installKeyboard(c: Ctx): void {
       return;
     }
     if (!c.active) return; // another instance on the page has the keyboard
+    if (c.keysNeedFocus && !hasFocus(c)) return; // the page's own shortcuts
     if (hooks.keyFirst?.(e)) return;
     const kt = e.composedPath()[0] as HTMLElement; // the real target, also inside a shadow root
     const inField = kt.matches && kt.matches('input,textarea,select');
@@ -93,7 +97,8 @@ export function installKeyboard(c: Ctx): void {
         break;
     }
   });
-  listen(document, 'keyup', (e) => {
+  listen(target, 'keyup', (ev) => {
+    const e = ev as KeyboardEvent;
     const D = c.D;
     if (D && MODIFIERS.has(e.key)) {
       e.preventDefault();
@@ -103,6 +108,12 @@ export function installKeyboard(c: Ctx): void {
       D.dirty = true;
       return;
     }
-    if (e.key === 'Alt') e.preventDefault();
+    if (e.key === 'Alt' && c.active && (!c.keysNeedFocus || hasFocus(c))) e.preventDefault();
   });
+}
+
+/** The focus is inside the instance (also inside a shadow root). */
+export function hasFocus(c: Ctx): boolean {
+  const a = c.root.activeElement;
+  return !!a && c.host.contains(a);
 }

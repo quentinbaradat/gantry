@@ -9,3 +9,9 @@ blob-report/
 /tests/legacy/shots/
 /tests/tools/excel/workbooks/
 dist-test/
+# MkDocs integration: the Python virtualenv, the viewer copied into the example, built sites
+/integrations/mkdocs/.venv/
+/integrations/mkdocs/example/docs/assets/gantt/
+/integrations/mkdocs/example/site/
+/integrations/mkdocs/example/.build-*.yml
+/integrations/mkdocs/build/

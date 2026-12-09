@@ -22,7 +22,7 @@ import { installPrint } from '../io/print';
 import { type XlsxWorkbook, buildXLSX, exportXLSX } from '../io/xlsx';
 import { exportPNG } from '../viewer/export-png';
 import { type Instance, createBase, setLanguage } from '../viewer/instance';
-import { maxPins, onScroll, reindex, renderAll, vpH, vpW } from '../viewer/draw';
+import { maxPins, onScroll, reindex, renderAll, resetView, vpH, vpW } from '../viewer/draw';
 import { COL_MIN, scrollToProject, togglePin } from '../viewer/navigation';
 import { type ThemeMode, isThemeMode, setThemeMode } from '../viewer/theme';
 import { closePanel, openPanel } from '../viewer/panel';
@@ -63,6 +63,7 @@ import {
   closeModal,
   installPopupDismiss,
   modalOpen,
+  trapTab,
   openColorPop,
   openExportMenu,
   showHelp,
@@ -328,6 +329,7 @@ function installHooks(c: EditorCtx): void {
     }
     if (modalOpen(c)) {
       if (e.key === 'Escape') closeModal(c);
+      else if (e.key === 'Tab') trapTab(c, e);
       return true;
     }
     return false;
@@ -495,6 +497,7 @@ function boot(c: EditorCtx, project: unknown): void {
         if (fin(w)) S.colW[k] = clamp(w, COL_MIN[k], 2400);
       }
     c.P = doc;
+    resetView(c);
     S.fileName = saved.fileName || null;
     reindex(c);
     S.savedCanon = saved.dirty ? null : canon(c);
@@ -508,6 +511,7 @@ function boot(c: EditorCtx, project: unknown): void {
     onScroll(c);
   } else {
     c.P = sampleProject(todayN(), c.newId, SAMPLE[c.lang]);
+    resetView(c);
     reindex(c);
     S.savedCanon = canon(c);
     renderAll(c);

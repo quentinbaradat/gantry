@@ -2,7 +2,7 @@
 import type { Project } from '../core/model';
 import { esc } from '../core/text';
 import { errorText } from '../i18n';
-import { reindex, renderAll } from '../viewer/draw';
+import { reindex, renderAll, resetView } from '../viewer/draw';
 import { scrollToProject } from '../viewer/navigation';
 import { closePanel } from '../viewer/panel';
 import { download, fileBaseName, flushFocus, toast } from '../viewer/ui';
@@ -77,7 +77,7 @@ export function loadDoc(
   doc: Project,
   file: { fileName?: string | null; handle?: FileSystemFileHandle | null } = {},
 ): void {
-  const { S, V } = c;
+  const { S } = c;
   c.P = doc;
   S.undo = [];
   S.redo = [];
@@ -88,8 +88,7 @@ export function loadDoc(
   S.fileName = file.fileName ?? null;
   S.filter = '';
   c.els.search.value = '';
-  V.start = NaN;
-  V.end = NaN;
+  resetView(c);
   c.hooks.closePopups?.();
   if (S.panel.mode && S.panel.mode !== 'markers') closePanel(c);
   reindex(c);

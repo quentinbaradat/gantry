@@ -42,7 +42,7 @@ test('Working days: a drag move is a calendar shift', async ({ browser }) => {
 test('Editor in a transformed, offset container', async ({ browser }) => {
   test.skip(!!process.env.GANTT_URL, 'uses the test pages built from the current sources');
   const { ok, eq } = checks();
-  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', timezoneId: 'Europe/Paris', locale: 'fr-FR' });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

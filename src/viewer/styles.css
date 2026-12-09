@@ -80,6 +80,9 @@
 .gantt {
   position: relative;
   height: 100%;
+  /* The narrow layouts follow the instance's width, not the viewport's (an instance in a
+     documentation column is narrow on a wide screen) */
+  container: gantt / inline-size;
   background: var(--bg);
   color: var(--tx);
   font: var(--gantt-font-size, 13px) / 1.4
@@ -831,7 +834,7 @@
 }
 
 /* Narrow screens: keep the essentials reachable */
-@media (max-width: 1180px) {
+@container gantt (max-width: 1180px) {
   .gantt .btn .tx {
     display: none;
   }
@@ -839,14 +842,46 @@
     width: 130px;
   }
 }
-@media (max-width: 720px) {
+@container gantt (max-width: 720px) {
   .gantt .bar-top {
     overflow-x: auto;
   }
+  /* over the whole instance (which is the whole window in the app) */
   .gantt #panel.open {
-    position: fixed;
+    position: absolute;
     inset: 0;
     width: auto;
     z-index: 40;
   }
+}
+@container gantt (max-width: 520px) {
+  .gantt .searchwrap {
+    display: none;
+  }
+}
+
+/* Viewer options: no toolbar, no grid; the chart area takes the keyboard focus */
+.gantt.notoolbar #topbar,
+.gantt.nogrid #split {
+  display: none;
+}
+/* the grid cells stay (the sheet is a CSS grid placed in order), in a 0px column */
+.gantt.nogrid #corner,
+.gantt.nogrid #gridBody,
+.gantt.nogrid #pinGrid {
+  visibility: hidden;
+  border: 0;
+}
+.gantt [hidden] {
+  display: none !important;
+}
+.gantt #scroller:focus {
+  outline: none;
+}
+.gantt #scroller:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.gantt a.btn {
+  text-decoration: none;
 }

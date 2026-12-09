@@ -1,0 +1,6 @@
+{
+  "material": { "port": 8941, "config": "mkdocs.yml", "path": "/", "dirUrls": true },
+  "material-files": { "port": 8942, "config": "mkdocs.yml", "path": "/", "dirUrls": false },
+  "material-subpath": { "port": 8943, "config": "mkdocs.yml", "path": "/docs/sub/", "dirUrls": true },
+  "plain": { "port": 8944, "config": "mkdocs-plain.yml", "path": "/", "dirUrls": true }
+}

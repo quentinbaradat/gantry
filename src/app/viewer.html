@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Gantt</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        font:
+          15px/1.5 -apple-system,
+          'Segoe UI',
+          Inter,
+          Roboto,
+          sans-serif;
+        color: #1f2733;
+        background: #f7f8fa;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #e7eaf0;
+          background: #171b22;
+        }
+      }
+      #plan {
+        height: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+      }
+      #landing {
+        box-sizing: border-box;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 24px;
+        text-align: center;
+      }
+      #landing h1 {
+        font-size: 20px;
+        margin: 0;
+      }
+      #landing p {
+        margin: 0;
+        max-width: 34em;
+        opacity: 0.8;
+      }
+      #landing button {
+        font: inherit;
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: 1px solid #4661e6;
+        background: #4661e6;
+        color: #fff;
+        cursor: pointer;
+      }
+      body.dragging #landing,
+      body.dragging #plan {
+        outline: 3px dashed #4661e6;
+        outline-offset: -8px;
+      }
+      @media print {
+        html,
+        body {
+          height: auto;
+          background: #fff;
+        }
+        #landing {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="landing" hidden>
+      <h1 id="lTitle"></h1>
+      <p id="lIntro"></p>
+      <button type="button" id="lOpen"></button>
+      <p id="lDrop"></p>
+      <input id="lFile" type="file" accept=".json,application/json" hidden />
+    </div>
+    <div id="plan" class="gantt-view" hidden></div>
+    <script type="module" src="./viewer-page.ts"></script>
+  </body>
+</html>

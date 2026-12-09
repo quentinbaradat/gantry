@@ -146,6 +146,8 @@ export interface Hooks {
 export type PanelFill = (c: Ctx, id: string | null) => void;
 
 export interface Lifecycle {
+  /** Aborted when the instance is destroyed. */
+  readonly signal: AbortSignal;
   /** addEventListener, removed on destroy. */
   listen<K extends keyof WindowEventMap>(
     t: Window,
@@ -190,6 +192,11 @@ export interface Ctx extends RenderCtx {
   life: Lifecycle;
   /** This instance has the keyboard (the last one pressed or focused). */
   active: boolean;
+  /**
+   * Keys only while the focus is inside the instance (the viewer: a page around it keeps
+   * its own shortcuts). The editor takes keys whenever it is the active instance.
+   */
+  keysNeedFocus: boolean;
   destroyed: boolean;
   /** Status bar hint. */
   hint: TextKey;

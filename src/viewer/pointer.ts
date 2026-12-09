@@ -93,11 +93,12 @@ export function installPointer(c: Ctx): void {
       if (r && r.dataset.id) selectOnly(c, r.dataset.id);
     }
   });
+  // the last pointer type (touch or not); a guest of the page (the embed) only watches its own element
   listen(
-    window,
+    c.keysNeedFocus ? c.host : window,
     'pointerdown',
     (e) => {
-      S.lastPT = e.pointerType;
+      S.lastPT = (e as PointerEvent).pointerType;
     },
     true,
   );

@@ -1,0 +1,44 @@
+{#-
+  A full-page planning, for Material and for the built-in "mkdocs" and "readthedocs"
+  themes (each has a "content" block in main.html). Select it in a page's front matter:
+
+    ---
+    template: planning.html
+    planning: plans/project.gantt.json   # relative to the docs/ folder
+    planning_height: 80vh                # optional (default: the rows' height, up to 85vh)
+    planning_options:                    # optional: the viewer's data-* options
+      zoom: fit
+      collapsed: all
+    lang: fr                             # optional: the page's language (default: the site's)
+    ---
+    Text above the plan (optional).
+
+  The theme keeps its header and navigation. In Material, the table of contents is
+  hidden and the content takes the full width on this page.
+  Requires theme.custom_dir pointing at the folder holding this file.
+-#}
+{% extends "main.html" %}
+{% block content %}
+  {%- set meta = page.meta or {} -%}
+  {%- if config.theme.name == "material" %}
+  <style>
+    /* this page only (instant navigation swaps the content, and this with it) */
+    .md-main .md-sidebar--secondary { display: none !important; }
+    .md-main__inner.md-grid { max-width: none; }
+    .md-main .md-content { max-width: none; }
+  </style>
+  {%- endif %}
+  <div class="gantt-planning-page{% if config.theme.name == 'mkdocs' %} col-md-12{% endif %}"
+       {%- if config.theme.name == 'mkdocs' %} role="main"{% endif %}
+       {%- if meta.lang %} lang="{{ meta.lang }}"{% endif %}>
+    {%- if "<h1" not in page.content %}
+    <h1>{{ page.title | d(config.site_name, true) }}</h1>
+    {%- endif %}
+    {{ page.content }}
+    {%- if meta.planning %}
+    <div class="gantt-view" data-src="{{ meta.planning }}"
+         data-height="{{ meta.planning_height | d('auto', true) }}" data-max-height="85vh"
+         {%- for k, v in (meta.planning_options or {}).items() %} data-{{ k | replace('_', '-') }}="{{ v | lower if v is boolean else v }}"{% endfor %}></div>
+    {%- endif %}
+  </div>
+{% endblock %}

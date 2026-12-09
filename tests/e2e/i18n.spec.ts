@@ -16,7 +16,7 @@ const URL_RO = pathToFileURL(join(ROOT, 'dist-test', 'readonly.html')).href;
 const SAVE_STUB = `window.__writes=[];window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async s=>window.__writes.push(s),close:async()=>{}})});`;
 
 async function open(browser: Browser, locale: string, url = GANTT_URL, init = SAVE_STUB) {
-  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, timezoneId: 'Europe/Paris', locale, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', timezoneId: 'Europe/Paris', locale, acceptDownloads: true });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

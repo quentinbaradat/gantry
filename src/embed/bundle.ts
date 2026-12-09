@@ -1,0 +1,35 @@
+/**
+ * The read-only viewer for host pages, as one classic script: dist/gantt-viewer.js
+ * (vite.viewer.config.ts), which defines window.GanttViewer. A classic script, not a
+ * module, so that a page opened from file:// can load it (browsers refuse module scripts
+ * there). Its CSS is inside.
+ *
+ * On load it mounts every <div class="gantt-view"> of the page (when the document is
+ * ready), unless the script tag has a `data-manual` attribute. Guide: docs/EMBEDDING.md.
+ */
+import { CURRENT_VERSION } from '../core/format';
+import { mountAll } from './embed';
+
+export { configure, handleOf, mount, mountAll, mountedHandles, unmountAll, unmountDetached } from './embed';
+export type { EmbedOptions, MountHandle, MountState } from './embed';
+export { createViewer } from '../viewer/viewer';
+export type { ViewerInstance, ViewerOptions } from '../viewer/viewer';
+export type { ThemeMode } from '../viewer/theme';
+export { errorText, message } from '../i18n';
+export type { Lang } from '../i18n';
+
+/** The newest file format this viewer reads. */
+export const formatVersion = CURRENT_VERSION;
+
+const script = document.currentScript;
+if (!script?.hasAttribute('data-manual')) {
+  const go = () => {
+    try {
+      mountAll();
+    } catch (e) {
+      console.warn('gantt-viewer: mounting failed', e);
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
+  else go();
+}

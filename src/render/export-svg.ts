@@ -1,6 +1,7 @@
 /**
- * The whole plan as one standalone SVG (PNG export and print), in the instance's theme:
- * the colours are the resolved values of its theme and tokens (r.S.colors), written in.
+ * The whole plan as one standalone SVG (PNG export and print). The PNG export uses the
+ * instance's theme: the resolved values of its theme and tokens (r.S.colors), written in.
+ * Print is always in the built-in light theme (paper).
  */
 import { isSummary, projectExtent } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -12,18 +13,39 @@ import { layoutPills, markersMarkup, pillsMarkup } from './markers';
 import { SVG_CSS } from './svg-css';
 import { FONT, fitText, textW } from './text-measure';
 import { bgMarkup, headerMarkup } from './timeline';
-import { type RenderCtx, ROW, THEME_KEYS, chartW, headH } from './view';
+import { LIGHT_COLORS, type RenderCtx, ROW, THEME_KEYS, chartW, headH } from './view';
 
 export interface ExportedSvg {
   svg: string;
   W: number;
   H: number;
+  /** With opts.pageRows: the plan cut into slices of that many rows, each with the header. */
+  pages?: string[];
+}
+
+export interface ExportOptions {
+  /** The built-in light theme whatever the instance shows (print). */
+  light?: boolean;
+  /** Also cut the image into slices of this many rows, each repeating the header (print). */
+  pageRows?: number;
 }
 
 /** All rows and the whole time range at `ppd` pixels per day. The view state is restored after. */
-export function buildExportSVG(r: RenderCtx, ppd: number): ExportedSvg {
+export function buildExportSVG(r: RenderCtx, ppd: number, opts: ExportOptions = {}): ExportedSvg {
   const { S, V, Win, P, idx, t: T } = r;
-  const saved = { ppd: S.ppd, start: V.start, end: V.end, r0: Win.r0, r1: Win.r1 };
+  const saved = {
+    ppd: S.ppd,
+    start: V.start,
+    end: V.end,
+    r0: Win.r0,
+    r1: Win.r1,
+    dark: S.dark,
+    colors: S.colors,
+  };
+  if (opts.light) {
+    S.dark = false;
+    S.colors = LIGHT_COLORS;
+  }
   const e = projectExtent(P),
     k = S.colors;
   S.ppd = ppd;
@@ -50,15 +72,16 @@ export function buildExportSVG(r: RenderCtx, ppd: number): ExportedSvg {
   const cols = [52, Math.ceil(nameW), 110, 84, 84, 54] as const,
     gw = cols.reduce((a, b) => a + b, 0),
     W = gw + cw;
-  let g = `<rect width="${gw}" height="${hh}" fill="${k.bg2}"/>`;
+  let gh = `<rect width="${gw}" height="${hh}" fill="${k.bg2}"/>`;
   const heads = [T.colWbs, T.colName, T.colOwner, T.colStart, T.colEnd, T.colDur];
   let cx = 0;
   heads.forEach((h, i) => {
     const anchor = i === 5 ? 'end' : 'start',
       tx = i === 5 ? cx + cols[i]! - 8 : cx + 8;
-    g += `<text x="${tx}" y="${hh - 10}" font-size="11.5" font-weight="600" fill="${k.tx2}" text-anchor="${anchor}">${esc(h)}</text>`;
+    gh += `<text x="${tx}" y="${hh - 10}" font-size="11.5" font-weight="600" fill="${k.tx2}" text-anchor="${anchor}">${esc(h)}</text>`;
     cx += cols[i]!;
   });
+  let g = '';
   rows.forEach((x, i) => {
     const t = x.t,
       y = hh + i * ROW,
@@ -81,21 +104,40 @@ export function buildExportSVG(r: RenderCtx, ppd: number): ExportedSvg {
     g += `<text x="${px + cols[5] - 8}" y="${b}" font-size="12.5" fill="${k.tx2}" text-anchor="end">${t.kind === 'milestone' ? T.days(0) : durText(T, durationOf(P.settings, t, t.start, t.end))}</text>`;
     g += `<path d="M0 ${y + ROW - 0.5}H${gw}" stroke="${k.grid}"/>`;
   });
-  let c = `<rect width="${cw}" height="${hh}" fill="${k.bg2}"/>${headerMarkup(r, V.start, V.end, cw, true)}${pillsMarkup(r, hh - 1, true)}`;
+  const ch = `<rect width="${cw}" height="${hh}" fill="${k.bg2}"/>${headerMarkup(r, V.start, V.end, cw, true)}${pillsMarkup(r, hh - 1, true)}`;
   let bars = '';
   rows.forEach((x, i) => {
     bars += barMarkup(r, x.t, i, true);
   });
   let deps = '';
   for (const d of P.deps) deps += depMarkup(r, d, true);
-  c += `<g transform="translate(0 ${hh})">${bgMarkup(r, V.start, V.end, 0, rows.length, cw, H, true)}${markersMarkup(r, H, true)}${deps}${bars}</g>`;
-  c = `<svg x="${gw}" y="0" width="${cw}" height="${hh + H}">${c}</svg>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${hh + H}" viewBox="0 0 ${W} ${hh + H}" font-family="${FONT}"><style>svg{${THEME_KEYS.map((n) => `--${n}:${k[n]}`).join(';')}}${SVG_CSS}</style><rect width="${W}" height="${hh + H}" fill="${k.bg}"/>${g}<path d="M${gw - 0.5} 0V${hh + H}M0 ${hh - 0.5}H${W}" stroke="${k.line2}"/>${c}</svg>`;
+  const body = `<g transform="translate(0 ${hh})">${bgMarkup(r, V.start, V.end, 0, rows.length, cw, H, true)}${markersMarkup(r, H, true)}${deps}${bars}</g>`;
+  const style = `<style>svg{${THEME_KEYS.map((n) => `--${n}:${k[n]}`).join(';')}}${SVG_CSS}</style>`;
+  const line = (h: number) => `<path d="M${gw - 0.5} 0V${h}M0 ${hh - 0.5}H${W}" stroke="${k.line2}"/>`;
+  const open = (y: number, h: number) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 ${y} ${W} ${h}" font-family="${FONT}">${style}`;
+  const svg = `${open(0, hh + H)}<rect width="${W}" height="${hh + H}" fill="${k.bg}"/>${gh}${g}${line(hh + H)}<svg x="${gw}" y="0" width="${cw}" height="${hh + H}">${ch}${body}</svg></svg>`;
+  // Slices: the same drawing seen through a window of n rows, with the header drawn again on top
+  let pages: string[] | undefined;
+  const n = opts.pageRows ? Math.max(1, Math.floor(opts.pageRows)) : 0;
+  if (n) {
+    pages = [];
+    for (let a = 0; a < Math.max(1, rows.length); a += n) {
+      const y = a * ROW,
+        h = hh + Math.min(n, rows.length - a) * ROW + 1;
+      pages.push(
+        `${open(y, h)}<rect width="${W}" height="${hh + H}" fill="${k.bg}"/>${g}<svg x="${gw}" y="0" width="${cw}" height="${hh + H}">${body}</svg>` +
+          `<g transform="translate(0 ${y})">${gh}${line(h)}<svg x="${gw}" y="0" width="${cw}" height="${hh}">${ch}</svg></g></svg>`,
+      );
+    }
+  }
   S.ppd = saved.ppd;
   V.start = saved.start;
   V.end = saved.end;
   Win.r0 = saved.r0;
   Win.r1 = saved.r1;
+  S.dark = saved.dark;
+  S.colors = saved.colors;
   layoutPills(r);
-  return { svg, W, H: hh + H };
+  return { svg, W, H: hh + H, ...(pages ? { pages } : {}) };
 }

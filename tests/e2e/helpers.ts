@@ -49,9 +49,13 @@ function collectConsole(page: Page, info: TestInfo) {
   page.on('pageerror', (e) => push('pageerror: ' + e.message));
 }
 
-/** New context and page on the sample project, in week zoom (legacy `fresh`). */
+/**
+ * New context and page on the sample project, in week zoom (legacy `fresh`). The colour
+ * scheme is pinned light: the editor's default theme is 'auto' (the system setting), and
+ * the legacy checks were written against the light theme.
+ */
 export async function fresh(browser: Browser, opts: { tz?: string; init?: string; touch?: boolean } = {}): Promise<Fresh> {
-  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, timezoneId: opts.tz || 'Europe/Paris', locale: 'fr-FR', acceptDownloads: true, hasTouch: !!opts.touch });
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', timezoneId: opts.tz || 'Europe/Paris', locale: 'fr-FR', acceptDownloads: true, hasTouch: !!opts.touch });
   const page = await ctx.newPage();
   collectConsole(page, test.info());
   if (opts.init) await page.addInitScript(opts.init);

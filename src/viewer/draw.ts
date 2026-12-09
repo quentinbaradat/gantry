@@ -9,7 +9,7 @@ import { depMarkup } from '../render/deps';
 import { buildPins, buildRows, gridMarkup, rowHTML } from '../render/grid';
 import { layoutPills, markersMarkup, pillsMarkup } from '../render/markers';
 import { bgMarkup, headerMarkup } from '../render/timeline';
-import { OVER_ROWS, ROW, Xr, chartW, headH, zoomMode } from '../render/view';
+import { OVER_ROWS, ROW, Xr, chartW, headH, projectView, zoomMode } from '../render/view';
 import type { Ctx } from './context';
 import { syncTaskPanel, fillPanel } from './panel';
 import { textOf } from '../i18n';
@@ -19,7 +19,14 @@ export const pinH = (c: Ctx): number => c.S.pinRows.length * ROW;
 export const maxPins = (c: Ctx): number =>
   Math.max(1, Math.floor(((c.els.sc.clientHeight - headH(c)) / ROW) * 0.5));
 export const vpH = (c: Ctx): number => Math.max(120, c.els.sc.clientHeight - headH(c) - pinH(c));
-export const chartH = (c: Ctx): number => Math.max(c.S.rows.length + 5, Math.ceil(vpH(c) / ROW)) * ROW;
+/**
+ * The chart's height: the viewport, or the rows plus room below them to draw new tasks in
+ * the editor (one empty row in the viewer, whose embed sizes itself to its rows).
+ */
+export const chartH = (c: Ctx): number =>
+  c.edit
+    ? Math.max(c.S.rows.length + 5, Math.ceil(vpH(c) / ROW)) * ROW
+    : Math.max(c.S.rows.length + 1, Math.ceil((c.els.sc.clientHeight - headH(c) - pinH(c)) / ROW)) * ROW;
 
 /** Rebuilds the indexes and the summaries' dates from the document. */
 export function reindex(c: Ctx): void {
@@ -173,16 +180,15 @@ export function onScroll(c: Ctx): void {
   if (c.D) c.D.dirty = true;
 }
 
+/** A new document's timeline range (before its first render: see ViewRange). */
+export function resetView(c: Ctx): void {
+  Object.assign(c.V, projectView(c.P));
+}
+
 /** Grows the timeline range around the project; never shrinks it under the user. Returns the days added on the left. */
 function ensureView(c: Ctx): number {
   const { V, S } = c;
-  const e = projectExtent(c.P),
-    lo = e.min - 45,
-    hi = e.max + 90;
-  if (Number.isNaN(V.start)) {
-    V.start = lo;
-    V.end = hi;
-  }
+  const { start: lo, end: hi } = projectView(c.P);
   let shift = 0;
   if (lo < V.start) {
     shift = V.start - lo;

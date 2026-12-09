@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The policy docs/EMBEDDING.md documents: scripts and styles from this origin only, no inline
+     script or style element, no eval; style attributes allowed (the chart positions its rows
+     and bars with them). csp-strict.html forbids those too. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'"
+    />
+    <title>Embed under a Content-Security-Policy</title>
+  </head>
+  <body>
+    <div class="gantt-view" id="v1" data-src="plans/small.gantt.json"></div>
+    <script src="csp-probe.js"></script>
+    <script src="/dist/gantt-viewer.js"></script>
+  </body>
+</html>

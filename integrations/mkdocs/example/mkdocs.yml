@@ -1,0 +1,49 @@
+# Example site: the read-only plan viewer in MkDocs with the Material theme.
+# Build: node ../../../scripts/mkdocs-example.mjs (copies the viewer, then runs mkdocs build).
+site_name: Plans in MkDocs
+# Material's instant navigation needs site_url; the tests build variants with other values.
+site_url: http://127.0.0.1:8000/
+use_directory_urls: true
+
+theme:
+  name: material
+  # planning.html (full-page plans) lives in ../overrides
+  custom_dir: ../overrides
+  language: en
+  features:
+    - navigation.instant
+  palette:
+    # three-way toggle: follow the system, light, dark
+    - media: '(prefers-color-scheme)'
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      primary: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+# gantt-viewer.js first; both are copied into docs/assets/gantt/ by the build script
+extra_javascript:
+  - assets/gantt/gantt-viewer.js
+  - assets/gantt/gantt-mkdocs.js
+
+markdown_extensions:
+  - md_in_html
+  - attr_list
+
+nav:
+  - Home: index.md
+  - Project plan: planning.md
+  - Plans in a page: guide/inline.md
+  - Planning (français): fr/planning.md
+  - Suivi (français): fr/suivi.md
+  - When a plan cannot be shown: errors.md

@@ -1,0 +1,122 @@
+/* The embed's own styles, in each viewer's shadow root (shared, adoptedStyleSheets):
+   the element on the page (:host), the loading and error states, full screen and print.
+   The viewer itself is styled by src/viewer/styles.css. */
+:host {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  min-height: 160px;
+  margin: 1em 0;
+  /* the documentation column's width, never more */
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--gantt-border, #e4e7ed);
+}
+/* the page's hidden attribute wins over display: block above */
+:host([hidden]) {
+  display: none;
+}
+:host([data-gv-dark]) {
+  border-color: var(--gantt-border, #2c333f);
+}
+.gv-box {
+  height: 100%;
+}
+.gv-msg {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  font: 14px/1.5 var(--gantt-font-family, -apple-system, 'Segoe UI', Inter, Roboto, sans-serif);
+  letter-spacing: normal;
+  color: var(--gantt-muted, #7f8a9a);
+  background: var(--gantt-surface, #ffffff);
+  overflow-wrap: anywhere;
+}
+:host([data-gv-dark]) .gv-msg {
+  color: var(--gantt-muted, #7d8796);
+  background: var(--gantt-surface, #171b22);
+}
+.gv-msg strong {
+  color: var(--gantt-text, #1f2733);
+  font-weight: 600;
+}
+:host([data-gv-dark]) .gv-msg strong {
+  color: var(--gantt-text, #e7eaf0);
+}
+.gv-msg.gv-err strong {
+  color: #d6455d;
+}
+:host([data-gv-dark]) .gv-msg.gv-err strong {
+  color: #ef6f84;
+}
+.gv-spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: gv-spin 0.8s linear infinite;
+}
+@keyframes gv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gv-spin {
+    animation: none;
+  }
+}
+
+/* Full screen: the Fullscreen API, or a fixed overlay where it is missing (iPhone) */
+:host(:fullscreen) {
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+:host(.gv-full) {
+  position: fixed !important;
+  inset: 0;
+  z-index: 2147483000;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Print: the whole chart, light, as images cut by rows (built on beforeprint) */
+.gv-print {
+  display: none;
+}
+@media print {
+  :host {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+  }
+  :host([data-gv-printing]) .gv-box {
+    display: none;
+  }
+  .gv-print {
+    display: block;
+  }
+  .gv-print svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    break-inside: avoid;
+    margin: 0 0 4mm;
+  }
+}

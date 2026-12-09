@@ -23,6 +23,9 @@ export const ICONS: Record<string, string> = {
   today: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9.01V9',
   pin: 'M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6',
+  maximize: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  minimize: 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
 };
 
 /** Inserts the icon of each [data-ic] element under root (once), from the instance's icon set. */

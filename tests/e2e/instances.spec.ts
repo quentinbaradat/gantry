@@ -12,7 +12,7 @@ const PAGE = (name: string) => pathToFileURL(join(ROOT, 'dist-test', `${name}.ht
 test.skip(!!process.env.GANTT_URL, 'instance checks use the test pages built from the current sources');
 
 async function open(browser: import('@playwright/test').Browser, name: string) {
-  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', timezoneId: 'Europe/Paris', locale: 'fr-FR' });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -101,7 +101,9 @@ test('An instance inside a shadow root', async ({ browser }) => {
   const { ctx, page, errors } = await open(browser, 'shadow');
   const ev = <T,>(expr: string) => page.evaluate(expr) as Promise<T>;
   const SR = `document.getElementById('outer').shadowRoot`;
-  eq(await ev(`[!!document.querySelector('.gantt'), ${SR}.querySelectorAll('.gantt #gridRows .row[data-id]').length > 0, !!${SR}.querySelector('.gantt > style'), [...document.querySelectorAll('style')].some((s) => s.textContent.includes('.gantt{'))]`), [false, true, true, false], 'renders inside the shadow root, with its styles there');
+  // Milestone 5: in a shadow root the styles are one constructed sheet adopted by the root
+  // (shared by every instance in it), no longer a <style> element in the instance.
+  eq(await ev(`[!!document.querySelector('.gantt'), ${SR}.querySelectorAll('.gantt #gridRows .row[data-id]').length > 0, ${SR}.adoptedStyleSheets.some((sh) => [...sh.cssRules].some((r) => r.cssText.startsWith('.gantt'))), [...document.querySelectorAll('style')].some((s) => s.textContent.includes('.gantt{'))]`), [false, true, true, false], 'renders inside the shadow root, with its styles there');
   ok(await ev(`getComputedStyle(${SR}.querySelector('#scroller')).overflow !== 'visible' && getComputedStyle(${SR}.querySelector('.gantt')).getPropertyValue('--row').trim() === '34px'`), 'styles and custom properties apply inside the shadow root');
 
   // drag

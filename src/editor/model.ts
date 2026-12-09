@@ -140,7 +140,11 @@ export function duplicateSelection(c: EditorCtx): void {
 export function indentSelection(c: EditorCtx): void {
   const tops = topMost(c.P, c.idx, c.S.sel);
   if (!tops.length) return;
-  mutate(c, () => CMD.indentTasks(c.P, c.idx, tops));
+  let tooDeep = 0;
+  mutate(c, () => {
+    tooDeep = CMD.indentTasks(c.P, c.idx, tops);
+  });
+  if (tooDeep) toast(c, c.t.indentTooDeep(CMD.MAX_DEPTH), true);
 }
 
 export function outdentSelection(c: EditorCtx): void {

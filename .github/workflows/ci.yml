@@ -54,3 +54,37 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # The MkDocs integration (integrations/mkdocs): the example site built in its four test
+  # variants (tests/mkdocs/variants.json) with the pinned MkDocs and Material, then the
+  # browser checks on all four projects. Not run locally by CI tooling: see README, Tests.
+  mkdocs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: python -m pip install -r integrations/mkdocs/example/requirements.txt
+      - run: npm run build
+      - name: Build the example site variants
+        run: npm run mkdocs:build
+        env:
+          MKDOCS_PYTHON: python
+          NO_MKDOCS_2_WARNING: '1'
+      - name: Validate the example plans (the CLI as a docs repository would run it)
+        run: node dist/gantt-validate.mjs 'integrations/mkdocs/example/docs/plans/*.gantt.json'
+      - name: MkDocs browser tests
+        run: npm run test:mkdocs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: mkdocs-report
+          path: test-results/
+          retention-days: 7

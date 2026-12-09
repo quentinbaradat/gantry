@@ -39,7 +39,7 @@ test('Format 1 compatibility', async ({ browser }) => {
   entry.ui.sl = 333;
   const v1Autosave = JSON.stringify(entry);
   const ui = entry.ui;
-  const ctx2 = await browser.newContext({ viewport: { width: 1500, height: 860 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+  const ctx2 = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', timezoneId: 'Europe/Paris', locale: 'fr-FR' });
   await ctx2.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('gantt.autosave.v1', v); } }, v1Autosave);
   const p2 = await ctx2.newPage();
   await p2.goto(GANTT_URL);
@@ -59,7 +59,7 @@ test('Format 1 compatibility', async ({ browser }) => {
   await ctx2.close();
 
   // 3. Documented limit: the original app refuses format 2 files
-  const ctx3 = await browser.newContext({ viewport: { width: 1500, height: 860 }, locale: 'fr-FR' });
+  const ctx3 = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', locale: 'fr-FR' });
   const p3 = await ctx3.newPage();
   await p3.goto(pathToFileURL(join(import.meta.dirname, '..', '..', 'reference', 'gantt-0.html')).href);
   await p3.waitForTimeout(200);

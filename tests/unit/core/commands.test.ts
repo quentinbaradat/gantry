@@ -307,7 +307,7 @@ describe('indent, outdent, move', () => {
     // n7 is at depth 7, z at depth 7 after n7: it cannot go deeper
     const id2 = indexed(deep);
     expect(id2.depth.get('z')).toBe(7);
-    indentTasks(deep, id2, [getTask(id2, 'z')!]);
+    expect(indentTasks(deep, id2, [getTask(id2, 'z')!])).toBe(1); // refused: the editor says so
     expect(parents(deep).z).toBe('n6');
   });
 
@@ -325,7 +325,7 @@ describe('indent, outdent, move', () => {
     // without its child, x may go to depth 7
     removeTasks(p, new Set(['y']));
     indexProject(ix, p);
-    indentTasks(p, ix, [getTask(ix, 'x')!]);
+    expect(indentTasks(p, ix, [getTask(ix, 'x')!])).toBe(0);
     expect([parents(p).x, ix.depth.get('x')]).toEqual(['n6', 7]);
   });
 

@@ -8,10 +8,25 @@ import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
-/** Bytes. Set at milestone 4 from gantt.html 290,754 (not minified) and gantt-viewer.js 81,894 (minified). */
+/**
+ * Bytes. Set at milestone 4 from gantt.html 290,754 (not minified) and gantt-viewer.js
+ * 81,894 (minified). Raised at milestone 5 (measured: gantt.html 299,029, gantt-viewer.js
+ * 101,060, gantt-viewer.html 103,603, gantt-validate.mjs 35,717):
+ * - gantt-viewer.js +19 kB: it became the embed product. The embed layer (src/embed:
+ *   mounting, loading and error states, sizing, full screen, print, view memory, options,
+ *   its CSS) is about 12 kB; the viewer's options and view preferences about 3 kB; the
+ *   new strings in both languages about 1.5 kB; container queries and focus styles the rest.
+ * - gantt.html +8 kB (not minified): the shared string tables (the embed's messages are in
+ *   the viewer table, which the editor ships too), the container-query CSS, the dialog focus
+ *   trap and the indent message, the light print path.
+ * - gantt-viewer.html and gantt-validate.mjs: new files (the standalone page is the embed
+ *   bundle plus its page; the CLI is core + i18n, not minified so it can be read).
+ */
 const BUDGETS = {
-  'dist/gantt.html': 300_000,
-  'dist/gantt-viewer.js': 85_000,
+  'dist/gantt.html': 308_000,
+  'dist/gantt-viewer.js': 105_000,
+  'dist/gantt-viewer.html': 107_000,
+  'dist/gantt-validate.mjs': 37_000,
 };
 
 let failed = false;

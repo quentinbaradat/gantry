@@ -17,7 +17,7 @@ export default defineConfig({
     cssMinify: minify,
     reportCompressedSize: false,
     lib: {
-      entry: path('./src/viewer/bundle.ts'),
+      entry: path('./src/embed/bundle.ts'),
       name: 'GanttViewer',
       formats: ['iife'],
       fileName: () => 'gantt-viewer.js',

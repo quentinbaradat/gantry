@@ -10,9 +10,13 @@ export const ALLOWED = {
   i18n: ['i18n', 'core'],
   render: ['render', 'core', 'i18n'],
   viewer: ['viewer', 'render', 'core', 'i18n'],
+  // the page-facing embed (dist/gantt-viewer.js): the viewer, never io or editor
+  embed: ['embed', 'viewer', 'render', 'core', 'i18n'],
+  // the validation CLI (dist/gantt-validate.mjs): the loader and its messages, in Node
+  cli: ['cli', 'core', 'i18n'],
   io: ['io', 'viewer', 'render', 'core', 'i18n'],
   editor: ['editor', 'io', 'viewer', 'render', 'core', 'i18n'],
-  app: ['app', 'editor', 'io', 'viewer', 'render', 'core', 'i18n'],
+  app: ['app', 'editor', 'io', 'embed', 'viewer', 'render', 'core', 'i18n'],
 };
 const NO_PACKAGES = new Set(['core', 'i18n']);
 

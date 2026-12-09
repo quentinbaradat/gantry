@@ -27,13 +27,35 @@ export function showModal(c: EditorCtx, title: string, bodyHTML: string, buttons
       el.onclick = () => closeModal(c, b.value);
       foot.appendChild(el);
     }
+    // the focus goes back where it was when the dialog closes
+    const was = c.root.activeElement;
+    returnFocus.set(c, was instanceof HTMLElement ? was : null);
     q(c, 'modalBack').style.display = 'flex';
     (foot.lastChild as HTMLElement | null)?.focus();
   });
 }
 
+const returnFocus = new WeakMap<EditorCtx, HTMLElement | null>();
+
+/** Tab and Shift+Tab while the dialog is open: the focus cycles through its controls (aria-modal). */
+export function trapTab(c: EditorCtx, e: KeyboardEvent): void {
+  const items = [
+    ...q(c, 'modal').querySelectorAll<HTMLElement>(
+      'button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])',
+    ),
+  ].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null);
+  e.preventDefault();
+  if (!items.length) return;
+  const i = items.indexOf(c.root.activeElement as HTMLElement);
+  const next = i < 0 ? 0 : (i + (e.shiftKey ? items.length - 1 : 1)) % items.length;
+  items[next]!.focus();
+}
+
 export function closeModal(c: EditorCtx, v: string | number | null = null): void {
   q(c, 'modalBack').style.display = 'none';
+  const back = returnFocus.get(c);
+  returnFocus.delete(c);
+  if (back?.isConnected) back.focus();
   const r = c.modalResolve;
   c.modalResolve = null;
   r?.(v);

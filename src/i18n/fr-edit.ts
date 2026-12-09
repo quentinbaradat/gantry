@@ -85,6 +85,7 @@ export const frEdit = {
   autoColor: 'Couleur du groupe',
   datesComputed: 'Ces dates sont calculées à partir des sous-tâches.',
   invalidDate: 'Date invalide. Format attendu : JJ/MM/AAAA.',
+  indentTooDeep: (max: number) => `Impossible de décaler plus à droite : ${max} niveaux au plus.`,
 
   /* --- Drag feedback --- */
   milestoneWord: 'jalon',

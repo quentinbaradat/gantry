@@ -1,6 +1,6 @@
 # Gantt planner — project plan
 
-Status: proposal, nothing started. Written 2026-12-09.
+Status: phases 0 to 3 done (2026-12-09); phase 4 (release) not started. Sections 1 to 6 are the original proposal; where the implementation ended up different, a line starting with **As built** says so. The current description of the code is `docs/ARCHITECTURE.md`; the embedding guide is `docs/EMBEDDING.md`.
 
 ## 1. Where we start from
 
@@ -26,7 +26,8 @@ Not goals for 1.0: multi-user editing, a server, accounts, resource levelling, M
 | `gantt-viewer.js` | Read-only viewer, one script with its CSS inside | Wiki pages (MkDocs, any static site) |
 | `gantt-viewer.html` | The viewer as a standalone page, `?src=plan.gantt.json` | `<iframe>` in wikis that forbid scripts |
 | `gantt.schema.json` | JSON Schema of the file format | Validation in CI, editor tooling |
-| `integrations/mkdocs/` | Template override, config snippet, working example site | Wiki maintainers |
+| `gantt-validate.mjs` | Command-line validator and canonical formatter for plan files (added during the work) | CI of a docs repository |
+| `integrations/mkdocs/` | Glue script, template override, working example site | Wiki maintainers |
 
 All built from one codebase by one command.
 
@@ -77,6 +78,7 @@ Globals must become an **instance**. Today there is one plan per page; a wiki pa
 - Clicking a task opens a read-only details panel (dates, owner, progress, notes, predecessors).
 - Nothing is editable, nothing is written to `localStorage` except view preferences.
 - Optional buttons, off by default: download the JSON, export PNG. XLSX export stays in the editor unless you want it in the wiki (it adds weight).
+- **As built:** PNG export is on by default (decision 4), JSON download off. View preferences are remembered per plan URL in `sessionStorage`, not `localStorage`.
 - Rendered in a **shadow root**, so wiki CSS cannot break the chart and the chart cannot leak styles into the wiki.
 - Height: fits its rows up to a maximum, then scrolls inside; a full-screen button for large plans.
 - Load failures (missing file, invalid JSON, newer format) show a readable message in place of the chart.
@@ -112,6 +114,8 @@ planning: plans/portail.gantt.json
 
 `overrides/planning.html` extends the theme's `main.html`, replaces the content block with the viewer at full width, and resolves the path with MkDocs' own `url` filter.
 
+**As built:** `extra_javascript` lists two files, `gantt-viewer.js` and the glue `gantt-mkdocs.js`. `data-height` takes a CSS length (`480px`). The `planning` path is resolved by the glue against the site root, which it reads from the theme; no base-template edit is needed. One template serves Material and the built-in themes.
+
 **C. `<iframe src="gantt-viewer.html?src=…">`** for wikis that do not allow scripts.
 
 ### 6.3 Points to get right, each covered by a test on the example site
@@ -123,9 +127,11 @@ planning: plans/portail.gantt.json
 - **Search and no-JavaScript.** The chart is invisible to the wiki search. Optional later step: a small MkDocs hook that also writes a plain task table into the page.
 - **Version skew.** The wiki's viewer may be older than the editor that saved the file; section 5's version rules cover it.
 
+**As built:** the theme follows Material's colour scheme (or Bootstrap's in the built-in themes) and maps the site's colours and font onto the viewer. Inline JSON must be in a `<template>` under Material instant navigation, which re-runs inline `<script>` elements; add `data-search-exclude` to keep it out of the search index. Material 9.8 announces its end of life for May 2027 (successor: Zensical); the glue script is the only Material-specific part.
+
 ### 6.4 Authoring workflow
 
-Open `docs/plans/x.gantt.json` in `gantt.html`, edit, save back to the same file, commit. The wiki rebuild shows the new plan. CI validates every `*.gantt.json` against the schema.
+Open `docs/plans/x.gantt.json` in `gantt.html`, edit, save back to the same file, commit. The wiki rebuild shows the new plan. CI validates every `*.gantt.json` with `gantt-validate.mjs`, which runs the real loader (it also catches cycles, which the schema cannot).
 
 ## 7. Phases
 
@@ -158,7 +164,7 @@ Each phase ends with a working `gantt.html` and green tests. No phase changes be
 ### Phase 4 — Release 1.0
 - Keyboard and screen-reader pass on the viewer; performance budget test (600 tasks) kept as a gate.
 - User documentation, changelog, versioned release with the built artifacts attached.
-- **Done when:** a tagged release exists and a wiki can adopt it by copying two files.
+- **Done when:** a tagged release exists and a wiki can adopt it by copying two files (as built: two for inline viewers in MkDocs, three with the full-page template, one for any other HTML page).
 
 Phases 1 and 2 are the bulk of the work. Phase 3 is small if 1 and 2 are done properly, and painful if they are not.
 

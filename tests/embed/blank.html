@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Embed test page</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font:
+          16px/1.5 Georgia,
+          serif;
+      }
+      .narrow {
+        width: 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Not built: served by scripts/serve.mjs at /, the bundle from /dist/. The tests add the
+     .gantt-view elements, then call GanttViewer.mountAll() (data-manual: no mount on load). -->
+    <main id="main"></main>
+    <script src="/dist/gantt-viewer.js" data-manual></script>
+  </body>
+</html>

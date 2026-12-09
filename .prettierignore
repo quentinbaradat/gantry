@@ -18,3 +18,14 @@ playwright-report/
 
 # Real files saved by the original app: kept byte for byte.
 tests/fixtures/
+
+# MkDocs integration: Python virtualenv and built sites; Jinja templates (not HTML Prettier
+# can parse); the example's plans as the editor saved them.
+integrations/mkdocs/.venv/
+integrations/mkdocs/build/
+integrations/mkdocs/example/site/
+integrations/mkdocs/example/docs/assets/
+integrations/mkdocs/overrides/
+integrations/mkdocs/example/docs/plans/
+# Plan files of the embed tests, broken ones on purpose.
+tests/embed/plans/

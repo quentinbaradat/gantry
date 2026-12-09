@@ -72,7 +72,9 @@ export const VIEWER_CHROME: Chrome = {
     <button class="btn" id="bToday" data-ic="today" data-i18n-title="bTodayTitle"><span class="tx" data-i18n="bToday"></span></button>
     <button class="btn icon" id="bDetails" data-ic="details" data-i18n-title="bDetails"></button>
     <button class="btn icon" id="bPng" data-ic="image" data-i18n-title="bPng"></button>
+    <a class="btn icon" id="bJson" data-ic="download" data-i18n-title="bJson" hidden></a>
     <button class="btn icon" id="bTheme" data-ic="moon" data-i18n-title="bTheme"></button>
+    <button class="btn icon" id="bFull" data-ic="maximize" data-i18n-title="bFullscreen" hidden></button>
   </header>`,
   gridExtras: '',
   empty: 'emptyViewer',
@@ -86,8 +88,11 @@ export function applyStrings(t: ViewStrings, root: ParentNode): void {
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = get(el.dataset.i18n);
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-html]'))
     el.innerHTML = get(el.dataset.i18nHtml);
-  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-title]'))
+  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
     el.title = get(el.dataset.i18nTitle);
+    // an icon-only button is named by its title (screen readers do not all read titles)
+    if (el.classList.contains('icon') && !el.dataset.i18nAria) el.setAttribute('aria-label', el.title);
+  }
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]'))
     el.setAttribute('aria-label', get(el.dataset.i18nAria));
   for (const el of root.querySelectorAll<HTMLInputElement>('[data-i18n-ph]'))

@@ -9,11 +9,10 @@ import { blankProject } from '../core/project';
 import { createIndex } from '../core/project-index';
 import { type Lang, type ViewStrings, strings } from '../i18n';
 import { SVG_CSS, SVG_CSS_VIEW, scopeCSS } from '../render/svg-css';
-import { type EditMarkup, ZOOMS, createViewState, type ZoomMode } from '../render/view';
+import { type EditMarkup, ZOOMS, createViewState, projectView, type ZoomMode } from '../render/view';
 import type { Ctx, Els, Lifecycle } from './context';
 import { req } from './context';
 import { onResize, renderAll } from './draw';
-import { installDrag } from './drag';
 import { installKeyboard } from './keyboard';
 import { fitProject, goToday, setAllCollapsed, setZoom } from './navigation';
 import { type ThemeMode, installTheme, toggleTheme } from './theme';
@@ -35,6 +34,7 @@ export interface Instance {
 
 function lifecycle(signal: AbortSignal, timers: Set<number>, frames: Set<number>): Lifecycle {
   return {
+    signal,
     listen(t: EventTarget, type: string, fn: (e: never) => void, o?: boolean | AddEventListenerOptions) {
       t.addEventListener(type, fn as EventListener, {
         ...(typeof o === 'object' ? o : { capture: !!o }),
@@ -129,6 +129,8 @@ export interface Assembly {
   tables?: (lang: Lang) => ViewStrings;
   /** Theme mode (default 'auto'). */
   theme?: ThemeMode;
+  /** Keys only while the focus is inside the instance (the viewer). */
+  keysNeedFocus?: boolean;
 }
 
 /**
@@ -141,25 +143,32 @@ export function createBase(
 ): { c: Ctx; inst: Instance; observeResize(): void } {
   const host = document.createElement('div');
   host.className = 'gantt';
-  host.innerHTML = `<style>${STYLES}${a.css ?? ''}</style>${shellHTML(a.chrome)}`;
+  const css = STYLES + (a.css ?? ''),
+    svgCss = scopeCSS(SVG_CSS + SVG_CSS_VIEW + (a.svgCss ?? ''));
+  // In a shadow root, one constructed style sheet shared by all the instances that have the
+  // same CSS (adoptedStyleSheets); elsewhere, <style> elements inside the instance.
+  const rootNode = container.getRootNode();
+  const shared = rootNode instanceof ShadowRoot ? sharedSheet(css + svgCss) : null;
+  if (shared && rootNode instanceof ShadowRoot && !rootNode.adoptedStyleSheets.includes(shared))
+    rootNode.adoptedStyleSheets = [...rootNode.adoptedStyleSheets, shared];
+  host.innerHTML = (shared ? '' : `<style>${css}</style><style>${svgCss}</style>`) + shellHTML(a.chrome);
   container.appendChild(host);
-  const st = document.createElement('style');
-  st.textContent = scopeCSS(SVG_CSS + SVG_CSS_VIEW + (a.svgCss ?? ''));
-  host.prepend(st);
 
   const life = new AbortController(),
     timers = new Set<number>(),
     frames = new Set<number>();
   host.lang = a.lang;
+  const blank = blankProject(todayN(), '');
   const c: Ctx = {
     t: (a.tables ?? strings)(a.lang),
     lang: a.lang,
     tables: a.tables ?? strings,
     themeMode: a.theme ?? 'auto',
-    P: blankProject(todayN(), ''),
+    keysNeedFocus: !!a.keysNeedFocus,
+    P: blank,
     idx: createIndex(),
     S: createViewState(),
-    V: { start: NaN, end: NaN },
+    V: projectView(blank),
     Win: { r0: 0, r1: 0, d0: 0, d1: 0 },
     edit: a.edit ?? null,
     host,
@@ -221,7 +230,6 @@ export function createBase(
   };
 
   installTheme(c, c.themeMode);
-  installDrag(c);
   installPointer(c);
   installKeyboard(c);
   installDetailsPanel(c);
@@ -249,6 +257,22 @@ export function setLanguage(c: Ctx, lang: Lang): void {
   c.S.panel.built = null; // rebuilt by renderAll
   c.hooks.langChanged?.();
   renderAll(c);
+}
+
+/** Constructed style sheets by CSS text (a pure cache: same text, same sheet). */
+const sheets = new Map<string, CSSStyleSheet>();
+function sharedSheet(css: string): CSSStyleSheet | null {
+  let s = sheets.get(css);
+  if (!s) {
+    try {
+      s = new CSSStyleSheet();
+      s.replaceSync(css);
+    } catch {
+      return null; // no constructable style sheets: <style> elements instead
+    }
+    sheets.set(css, s);
+  }
+  return s;
 }
 
 /** The navigation buttons both chromes have (and the viewer's PNG button). */

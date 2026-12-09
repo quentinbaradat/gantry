@@ -9,5 +9,5 @@
     "strictNullChecks": false,
     "noUncheckedIndexedAccess": false
   },
-  "include": ["**/*.ts", "../../playwright.config.ts", "../../src/viewer/assets.d.ts"]
+  "include": ["**/*.ts", "../mkdocs/**/*.ts", "../../playwright.config.ts", "../../playwright.mkdocs.config.ts", "../../src/viewer/assets.d.ts"]
 }

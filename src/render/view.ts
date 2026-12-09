@@ -5,7 +5,7 @@
 import type { DayNumber } from '../core/dates';
 import type { Project, Task } from '../core/model';
 import type { ProjectIndex } from '../core/project-index';
-import { isSummary } from '../core/project-index';
+import { isSummary, projectExtent } from '../core/project-index';
 import type { ViewStrings } from '../i18n';
 
 /** Theme colours that markup needs as values (CSS variables of the same names, resolved). */
@@ -145,10 +145,20 @@ export const createViewState = (): ViewState => ({
   lastPT: '',
 });
 
-/** Timeline range (day numbers, end excluded); NaN before the first render. */
+/**
+ * Timeline range (day numbers, end excluded). Always set: a new document gets
+ * projectView() before anything is laid out (the marker pills and the header height depend
+ * on it), and renders only ever grow it.
+ */
 export interface ViewRange {
   start: DayNumber;
   end: DayNumber;
+}
+
+/** The initial range for a document: 45 days before it, 90 after (renders grow it to the viewport). */
+export function projectView(P: Project): ViewRange {
+  const e = projectExtent(P);
+  return { start: e.min - 45, end: e.max + 90 };
 }
 
 /** Rows (r0..r1, end excluded) and days (d0..d1) currently in the DOM. */

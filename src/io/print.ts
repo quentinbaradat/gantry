@@ -1,4 +1,4 @@
-/** Print: the active instance replaces the page by a full-width SVG of the whole timeline. */
+/** Print: the active instance replaces the page by a full-width SVG of the whole timeline, always light (paper). */
 import { projectExtent } from '../core/project-index';
 import { clamp, esc } from '../core/text';
 import { buildExportSVG } from '../render/export-svg';
@@ -11,7 +11,7 @@ export function installPrint(c: Ctx): void {
     const e = projectExtent(c.P),
       days = e.max - e.min + 12;
     const ppd = clamp(1250 / days, 0.5, 40);
-    const { svg } = buildExportSVG(c, ppd);
+    const { svg } = buildExportSVG(c, ppd, { light: true });
     root.className = c.S.rows.length <= 42 ? 'fit' : '';
     root.innerHTML = `<h1>${esc(c.P.name)}</h1>` + svg;
   });

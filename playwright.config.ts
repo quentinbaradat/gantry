@@ -22,6 +22,14 @@ export default defineConfig({
     ['html', { open: 'never' }],
     ['./tests/e2e/parity/check-count-reporter.ts'],
   ],
+  // The embed checks (tests/e2e/embed.spec.ts) need http: fetch() of a plan file is refused
+  // from file://. A zero-dependency static server over the repository (scripts/serve.mjs).
+  webServer: {
+    command: 'node scripts/serve.mjs 8931 /=.',
+    url: 'http://127.0.0.1:8931/tests/embed/blank.html',
+    reuseExistingServer: !process.env.CI,
+    stdout: 'ignore',
+  },
   use: {
     // Pages are created by helpers.fresh() with the legacy settings (1500x860, fr-FR,
     // Europe/Paris), not by the `page` fixture. Tracing is off: it skews the timing checks

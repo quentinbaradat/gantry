@@ -53,7 +53,7 @@ Example:
 
 ## Exports
 
-The PNG export, the print view and `buildExportSVG` draw with the colours the instance shows: the theme in use, with the tokens resolved to values. A dark instance exports a dark image. The exported SVG is standalone. Its CSS is unscoped, and its colours are written in as values (`--bg:#…` on the `svg`), so it renders the same anywhere. The chart text in an export uses the built-in font stack, not `--gantt-font-family`, because pill widths are measured with it.
+The PNG export and `buildExportSVG` draw with the colours the instance shows: the theme in use, with the tokens resolved to values. A dark instance exports a dark image. Printing is always light (paper): the editor's print view and the embed's print pages use the light colours whatever the theme (`buildExportSVG(c, ppd, { light: true })`). Translucent token values (Material for MkDocs uses `hsla()` colours) are laid over the surface colour when resolved. The exported SVG is standalone. Its CSS is unscoped, and its colours are written in as values (`--bg:#…` on the `svg`), so it renders the same anywhere. The chart text in an export uses the built-in font stack, not `--gantt-font-family`, because pill widths are measured with it.
 
 ## Isolation from the host page
 

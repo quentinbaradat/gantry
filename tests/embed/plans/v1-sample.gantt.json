@@ -1,0 +1,410 @@
+{
+  "format": "gantt-planner",
+  "version": 1,
+  "name": "Refonte du portail client",
+  "start": "2026-11-23",
+  "description": "Exemple de planning : refonte du portail client, du cadrage à la mise en production.",
+  "settings": {
+    "workingDays": false,
+    "autoPush": true,
+    "showToday": true
+  },
+  "tasks": [
+    {
+      "id": "g1",
+      "name": "Cadrage",
+      "kind": "group",
+      "parent": null,
+      "owner": "Claire Morel",
+      "start": "2026-11-23",
+      "end": "2026-12-11",
+      "progress": 80,
+      "color": "#4F6BC8",
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t11",
+      "name": "Recueil des besoins",
+      "kind": "task",
+      "parent": "g1",
+      "owner": "Claire Morel",
+      "start": "2026-11-23",
+      "end": "2026-11-29",
+      "progress": 100,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t12",
+      "name": "Ateliers métiers",
+      "kind": "task",
+      "parent": "g1",
+      "owner": "Hugo Lefèvre",
+      "start": "2026-11-30",
+      "end": "2026-12-08",
+      "progress": 78,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t121",
+      "name": "Atelier ventes",
+      "kind": "task",
+      "parent": "t12",
+      "owner": "Hugo Lefèvre",
+      "start": "2026-11-30",
+      "end": "2026-12-03",
+      "progress": 100,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t122",
+      "name": "Atelier logistique",
+      "kind": "task",
+      "parent": "t12",
+      "owner": "Inès Roche",
+      "start": "2026-12-04",
+      "end": "2026-12-08",
+      "progress": 60,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t13",
+      "name": "Note de cadrage",
+      "kind": "task",
+      "parent": "g1",
+      "owner": "Claire Morel",
+      "start": "2026-12-09",
+      "end": "2026-12-11",
+      "progress": 40,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "m1",
+      "name": "Cadrage validé",
+      "kind": "milestone",
+      "parent": "g1",
+      "owner": "Claire Morel",
+      "start": "2026-12-11",
+      "end": "2026-12-11",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "g2",
+      "name": "Conception",
+      "kind": "group",
+      "parent": null,
+      "owner": "Nadia Benali",
+      "start": "2026-12-14",
+      "end": "2027-01-01",
+      "progress": 12,
+      "color": "#2E9E8F",
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t21",
+      "name": "Maquettes UX",
+      "kind": "task",
+      "parent": "g2",
+      "owner": "Nadia Benali",
+      "start": "2026-12-14",
+      "end": "2026-12-25",
+      "progress": 15,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": true
+    },
+    {
+      "id": "t22",
+      "name": "Architecture technique",
+      "kind": "task",
+      "parent": "g2",
+      "owner": "Paul Girard",
+      "start": "2026-12-14",
+      "end": "2026-12-22",
+      "progress": 20,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t23",
+      "name": "Spécifications détaillées",
+      "kind": "task",
+      "parent": "g2",
+      "owner": "Nadia Benali",
+      "start": "2026-12-23",
+      "end": "2027-01-01",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "g3",
+      "name": "Réalisation",
+      "kind": "group",
+      "parent": null,
+      "owner": "Paul Girard",
+      "start": "2027-01-04",
+      "end": "2027-02-04",
+      "progress": 0,
+      "color": "#D2933A",
+      "notes": "",
+      "collapsed": true,
+      "pinned": false
+    },
+    {
+      "id": "t31",
+      "name": "API",
+      "kind": "task",
+      "parent": "g3",
+      "owner": "Paul Girard",
+      "start": "2027-01-04",
+      "end": "2027-01-28",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t311",
+      "name": "Authentification",
+      "kind": "task",
+      "parent": "t31",
+      "owner": "Lucas Petit",
+      "start": "2027-01-04",
+      "end": "2027-01-13",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t312",
+      "name": "Catalogue produits",
+      "kind": "task",
+      "parent": "t31",
+      "owner": "Paul Girard",
+      "start": "2027-01-14",
+      "end": "2027-01-28",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": true
+    },
+    {
+      "id": "t32",
+      "name": "Interface web",
+      "kind": "task",
+      "parent": "g3",
+      "owner": "Sarah Vidal",
+      "start": "2027-01-07",
+      "end": "2027-02-04",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t33",
+      "name": "Intégration continue",
+      "kind": "task",
+      "parent": "g3",
+      "owner": "Lucas Petit",
+      "start": "2027-01-29",
+      "end": "2027-02-04",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "g4",
+      "name": "Recette et déploiement",
+      "kind": "group",
+      "parent": null,
+      "owner": "Claire Morel",
+      "start": "2027-02-05",
+      "end": "2027-02-26",
+      "progress": 0,
+      "color": "#C75F7E",
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t41",
+      "name": "Tests de bout en bout",
+      "kind": "task",
+      "parent": "g4",
+      "owner": "Inès Roche",
+      "start": "2027-02-05",
+      "end": "2027-02-14",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t42",
+      "name": "Recette client",
+      "kind": "task",
+      "parent": "g4",
+      "owner": "Claire Morel",
+      "start": "2027-02-15",
+      "end": "2027-02-24",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "t43",
+      "name": "Formation des équipes",
+      "kind": "task",
+      "parent": "g4",
+      "owner": "Hugo Lefèvre",
+      "start": "2027-02-19",
+      "end": "2027-02-25",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    },
+    {
+      "id": "m2",
+      "name": "Mise en production",
+      "kind": "milestone",
+      "parent": "g4",
+      "owner": "Paul Girard",
+      "start": "2027-02-26",
+      "end": "2027-02-26",
+      "progress": 0,
+      "color": null,
+      "notes": "",
+      "collapsed": false,
+      "pinned": false
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "dt11t121",
+      "from": "t11",
+      "to": "t121"
+    },
+    {
+      "id": "dt122t13",
+      "from": "t122",
+      "to": "t13"
+    },
+    {
+      "id": "dt13m1",
+      "from": "t13",
+      "to": "m1"
+    },
+    {
+      "id": "dm1t21",
+      "from": "m1",
+      "to": "t21"
+    },
+    {
+      "id": "dm1t22",
+      "from": "m1",
+      "to": "t22"
+    },
+    {
+      "id": "dt22t23",
+      "from": "t22",
+      "to": "t23"
+    },
+    {
+      "id": "dt23t311",
+      "from": "t23",
+      "to": "t311"
+    },
+    {
+      "id": "dt311t312",
+      "from": "t311",
+      "to": "t312"
+    },
+    {
+      "id": "dt312t33",
+      "from": "t312",
+      "to": "t33"
+    },
+    {
+      "id": "dt33t41",
+      "from": "t33",
+      "to": "t41"
+    },
+    {
+      "id": "dt41t42",
+      "from": "t41",
+      "to": "t42"
+    },
+    {
+      "id": "dt42m2",
+      "from": "t42",
+      "to": "m2"
+    }
+  ],
+  "markers": [
+    {
+      "id": "mk1",
+      "label": "Kick-off",
+      "date": "2026-11-23",
+      "end": null,
+      "color": "#8A6BBF",
+      "style": "solid"
+    },
+    {
+      "id": "mk2",
+      "label": "Revue client",
+      "date": "2027-01-04",
+      "end": null,
+      "color": "#CF7148",
+      "style": "dashed"
+    },
+    {
+      "id": "mk3",
+      "label": "Congés équipe",
+      "date": "2027-01-18",
+      "end": "2027-01-24",
+      "color": "#667489",
+      "style": "dotted"
+    }
+  ]
+}
