@@ -2,13 +2,15 @@
 
 A Gantt planning tool delivered as one self-contained HTML file (French UI). It opens from disk with no server and no network access, edits a plan, saves and opens it as JSON, autosaves in the browser's `localStorage`, and exports PNG, CSV and XLSX or prints.
 
+Project files (`.gantt.json`) are written in format 2, described by `gantt.schema.json` (shipped next to the page in `dist/`). Format 1 files and autosaves from earlier versions still open; the earlier versions cannot open format 2 files. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-file-format).
+
 ## Build
 
 Requires Node 22.12 or later. Run `npm install` once (build and test tools only; the page has no runtime dependency).
 
 ```sh
 npm run dev      # dev server on src/ (opens /app/index.html), reloads on change
-npm run build    # vite build -> dist/gantt.html, one self-contained file
+npm run build    # vite build -> dist/gantt.html, one self-contained file, and dist/gantt.schema.json
 ```
 
 The code is TypeScript in `src/core`, `src/render` and `src/app`, plus the not-yet-migrated original script in `src/legacy`, bundled as one module. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers, the legacy scope and how to move code out of it.
@@ -17,7 +19,7 @@ The code is TypeScript in `src/core`, `src/render` and `src/app`, plus the not-y
 
 ## Tests
 
-Unit tests use Vitest in Node (`tests/unit/`). Browser tests use Playwright Test (`tests/e2e/`) against `dist/gantt.html` opened from `file://` (built automatically; set `GANTT_URL` to a URL or a path to test another page, e.g. `GANTT_URL=reference/gantt-0.html`).
+Unit tests use Vitest in Node (`tests/unit/`); file fixtures are in `tests/fixtures/`. Browser tests use Playwright Test (`tests/e2e/`) against `dist/gantt.html` opened from `file://` (built automatically; set `GANTT_URL` to a URL or a path to test another page, e.g. `GANTT_URL=reference/gantt-0.html`).
 
 ```sh
 npx playwright install firefox webkit   # once; the chrome and msedge projects use the installed Chrome and Edge
@@ -29,7 +31,7 @@ npm run test:e2e:webkit  # one project (also :chrome, :msedge, :firefox)
 npm run test:perf        # only the @perf timing budgets
 ```
 
-- The suite is the 234 checks of the original script (229 outside Chromium: touch input and PDF need Chromium and are reported as skipped). Each check is a named soft assertion; a reporter prints, per project, the checks run per section against `tests/e2e/parity/legacy-checks.json` and the console errors.
+- The suite is the 234 checks of the original script (229 outside Chromium: touch input and PDF need Chromium and are reported as skipped), plus checks added since (format 1 compatibility). Each check is a named soft assertion; a reporter prints, per project, the checks run per legacy section against `tests/e2e/parity/legacy-checks.json`, the added checks apart, and the console errors.
 - Specs reach the page only through `window.ganttApp`, a test and debug surface (`src/app/debug-api.ts`), not a public API.
 - It runs on one worker: the drags use real pointer input and two checks are timing budgets.
 - `@perf`: 600-task full render (median < 40 ms) and drag work per frame (p95 < 10 ms). `PERF_SLACK` multiplies both (CI uses 2). The test retries twice; a pass after a retry shows as flaky.

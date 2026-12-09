@@ -41,7 +41,7 @@ function boot() {
   bindToolbar();
   S.gw = clamp(Math.round(innerWidth * .42), 200, 640);
   let saved = null;
-  try { const raw = localStorage.getItem(LS_KEY); if (raw) saved = JSON.parse(raw); } catch { saved = null; }
+  try { const raw = localStorage.getItem(LS_KEY) ?? localStorage.getItem(LS_KEY_V1); if (raw) saved = JSON.parse(raw); } catch { saved = null; }
   let doc = null;
   if (saved && saved.doc) { try { doc = deserialize(saved.doc); } catch { doc = null; } }
   if (doc) {

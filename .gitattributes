@@ -13,3 +13,6 @@
 # reference/gantt-0.html is the original single file, kept as a baseline: stored and
 # checked out exactly as is, never normalised.
 reference/** -text
+
+# Files saved by the original app (fixtures): kept byte for byte.
+tests/fixtures/** -text

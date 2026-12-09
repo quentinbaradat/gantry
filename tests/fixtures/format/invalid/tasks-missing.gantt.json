@@ -1,0 +1,20 @@
+{
+  "format": "gantt-planner",
+  "version": 2,
+  "name": "Corpus",
+  "start": "2026-01-05",
+  "dependencies": [
+    {
+      "id": "d1",
+      "from": "a",
+      "to": "b"
+    }
+  ],
+  "markers": [
+    {
+      "id": "k",
+      "label": "K",
+      "date": "2026-01-07"
+    }
+  ]
+}

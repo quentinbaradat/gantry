@@ -12,3 +12,6 @@ tests/legacy/
 tests/tools/
 test-results/
 playwright-report/
+
+# Real files saved by the original app: kept byte for byte.
+tests/fixtures/

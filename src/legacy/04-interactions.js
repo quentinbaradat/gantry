@@ -286,14 +286,8 @@ function startDepDrag(from, e) {
     commit() { if (!this.tg) return; if (this.err) return toast(this.err, true); addDep(from.id, this.tg.id); },
   }, e, chart);
 }
-function depError(a, b) {
-  if (isSummary(a) || isSummary(b)) return 'Les liens se créent entre tâches ou jalons, pas sur les groupes.';
-  if (b.start == null || a.start == null) return "Cette tâche n'a pas encore de dates.";
-  if (P.deps.some(d => d.from === a.id && d.to === b.id)) return 'Ce lien existe déjà.';
-  if (wouldCycle(a.id, b.id)) return 'Ce lien créerait une boucle de dépendances.';
-  return null;
-}
-function addDep(from, to) { mutate(() => { P.deps.push({ id: newId('d'), from, to }); reindex(); pushFrom([from]); }); }
+function depError(a, b) { const e = CMD.dependencyError(P, idx, a, b); return e && messageFr(e); }
+function addDep(from, to) { mutate(() => CMD.addDependency(P, idx, from, to, newId)); }
 function selectDep(id, e) {
   flushFocus(); S.sel.clear(); S.selMarker = null; S.selDep = id; refreshSelection(); openLinkPop(id, e.clientX, e.clientY);
 }

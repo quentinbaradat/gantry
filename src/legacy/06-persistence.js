@@ -1,77 +1,9 @@
 /* ============================================================
    6. PERSISTENCE : JSON files, autosave, CSV / XLSX / PNG export
    ============================================================ */
-function serialize() {
-  return JSON.stringify({
-    format: FORMAT, version: SCHEMA_VERSION, name: P.name, start: iso(P.start), description: P.description,
-    settings: { workingDays: !!P.settings.workingDays, autoPush: !!P.settings.autoPush, showToday: !!P.settings.showToday },
-    tasks: P.tasks.map(t => ({ id: t.id, name: t.name, kind: t.kind, parent: t.parent, owner: t.owner, start: iso(t.start), end: iso(t.end), progress: t.progress, color: t.color, notes: t.notes, collapsed: !!t.collapsed, pinned: !!t.pinned })),
-    dependencies: P.deps.map(d => ({ id: d.id, from: d.from, to: d.to })),
-    markers: P.markers.map(m => ({ id: m.id, label: m.label, date: iso(m.date), end: iso(m.end), color: m.color, style: m.style })),
-  }, null, 2);
-}
+function serialize() { return FMT.writeProject(P); }
 /** Strict validation: throws an Error with a user-readable French message. */
-function deserialize(text) {
-  let o;
-  try { o = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error("Ce fichier n'est pas un JSON valide."); }
-  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error("Ce fichier ne contient pas de projet Gantt.");
-  if (typeof o.version !== 'number') throw new Error("Champ « version » manquant : ce fichier n'est pas un projet Gantt.");
-  if (o.version > SCHEMA_VERSION) throw new Error(`Ce fichier utilise la version ${o.version} du format, plus récente que celle prise en charge (${SCHEMA_VERSION}).`);
-  if (o.version < 1 || !Number.isInteger(o.version)) throw new Error(`Version de format invalide : ${o.version}.`);
-  if (!Array.isArray(o.tasks)) throw new Error("La liste « tasks » est manquante.");
-  const date = (v, where, nullable) => { if (v == null) { if (nullable) return null; throw new Error(`Date manquante : ${where}.`); } const n = parseIso(v); if (n === undefined) throw new Error(`Date invalide « ${v} » : ${where}.`); return n; };
-  const ids = new Set();
-  const tasks = o.tasks.map((t, i) => {
-    const where = `tâche n° ${i + 1}`;
-    if (!t || typeof t !== 'object') throw new Error(`Élément invalide : ${where}.`);
-    if (typeof t.id !== 'string' || !t.id) throw new Error(`Identifiant manquant : ${where}.`);
-    if (ids.has(t.id)) throw new Error(`Identifiant en double « ${t.id} ».`);
-    ids.add(t.id);
-    if (typeof t.name !== 'string') throw new Error(`Nom manquant : ${where}.`);
-    const kind = t.kind ?? 'task';
-    if (!['task', 'group', 'milestone'].includes(kind)) throw new Error(`Type inconnu « ${kind} » : ${where}.`);
-    const start = date(t.start, where, true); let end = date(t.end, where, true);
-    if ((start == null) !== (end == null)) throw new Error(`Début et fin doivent être renseignés ensemble : ${where}.`);
-    if (start != null && end < start) throw new Error(`La fin précède le début : ${where}.`);
-    if (kind === 'milestone') end = start;
-    const pr = t.progress == null ? 0 : Number(t.progress);
-    if (!Number.isFinite(pr)) throw new Error(`Avancement invalide : ${where}.`);
-    return { id: t.id, name: t.name, kind, parent: t.parent ?? null, owner: String(t.owner ?? ''), start, end, progress: clamp(Math.round(pr), 0, 100), color: HEX.test(t.color || '') ? t.color : null, notes: String(t.notes ?? ''), collapsed: !!t.collapsed, pinned: !!t.pinned };
-  });
-  const byId = new Map(tasks.map(t => [t.id, t]));
-  for (const t of tasks) {
-    if (t.parent != null && !byId.has(t.parent)) throw new Error(`Parent introuvable pour la tâche « ${t.name} ».`);
-    if (t.parent != null && byId.get(t.parent).kind === 'milestone') throw new Error(`Un jalon ne peut pas avoir de sous-tâches (« ${t.name} »).`);
-    const seen = new Set(); let c = t;
-    while (c && c.parent != null) { if (seen.has(c.id)) throw new Error(`Hiérarchie circulaire autour de « ${t.name} ».`); seen.add(c.id); c = byId.get(c.parent); }
-  }
-  const rawDeps = o.dependencies ?? [];
-  if (!Array.isArray(rawDeps)) throw new Error("La liste « dependencies » est invalide.");
-  const depIds = new Set();
-  const deps = rawDeps.map((d, i) => {
-    if (!d || typeof d.from !== 'string' || typeof d.to !== 'string' || !byId.has(d.from) || !byId.has(d.to)) throw new Error(`Dépendance n° ${i + 1} invalide : tâche introuvable.`);
-    const id = typeof d.id === 'string' && d.id && !depIds.has(d.id) ? d.id : newId('d'); depIds.add(id);
-    return { id, from: d.from, to: d.to };
-  });
-  const adj = new Map(); deps.forEach(d => { if (!adj.has(d.from)) adj.set(d.from, []); adj.get(d.from).push(d.to); });
-  const state = new Map();
-  const visit = n => { state.set(n, 1); for (const m of adj.get(n) || []) { if (state.get(m) === 1) throw new Error('Le fichier contient une boucle de dépendances.'); if (!state.get(m)) visit(m); } state.set(n, 2); };
-  for (const t of tasks) if (!state.get(t.id)) visit(t.id);
-  const rawM = o.markers ?? [];
-  if (!Array.isArray(rawM)) throw new Error("La liste « markers » est invalide.");
-  const mkIds = new Set();
-  const markers = rawM.map((m, i) => {
-    const where = `repère n° ${i + 1}`;
-    if (!m || typeof m !== 'object') throw new Error(`Élément invalide : ${where}.`);
-    const dt = date(m.date, where, false), en = date(m.end, where, true);
-    if (en != null && en < dt) throw new Error(`Plage invalide : ${where}.`);
-    const id = typeof m.id === 'string' && m.id && !mkIds.has(m.id) ? m.id : newId('mk'); mkIds.add(id);
-    return { id, label: String(m.label ?? 'Repère'), date: dt, end: en, color: HEX.test(m.color || '') ? m.color : PALETTE[0], style: ['solid', 'dashed', 'dotted'].includes(m.style) ? m.style : 'solid' };
-  });
-  const st = o.start != null ? date(o.start, 'début du projet', false) : todayN();
-  const s = o.settings || {};
-  return { version: SCHEMA_VERSION, name: String(o.name ?? 'Sans titre'), start: st, description: String(o.description ?? ''), settings: { workingDays: !!s.workingDays, autoPush: s.autoPush !== false, showToday: s.showToday !== false }, tasks, deps, markers };
-}
+function deserialize(text) { return FMT.readProject(text, { today: todayN(), newId }); }
 const safeName = () => (P.name || 'projet').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'projet';
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 const markSaved = () => { S.savedCanon = canon(); setDirtyUI(); flushAutosave(); };

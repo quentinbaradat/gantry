@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gantt planner project, format version 2",
+  "description": "A .gantt.json file as written by the app (format 2). Rules a schema cannot express are checked by the app when it opens the file: task ids are unique, a parent is the id of a task that is not a milestone, the hierarchy and the dependencies have no cycle, a dependency joins two existing tasks, start and end are both set or both null, end >= start. Unknown fields are allowed and ignored. Absent optional fields take the default given here.",
+  "type": "object",
+  "required": ["format", "version", "tasks"],
+  "properties": {
+    "format": { "const": "gantt-planner" },
+    "version": { "const": 2 },
+    "name": { "type": "string", "default": "Sans titre" },
+    "start": {
+      "$ref": "#/$defs/date",
+      "description": "Start of the project. Absent: the day the file is opened."
+    },
+    "description": { "type": "string", "default": "" },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "workingDays": { "type": "boolean", "default": false },
+        "autoPush": { "type": "boolean", "default": true },
+        "showToday": { "type": "boolean", "default": true }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "description": "In plan order; the hierarchy comes from parent.",
+      "items": { "$ref": "#/$defs/task" }
+    },
+    "dependencies": { "type": "array", "items": { "$ref": "#/$defs/dependency" }, "default": [] },
+    "markers": { "type": "array", "items": { "$ref": "#/$defs/marker" }, "default": [] },
+    "view": {
+      "type": "object",
+      "description": "View state saved with the plan. Ids of unknown tasks are ignored.",
+      "properties": {
+        "collapsed": { "$ref": "#/$defs/idList" },
+        "pinned": { "$ref": "#/$defs/idList" }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "description": "A day, YYYY-MM-DD, year 0100 or later.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(0[1-9]|[1-9][0-9])[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+    },
+    "nullableDate": { "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "idList": { "type": "array", "items": { "type": "string" } },
+    "task": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "kind": { "enum": ["task", "group", "milestone"], "default": "task" },
+        "parent": { "type": ["string", "null"], "default": null },
+        "owner": { "type": "string", "default": "" },
+        "start": {
+          "$ref": "#/$defs/nullableDate",
+          "description": "First day. Null for an undated task; written null for summaries (groups and tasks with children), whose dates come from their children."
+        },
+        "end": {
+          "$ref": "#/$defs/nullableDate",
+          "description": "Last day, included. A milestone's end is its start."
+        },
+        "progress": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+        "color": { "anyOf": [{ "$ref": "#/$defs/color" }, { "type": "null" }], "default": null },
+        "notes": { "type": "string", "default": "" }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "description": "Finish-to-start: `to` starts after `from` ends. A missing or repeated id is replaced.",
+      "required": ["from", "to"],
+      "properties": {
+        "id": { "type": "string" },
+        "from": { "type": "string" },
+        "to": { "type": "string" }
+      }
+    },
+    "marker": {
+      "type": "object",
+      "description": "A dated line, or a band when end is set. A missing or repeated id is replaced.",
+      "required": ["date"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string", "default": "Repère" },
+        "date": { "$ref": "#/$defs/date" },
+        "end": { "$ref": "#/$defs/nullableDate" },
+        "color": { "$ref": "#/$defs/color", "default": "#4F6BC8" },
+        "style": { "enum": ["solid", "dashed", "dotted"], "default": "solid" }
+      }
+    }
+  }
+}

@@ -20,7 +20,7 @@ test('Save / reload / open round-trip', async ({ browser }, info) => {
   eq(await page.evaluate(() => [window.__pickers, window.__writes.length]), [1, 2], 'second save overwrites without a picker');
   const json = await page.evaluate(() => window.__writes.at(-1)) as string;
   writeFileSync(out('saved.gantt.json'), json);
-  const doc = JSON.parse(json); eq(doc.version, 1, 'schema version in file');
+  const doc = JSON.parse(json); eq(doc.version, 2, 'schema version in file'); // format 2 since milestone 2 (was 1)
   ok(/^\d{4}-\d{2}-\d{2}$/.test(doc.tasks[1].start), 'file dates are ISO');
   // Reload: autosave restores
   await page.reload(); await page.waitForTimeout(250);

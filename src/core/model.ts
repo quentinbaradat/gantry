@@ -1,8 +1,6 @@
 /**
  * The plan as held in memory (dates are day numbers) and as written to a file
- * (dates are ISO strings). These types describe what src/legacy produces today
- * (blankProject, mkTask, deserialize, serialize); the legacy code does not use
- * them yet, new code should.
+ * (dates are ISO strings). Reading and writing files: format.ts.
  */
 import type { DayNumber } from './dates';
 
@@ -74,8 +72,8 @@ export interface Project {
 }
 
 /**
- * A `.gantt.json` file, version 1, as serialize() writes it (dates as YYYY-MM-DD).
- * deserialize() also accepts files without `format`, and fills in missing optional fields.
+ * A `.gantt.json` file, version 1, as the app wrote it before format 2 (dates as
+ * YYYY-MM-DD). Still read (migrated to version 2), no longer written.
  */
 export interface ProjectFileV1 {
   format: 'gantt-planner';
@@ -87,4 +85,25 @@ export interface ProjectFileV1 {
   tasks: (Omit<Task, 'start' | 'end'> & { start: string | null; end: string | null })[];
   dependencies: Dependency[];
   markers: (Omit<Marker, 'date' | 'end'> & { date: string; end: string | null })[];
+}
+
+/**
+ * A `.gantt.json` file, version 2, as format.ts writes it. Summaries are written with
+ * null dates and progress 0 (derived); folding and pinning are in `view`.
+ * The full rules, with the optional fields and their defaults: gantt.schema.json.
+ */
+export interface ProjectFileV2 {
+  format: 'gantt-planner';
+  version: 2;
+  name: string;
+  start: string;
+  description: string;
+  settings: ProjectSettings;
+  tasks: (Omit<Task, 'start' | 'end' | 'collapsed' | 'pinned'> & {
+    start: string | null;
+    end: string | null;
+  })[];
+  dependencies: Dependency[];
+  markers: (Omit<Marker, 'date' | 'end'> & { date: string; end: string | null })[];
+  view: { collapsed: string[]; pinned: string[] };
 }

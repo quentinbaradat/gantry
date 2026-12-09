@@ -6,6 +6,7 @@
 //
 // A section is the nearest enclosing test.step named after a legacy section, or else
 // the test title. Only the last retry of a test is counted.
+// Checks of tests that are not legacy sections (added since the port) are counted apart.
 // Set PARITY_STRICT=1 to fail the run when a project that ran every section differs.
 import type { FullConfig, Reporter, Suite, TestCase, TestResult, TestStep, FullResult } from '@playwright/test/reporter';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -19,7 +20,7 @@ const baseName = (n: string) => n.replace(/ \[\d+\/\d+\]$/, '');
 
 export default class CheckCountReporter implements Reporter {
   private outDir = 'test-results';
-  private runs = new Map<string, { project: string; checks: Pair[]; failed: number; skippedSteps: string[]; test: TestCase; result?: TestResult }>();
+  private runs = new Map<string, { project: string; checks: Pair[]; failed: number; extra: number; extraFailed: number; skippedSteps: string[]; test: TestCase; result?: TestResult }>();
 
   onBegin(config: FullConfig, _suite: Suite) {
     this.outDir = config.projects[0]?.outputDir ?? this.outDir;
@@ -27,7 +28,7 @@ export default class CheckCountReporter implements Reporter {
 
   onTestBegin(test: TestCase, result: TestResult) {
     // a retry starts over
-    this.runs.set(test.id, { project: test.parent.project()?.name ?? '?', checks: [], failed: 0, skippedSteps: [], test, result });
+    this.runs.set(test.id, { project: test.parent.project()?.name ?? '?', checks: [], failed: 0, extra: 0, extraFailed: 0, skippedSteps: [], test, result });
   }
 
   onStepEnd(test: TestCase, _result: TestResult, step: TestStep) {
@@ -36,6 +37,7 @@ export default class CheckCountReporter implements Reporter {
     if (step.category !== 'expect') return;
     let section = test.title;
     for (let s: TestStep | undefined = step.parent; s; s = s.parent) if (s.category === 'test.step' && SECTIONS.includes(s.title)) { section = s.title; break; }
+    if (!SECTIONS.includes(section)) { run.extra++; if (step.error) run.extraFailed++; return; }
     run.checks.push([section, baseName(step.title)]);
     if (step.error) run.failed++;
   }
@@ -71,7 +73,9 @@ export default class CheckCountReporter implements Reporter {
       const total = got.length, refTotal = ref.length, failedChecks = runs.reduce((a, r) => a + r.failed, 0);
       const verdict = !complete ? 'PARTIAL RUN (some sections did not run)' : same ? 'PARITY OK' : 'PARITY MISMATCH';
       if (complete && !same) strictFail = true;
+      const extra = runs.reduce((a, r) => a + r.extra, 0), extraFailed = runs.reduce((a, r) => a + r.extraFailed, 0);
       lines.push('', `Checks per legacy section, project ${project}: ${total} run (legacy ${refTotal}), ${failedChecks} failed. ${verdict}`);
+      lines.push(`  + ${extra} checks outside the legacy sections, ${extraFailed} failed`);
       const w = Math.max(...SECTIONS.map((s) => s.length));
       for (const r of rows) lines.push(`  ${r.section.padEnd(w)}  legacy ${String(r.legacy).padStart(3)}  port ${r.port === null ? '  -' : String(r.port).padStart(3)}  ${r.names}`);
       const consoleMsgs = [...new Set(runs.flatMap((r) => (r.result?.annotations ?? r.test.annotations).filter((a) => a.type === 'console').map((a) => a.description ?? '')))];
@@ -80,7 +84,7 @@ export default class CheckCountReporter implements Reporter {
       for (const m of measures) lines.push(`  ${m}`);
       for (const s of skips) lines.push(`  skipped: ${s}`);
       lines.push(`  console errors: ${consoleMsgs.length ? consoleMsgs.join(' | ') : 'none'}`);
-      summary[project] = { total, legacy: refTotal, failedChecks, verdict, rows, console: consoleMsgs, measures, skips };
+      summary[project] = { total, legacy: refTotal, failedChecks, extra, extraFailed, verdict, rows, console: consoleMsgs, measures, skips };
     }
     console.log(lines.join('\n'));
     try { mkdirSync(this.outDir, { recursive: true }); writeFileSync(join(this.outDir, 'check-counts.json'), JSON.stringify(summary, null, 2)); } catch { /* report only */ }

@@ -70,7 +70,7 @@ test('Pinned rows', async ({ browser }, info) => {
   await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }))); await page.waitForTimeout(40);
   eq(await pins(), ['g1', 't21'], 'Ctrl+P (print) does not toggle the pin');
   const json = await page.evaluate(() => { ganttApp.flushAutosave(); return ganttApp.serialize(); }) as string;
-  ok(JSON.parse(json).tasks.find((t: any) => t.id === 't21').pinned === true, 'pin is saved in the file');
+  ok(JSON.parse(json).view.pinned.includes('t21'), 'pin is saved in the file'); // format 2: view.pinned (was tasks[].pinned)
   await page.reload(); await page.waitForTimeout(250);
   eq(await pins(), ['g1', 't21'], 'pins survive a reload');
   eq(await page.evaluate(() => ganttApp.serialize()), json, 'project identical after reload with pins');

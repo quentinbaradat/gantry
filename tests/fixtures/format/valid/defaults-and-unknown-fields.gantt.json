@@ -1,0 +1,70 @@
+{
+  "$schema": "./gantt.schema.json",
+  "format": "gantt-planner",
+  "version": 2,
+  "futureField": {
+    "x": 1
+  },
+  "tasks": [
+    {
+      "id": "g",
+      "name": "Phase",
+      "kind": "group",
+      "extra": true
+    },
+    {
+      "id": "a",
+      "name": "A",
+      "parent": "g",
+      "start": "2026-01-05",
+      "end": "2026-01-05"
+    },
+    {
+      "id": "m",
+      "name": "M",
+      "kind": "milestone",
+      "start": "2026-01-06",
+      "end": "2026-01-20"
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "a",
+      "to": "m"
+    },
+    {
+      "id": "",
+      "from": "g",
+      "to": "m",
+      "note": "x"
+    }
+  ],
+  "markers": [
+    {
+      "date": "2026-01-05"
+    },
+    {
+      "id": "k",
+      "date": "2026-01-05",
+      "end": null
+    },
+    {
+      "id": "k",
+      "date": "2026-01-06",
+      "end": "2026-01-08",
+      "style": "dotted",
+      "color": "#ABCDEF"
+    }
+  ],
+  "settings": {
+    "workingDays": true
+  },
+  "view": {
+    "collapsed": [
+      "g",
+      "unknown"
+    ],
+    "pinned": [],
+    "other": 1
+  }
+}
