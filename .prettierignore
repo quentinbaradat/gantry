@@ -2,8 +2,6 @@
 dist/
 dist-test/
 tests/pages/*.html
-reference/
-gantt.html
 PLAN.md
 package-lock.json
 src/app/index.html

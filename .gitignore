@@ -1,7 +1,5 @@
 node_modules/
 dist/
-# The original single file, as it was at the root: a copy of reference/gantt-0.html
-/gantt.html
 
 # Browser test output (Playwright Test: per-test screenshots, downloads, check-counts.json)
 test-results/

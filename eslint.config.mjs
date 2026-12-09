@@ -9,7 +9,6 @@ export default tseslint.config(
     ignores: [
       'dist/**',
       'dist-test/**',
-      'reference/**',
       'gantt.html',
       'tests/e2e/**',
       'tests/tools/**',

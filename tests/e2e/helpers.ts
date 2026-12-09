@@ -14,24 +14,12 @@ const ROOT = join(import.meta.dirname, '..', '..');
 
 /**
  * Page under test: the built dist/gantt.html (built by global-setup), or GANTT_URL, a URL
- * or a file path relative to the repository root (e.g. GANTT_URL=reference/gantt-0.html).
+ * or a file path relative to the repository root, to run the editor checks against another
+ * build of the editor (a release download, a served copy). The checks that need the test
+ * pages or the other bundles of the current sources skip themselves then.
  */
 export const GANTT_URL = !process.env.GANTT_URL ? pathToFileURL(join(ROOT, 'dist', 'gantt.html')).href
   : /^[a-z][a-z0-9+.-]+:\/\//i.test(process.env.GANTT_URL) ? process.env.GANTT_URL : pathToFileURL(resolve(ROOT, process.env.GANTT_URL)).href;
-
-/**
- * The specs use window.ganttApp (src/app/debug-api.ts). The pre-bundle page
- * (reference/gantt-0.html) had a smaller ganttApp and its code in the global scope: this
- * init script completes its ganttApp from those globals, so that the suite can still run
- * against the original file. It does nothing on a current build.
- */
-const PRE_BUNDLE_SHIM = `addEventListener('DOMContentLoaded', () => {
-  const app = window.ganttApp; if (!app || 'view' in app) return;
-  Object.defineProperty(app, 'view', { get: () => V });
-  Object.assign(app, { isDirty, flushAutosave, mkTask, colorOf, durationOf: (t) => durationOf(t), projectExtent,
-    layout: { vpW, vpH, headH, maxPins }, palette: PALETTE,
-    dates: { ymd2n, n2ymd, iso, fr, todayN, dow, monday, isoWeek, parseIso, parseDateInput, workdays, addWorkdays } });
-});`;
 
 export const isChromium = (browser: Browser) => browser.browserType().name() === 'chromium';
 /** Skip reasons for the Chromium-only checks (the legacy suite skipped them too). */
@@ -60,7 +48,6 @@ export async function fresh(browser: Browser, opts: { tz?: string; init?: string
   const page = await ctx.newPage();
   collectConsole(page, test.info());
   if (opts.init) await page.addInitScript(opts.init);
-  if (process.env.GANTT_URL) await page.addInitScript(PRE_BUNDLE_SHIM);
   await page.goto(GANTT_URL); await page.waitForTimeout(200);
   await page.evaluate(() => { (document.querySelector('#zoomSeg [data-z=week]') as HTMLElement).click(); });
   await page.waitForTimeout(80);

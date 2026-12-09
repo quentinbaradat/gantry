@@ -2,6 +2,14 @@
   "name": "gantry",
   "version": "1.0.0",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quentinbaradat/gantry.git"
+  },
+  "homepage": "https://github.com/quentinbaradat/gantry#readme",
+  "bugs": {
+    "url": "https://github.com/quentinbaradat/gantry/issues"
+  },
   "private": true,
   "description": "Gantry: a Gantt chart editor in one HTML file, and a read-only viewer for other pages.",
   "type": "module",

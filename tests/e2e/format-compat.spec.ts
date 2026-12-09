@@ -1,11 +1,10 @@
 // Not a legacy section (milestone 2): compatibility of the current build with what the
-// original app (format 1) left behind, files and autosave. The fixtures were produced by
-// the original app itself (scripts/make-v1-fixtures.mjs). The reporter counts these
-// checks apart from the legacy sections.
+// original app (format 1) left behind, files and autosave. The fixtures are real files saved
+// by the original app (tests/fixtures/README.md). The reporter counts these checks apart
+// from the legacy sections.
 import { test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { fresh, checks, GANTT_URL } from './helpers';
 
 const FIX = join(import.meta.dirname, '..', 'fixtures');
@@ -57,15 +56,4 @@ test('Format 1 compatibility', async ({ browser }) => {
   await p2.waitForTimeout(300);
   ok(await p2.evaluate(() => ganttApp.project.name === 'Modifié sans enregistrer' && ganttApp.isDirty()), 'format 2 autosave restores after a reload');
   await ctx2.close();
-
-  // 3. Documented limit: the original app refuses format 2 files
-  const ctx3 = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', locale: 'fr-FR' });
-  const p3 = await ctx3.newPage();
-  await p3.goto(pathToFileURL(join(import.meta.dirname, '..', '..', 'reference', 'gantt-0.html')).href);
-  await p3.waitForTimeout(200);
-  await p3.setInputFiles('#fileInput', join(FIX, 'format', 'v1-to-v2', 'sample.gantt.json'));
-  await p3.waitForTimeout(200);
-  const msg = await p3.evaluate(() => document.querySelector('#modalBody')!.textContent);
-  ok(/version 2 du format, plus récente/.test(msg ?? ''), 'the original app refuses a format 2 file with a clear message', msg);
-  await ctx3.close();
 });

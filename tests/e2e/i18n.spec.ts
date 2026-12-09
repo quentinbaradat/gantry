@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { editStrings } from '../../src/i18n/edit';
 import { GANTT_URL, checks, unzip } from './helpers';
 
-test.skip(!!process.env.GANTT_URL, 'the original file has no English UI');
+test.skip(!!process.env.GANTT_URL, 'language checks use the bundles built from the current sources');
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const URL_RO = pathToFileURL(join(ROOT, 'dist-test', 'readonly.html')).href;

@@ -67,7 +67,7 @@ npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 
 ## Status
 
-- Version 1.0.0, not yet released. See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app (`reference/gantt-0.html`).
+- Version 1.0.0, not yet released. See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
 - Plans are saved in format 2. Format 1 files from the original still open; the original cannot open format 2 files.
 - Tested:
   - in current Chrome, Edge, Firefox and WebKit, on Windows;

@@ -4,7 +4,7 @@ All notable changes, from the user's point of view. Versions follow [Semantic Ve
 
 ## 1.0.0 (unreleased)
 
-The first release built from sources, and the first under the name Gantry and the MIT licence. It follows the original single-file app (`reference/gantt-0.html`), which had no name, version number or licence. The files keep generic names (`gantt.html`, `gantt-viewer.js`, `gantt-viewer.html`, `gantt-validate.mjs`), and the file format keeps its id `gantt-planner`.
+The first release built from sources, and the first under the name Gantry and the MIT licence. It follows the original single-file app, which had no name, version number or licence (it is in the git history, at the first commit). The files keep generic names (`gantt.html`, `gantt-viewer.js`, `gantt-viewer.html`, `gantt-validate.mjs`), and the file format keeps its id `gantt-planner`.
 
 - The editor's help shows the version and the licence; the window title ends with "Gantry".
 - Each shipped file starts with a one-line licence notice, since it is used away from the repository.
