@@ -3,11 +3,13 @@
  * language (what Excel expects with that locale): ';' in French, ',' in English. Every data
  * column is written, whatever the grid shows (hiding a grid column is a screen layout);
  * the progress column only when the plan follows progress, the effort column (after the
- * duration) only when it follows effort; the custom columns come last. Numbers are written
+ * duration) only when it follows effort, then the PI and the sprint (the iterations holding
+ * the task's end date) when the plan has them; the custom columns come last. Numbers are written
  * as the language writes them (1,5 in French). Every task is written, whatever the search
  * box and the filters keep (as the plan file).
  */
 import { effortOf, effortOn } from '../core/fields';
+import { iterationLevels, iterationOfTask } from '../core/iterations';
 import type { Task } from '../core/model';
 import { childrenOf, isSummary } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -30,16 +32,18 @@ export function exportCSV(c: IoCtx): void {
     DUR = 6,
     keep = (_v: unknown, i: number) => P.settings.progress || i !== PROGRESS;
   const num = (n: number | null | undefined) => (n == null ? '' : T.num(n));
-  /** The row with the effort after the duration and the custom values at the end. */
-  const full = (base: unknown[], effort: unknown, custom: unknown[]) => {
+  const levels = iterationLevels(P);
+  /** The row with the effort and the iterations after the duration, the custom values at the end. */
+  const full = (base: unknown[], effort: unknown, iters: unknown[], custom: unknown[]) => {
     const row = base.filter(keep);
-    if (effortOn(P)) row.splice(DUR + 1, 0, effort);
+    row.splice(DUR + 1, 0, ...(effortOn(P) ? [effort] : []), ...iters);
     return [...row, ...custom];
   };
   const lines = [
     full(
       T.csvHeaders,
       T.colEffort(P.settings.effort),
+      levels.map((l) => (l === 'pi' ? T.colPi : T.colSprint)),
       P.fields.map((f) => f.name),
     )
       .map((h) => field(h, sep))
@@ -71,6 +75,7 @@ export function exportCSV(c: IoCtx): void {
             t.notes,
           ],
           t.kind === 'milestone' ? '' : num(effortOf(idx, t)),
+          levels.map((l) => iterationOfTask(P, t, l, idx)?.name ?? ''),
           P.fields.map((f) => {
             const v = t.custom[f.id];
             return typeof v === 'number' ? num(v) : v;

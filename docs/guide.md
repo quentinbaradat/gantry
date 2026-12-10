@@ -57,6 +57,14 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 - Double-click the timeline header to add a marker on that date. Drag a marker to move it.
 - "Show the “Today” line" is in the same panel.
 
+## Iterations: PIs and sprints
+
+- **Iterations** (top bar) lists the planning increments (PIs) and the sprints, each with a name, a first and a last day. Edit them in place, add one after the last (**Add a PI**, **Add a sprint**), delete one with its cross, or **Delete all** (after a confirmation). Two PIs, or two sprints, may not share a day; sprints may leave gaps between them. A sprint belongs to the PI that holds its first day. These are edits of the plan: Ctrl+Z undoes them.
+- **Generate a cadence**: the first day, the sprint length in weeks (2), the sprints per PI (5) and the number of PIs (4), or **Sprints only**. Names follow a pattern: `PI {n}` and `{pi}.{n}` by default (PI 1, then 1.1, 1.2…); **Last sprint of each PI: IP** names it "IP". The line under the form shows the first names and the end date. When the plan already has iterations, Gantry asks whether to replace them or to add the new cadence after them (it then starts the day after the last one, numbered on).
+- The timeline shows a PI row and a sprint row under the dates (only the rows the plan has). Narrow periods shorten or hide their names; hover one for its full name, its dates and, when the plan follows effort, the effort of the tasks that end in it (also shown in the row when it fits). Light lines mark their boundaries down the chart; the current PI and sprint stand out. **Click a period to zoom the chart to it.** From the keyboard, Tab reaches the periods as one group of buttons: the arrows move between them, Enter zooms.
+- A task belongs to the sprint, and the PI, that holds its **end date**. The **PI** and **Sprint** columns show it (computed, read-only; none for a group or a task outside every iteration). They are hidden until you check them in the Columns popover, and they are among the **Filters**, with "(none)".
+- "Shift the whole plan" (project properties, with the start date) moves the iterations with the tasks and the markers.
+
 ## Pinning, columns and zoom
 
 - **Pin a row** (P, or the pin button in the row): it stays in a band at the top while the list scrolls.
@@ -79,7 +87,7 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
   - **Fit** shows the whole project, and **Today** scrolls to today;
   - Ctrl+wheel zooms around the pointer.
 - **Search** (the box in the toolbar) filters the rows by name or owner.
-- **Filters** (the button by the search box) lists the owners and each custom column's values, with how many tasks have each, and "(empty)". Check values to keep only the tasks that have them: one of the checked values in a column, and every column with checked values (with the search too). A group stays, dimmed, when one of its tasks is kept, and the status bar says how many tasks are kept ("4 of 22 items"). The filters in force show as chips above the list: the cross removes one, **Clear all** every one. Filters are saved with the plan, like the columns, and are no edit to undo. Print and PNG show the filtered rows; CSV and Excel exports always have every task, as with the search.
+- **Filters** (the button by the search box) lists the owners, the PIs and sprints (when the plan has them) and each custom column's values, with how many tasks have each, and "(empty)". Check values to keep only the tasks that have them: one of the checked values in a column, and every column with checked values (with the search too). A group stays, dimmed, when one of its tasks is kept, and the status bar says how many tasks are kept ("4 of 22 items"). The filters in force show as chips above the list: the cross removes one, **Clear all** every one. Filters are saved with the plan, like the columns, and are no edit to undo. Print and PNG show the filtered rows; CSV and Excel exports always have every task, as with the search.
 
 ## Undo, files and autosave
 
@@ -99,7 +107,7 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 **Export** (toolbar):
 
 - **PNG image of the plan**;
-- **Excel workbook** (summary, schedule, tasks, milestones, dependencies);
+- **Excel workbook** (summary, schedule, tasks, milestones, dependencies; with iterations, the summary has an Iterations table and the schedule a PI row and a sprint row above the dates);
 - **Task list (CSV)**;
 - **Print / PDF**. Printing always uses the light theme.
 

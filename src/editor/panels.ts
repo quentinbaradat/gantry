@@ -245,6 +245,10 @@ function setProjectStart(c: EditorCtx, raw: string): void {
         m.date += delta;
         if (m.end != null) m.end += delta;
       }
+      for (const x of c.P.iterations) {
+        x.start += delta;
+        x.end += delta;
+      }
     }
   });
 }

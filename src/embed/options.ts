@@ -19,6 +19,8 @@ const COLUMN_NAMES: Record<string, ColKey | undefined> = {
   duration: 'dur',
   dur: 'dur',
   effort: 'effort',
+  pi: 'pi',
+  sprint: 'sprint',
 };
 
 export interface EmbedOptions {
@@ -41,7 +43,7 @@ export interface EmbedOptions {
   gridWidth?: number;
   /**
    * The grid columns, as a comma-separated list or an array of: no, name, owner, start, end,
-   * duration, effort (the name is always shown). Default: those that fit (see the viewer).
+   * duration, effort, pi, sprint (the name is always shown). Default: those that fit (see the viewer).
    */
   columns?: string | readonly string[];
   /**
@@ -155,7 +157,7 @@ const EXPECTED: Record<Key, string> = {
   zoom: "'day', 'week', 'month', 'quarter' or 'fit'",
   grid: 'true or false',
   gridWidth: 'a number of pixels, 100 to 2400',
-  columns: 'a list of: no, name, owner, start, end, duration, effort',
+  columns: 'a list of: no, name, owner, start, end, duration, effort, pi, sprint',
   filter: 'column=value|value;column=value',
   collapsed: "'file', 'all' or 'none'",
   toolbar: 'true or false',

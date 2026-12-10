@@ -4,6 +4,7 @@
  * shown, and the text of the columns that are not dates.
  */
 import { effortOf, effortOn, fieldOfKey } from '../core/fields';
+import { iterationOfTask } from '../core/iterations';
 import type { Project, Task } from '../core/model';
 import type { ProjectIndex } from '../core/project-index';
 import type { ViewStrings } from '../i18n';
@@ -18,14 +19,21 @@ export const COL_HEAD = {
   end: 'colEnd',
   dur: 'colDur',
   effort: 'colEffort',
+  pi: 'colPi',
+  sprint: 'colSprint',
 } as const satisfies Record<BuiltinCol, keyof ViewStrings>;
 
 export const isFieldCol = (k: string): k is `field:${string}` => k.startsWith('field:');
 export const isBuiltinCol = (k: string): k is BuiltinCol => (COL_KEYS as readonly string[]).includes(k);
+/** The computed iteration columns. */
+export const isIterCol = (k: string): k is 'pi' | 'sprint' => k === 'pi' || k === 'sprint';
+/** Columns whose cells and header are made only while shown (custom fields, iterations). */
+export const isLazyCol = (k: string): boolean => isFieldCol(k) || isIterCol(k);
 
 /** The plan has this column: a built-in one (effort when followed), or one of its custom fields. */
 export function hasCol(P: Project, k: string): boolean {
   if (k === 'effort') return effortOn(P);
+  if (k === 'pi' || k === 'sprint') return P.iterations.some((x) => x.level === k);
   return isBuiltinCol(k) || !!fieldOfKey(P, k);
 }
 
@@ -56,6 +64,7 @@ export const numText = (t: ViewStrings, n: number | null | undefined): string =>
 /** The text of an effort or custom column's cell. */
 export function valueText(r: { P: Project; idx: ProjectIndex; t: ViewStrings }, t: Task, k: ColKey): string {
   if (k === 'effort') return numText(r.t, effortOf(r.idx, t));
+  if (k === 'pi' || k === 'sprint') return iterationOfTask(r.P, t, k, r.idx)?.name ?? '';
   const f = fieldOfKey(r.P, k);
   if (!f) return '';
   const v = t.custom[f.id];

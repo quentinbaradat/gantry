@@ -18,9 +18,15 @@ import { placeAt } from './ui';
 const pop = (c: Ctx) => c.host.querySelector<HTMLElement>('#filterPop');
 const button = (c: Ctx) => c.host.querySelector<HTMLElement>('#bFilter');
 
-/** A value as shown: '' is "(empty)". */
-const valText = (c: Ctx, v: string | number) =>
-  v === '' ? c.t.filterEmpty : typeof v === 'number' ? c.t.num(v) : String(v);
+/** A value as shown: '' is "(empty)", or "(none)" for an iteration column. */
+const valText = (c: Ctx, v: string | number, k: string) =>
+  v === ''
+    ? k === 'pi' || k === 'sprint'
+      ? c.t.filterNoIteration
+      : c.t.filterEmpty
+    : typeof v === 'number'
+      ? c.t.num(v)
+      : String(v);
 
 /** Sets the filters and redraws: rows, chips, the button, the saved view. */
 export function setFilters(c: Ctx, f: Record<string, (string | number)[]>): void {
@@ -45,7 +51,7 @@ export function drawFilterBar(c: Ctx): void {
   const chips = Object.entries(c.S.colFilters)
     .filter(([, v]) => v.length)
     .map(([k, v]) => {
-      const what = c.t.filterChip(colTitle(c, k as ColKey), v.map((x) => valText(c, x)).join(', '));
+      const what = c.t.filterChip(colTitle(c, k as ColKey), v.map((x) => valText(c, x, k)).join(', '));
       return `<span class="fchip"><span>${esc(what)}</span><button type="button" class="xbtn" data-fdel="${esc(k)}" title="${esc(c.t.filterRemove(what))}" aria-label="${esc(c.t.filterRemove(what))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>`;
     })
     .join('');
@@ -71,7 +77,7 @@ function fillPop(c: Ctx): void {
   const el = pop(c)!;
   const cols = filterKeys(c.P)
     .map((k, i) => {
-      const vals = valuesOf(c.P, k);
+      const vals = valuesOf(c.P, k, c.idx);
       if (!vals.length) return '';
       const kept = c.S.colFilters[k] ?? [];
       return (
@@ -79,7 +85,7 @@ function fillPop(c: Ctx): void {
         vals
           .map(
             ({ value, count }) =>
-              `<label><input type="checkbox" data-fk="${esc(k)}" data-fv="${esc(JSON.stringify(value))}"${kept.some((x) => String(x) === String(value)) ? ' checked' : ''}><span class="fv${value === '' ? ' empty' : ''}">${esc(valText(c, value))}</span><span class="cnt">${count}</span></label>`,
+              `<label><input type="checkbox" data-fk="${esc(k)}" data-fv="${esc(JSON.stringify(value))}"${kept.some((x) => String(x) === String(value)) ? ' checked' : ''}><span class="fv${value === '' ? ' empty' : ''}">${esc(valText(c, value, k))}</span><span class="cnt">${count}</span></label>`,
           )
           .join('') +
         '</fieldset>'

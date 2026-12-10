@@ -121,6 +121,31 @@ for (const name of Object.keys(VARIANTS)) {
       expect.soft(o.errors, 'no page error').toEqual([]);
       await o.close();
 
+      // sprints: the iteration rows, the computed Sprint column, a data-filter on sprints
+      o = await open(browser, url(name, 'guide/sprints'));
+      const sp = await o.page.evaluate(() =>
+        GanttViewer.mountedHandles().map((h) => {
+          const r = h.element.shadowRoot!;
+          return {
+            state: h.state,
+            bands: r.querySelectorAll('#hIt .itb').length,
+            sprint: [...r.querySelectorAll('#gridRows .row .c-sprint')].map((c) => c.textContent),
+            rows: [...r.querySelectorAll<HTMLElement>('#gridRows .row')].map((x) => x.dataset.id),
+          };
+        }),
+      );
+      expect.soft(sp, 'sprints page: iteration rows, the Sprint column, data-filter').toEqual([
+        {
+          state: 'ready',
+          bands: 9,
+          sprint: ['', '', '1.1', '1.2', '1.3', 'IP', '2.1'],
+          rows: ['e', 'g', 'a', 'b', 'c', 'm', 'd'],
+        },
+        { state: 'ready', bands: 9, sprint: [], rows: ['g', 'b', 'c'] },
+      ]);
+      expect.soft(o.errors, 'no page error (sprints)').toEqual([]);
+      await o.close();
+
       // full page (template planning.html): wide, title and navigation kept
       o = await open(browser, url(name, 'planning'));
       const full = await viewers(o.page);

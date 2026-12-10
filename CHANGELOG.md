@@ -4,6 +4,10 @@ All notable changes, from the user's point of view. Versions follow [Semantic Ve
 
 ## 1.1.0 (unreleased)
 
+Agile planning: effort, custom columns, filters, and iterations (planning increments and sprints).
+
+**Before you upgrade a shared plan**: files saved by 1.1 are in format 3. Version 1.0 of the editor, the viewer and `gantt-validate` cannot open them (they say the file is newer). Plans published on a wiki or documentation site need the 1.1 viewer (`gantt-viewer.js`) and, if you check plans in CI, the 1.1 `gantt-validate`. Files saved by 1.0 (format 2) and by the original app (format 1) open in 1.1.
+
 ### Files
 
 - **Plans are saved in format 3.** It adds, for this release and the next ones: whether progress is followed, an effort per task (story points or person-days), custom fields, planning increments and sprints, and the grid's columns and filters. Every addition is optional: a format 2 plan reads as before.
@@ -18,6 +22,10 @@ All notable changes, from the user's point of view. Versions follow [Semantic Ve
 - **Effort**: a project may follow an effort per task, in story points or person-days (project properties, **Task effort**; not tracked by default). It has a column after the duration, edited in the list or the task panel; a group shows the sum of its tasks (Σ, read-only), a milestone has none. The status bar shows the total, and the totals of what is kept by the search and filters and of the selection. CSV and Excel have an effort column; the Excel summary has the total among its key figures and an effort per owner.
 - **Custom columns**: text, number or a list of values, managed from **Add a column…** in the Columns popover or **Custom columns…** in the project properties (add, rename, type, the list's values, delete after a confirmation that counts the values). They are edits of the plan (undoable). Their cells are edited in the list (a list's with a choice) and in the task panel, groups included. CSV and Excel include them, numbers as numbers.
 - **Filters**: a **Filters** button by the search box filters by owner and by custom column (values with their counts, and "(empty)"); one of the values within a column, every column across, with the search. A group stays, dimmed, when one of its tasks is kept; the status bar says "x of y". The filters in force show as chips (remove one, or clear all). They are saved with the plan, as the columns are, and are no undo step. Print and PNG show the filtered rows; CSV and Excel always export every task, as with the search.
+- **Iterations**: an **Iterations** button opens a panel of planning increments (PIs) and sprints: name, first and last day, add, edit, delete, delete all (after a confirmation). A generator makes a cadence from a first day, a sprint length (2 weeks by default), sprints per PI (5) and a number of PIs (4), with names ("PI 1", "1.1", "1.2"…, or your own pattern), an optional IP sprint closing each PI, or sprints only; it shows the first names and the end date as you type, and replaces or follows the existing iterations after asking. Two iterations of the same level may not overlap; sprints may leave gaps. They are edits of the plan (undoable). "Shift the whole plan" moves them with the tasks and markers.
+- **The timeline shows them** as a PI row and a sprint row under the dates (only the levels the plan has), at every zoom: names shorten or hide when the period is narrow, the tooltip gives the full name, the dates and the effort of the tasks that end in it. Their boundaries run down the chart, lighter than the markers; the current PI and sprint stand out. A click on a period zooms the chart to it. From the keyboard, the periods are a toolbar of buttons (one Tab stop; the arrows move, Enter zooms).
+- **PI and Sprint columns**, computed (the iteration that holds a task's end date; none for a group), hidden until shown from the Columns popover; also among the filters (with "(none)"), in CSV and in Excel. When the plan follows effort, each period shows the effort of the tasks that end in it.
+- Excel: the Planning sheet has a PI row and a sprint row (merged cells) above the dates; the summary has an Iterations table (dates, tasks, effort).
 - Without progress, a group's summary bar is in its full colour, as its tasks are (it was in the light tint).
 
 ### Viewer and embed
@@ -26,7 +34,11 @@ All notable changes, from the user's point of view. Versions follow [Semantic Ve
 - A plan saved with progress turned off shows no progress.
 - The viewer shows the effort (column, sums, status bar totals) and the custom columns (grid, details; the tooltip has the short values), and has the same **Filters** control, unless `data-toolbar="false"`. A narrow viewer gives up the custom columns and the effort first.
 - **`data-filter`** (`filter`) sets the filters a viewer starts with: `column=value|value;column=value`, the column being `owner`, a custom column's name or `field:<id>`. An entry naming no column is ignored with a console warning; the reader may change the filters. It is part of the view memory's key when set.
-- `data-columns` also accepts `effort`.
+- The viewer shows the iteration rows and lines (also in PNG and print), zooms to a period on a click or from the keyboard, and has the PI and Sprint columns and filters. `data-columns` accepts `effort`, `pi` and `sprint`; `data-filter` accepts `pi=` and `sprint=` (iteration names).
+
+### Development
+
+- The browser suite runs its spec files in parallel with `PW_WORKERS` (default 1 locally, 2 in CI); the timing budgets (`@perf`) run alone after each browser's other tests and count with that browser. `npm run test:quick` (check, then Chrome without the budgets) is the inner loop.
 
 ## 1.0.0 (2026-12-10)
 

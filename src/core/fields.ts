@@ -8,6 +8,7 @@ import type { Problem } from './messages';
 import { type ProjectIndex, childrenOf, isSummary } from './project-index';
 import { norm } from './text';
 import type { NewId } from './ids';
+import { iterationOfTask } from './iterations';
 
 /** Effort is followed in this plan (settings.effort is a unit). */
 export const effortOn = (p: Project): boolean => p.settings.effort !== 'none';
@@ -150,24 +151,41 @@ export function removeOption(p: Project, f: CustomField, i: number): void {
 export type Filters = Record<string, (string | number)[]>;
 
 /** The columns that can be filtered: the owner, then each custom field. */
-export const filterKeys = (p: Project): string[] => ['owner', ...p.fields.map((f) => fieldKey(f.id))];
+export const filterKeys = (p: Project): string[] => [
+  'owner',
+  ...(['pi', 'sprint'] as const).filter((l) => p.iterations.some((x) => x.level === l)),
+  ...p.fields.map((f) => fieldKey(f.id)),
+];
 
-/** A task's value in a filterable column ('' when empty). */
-export function filterValue(p: Project, t: Task, key: string): string | number {
+/**
+ * A task's value in a filterable column ('' when empty). The PI and sprint columns hold
+ * the name of the iteration holding the task's end date (none for a summary: with the
+ * index, a task with subtasks too; without it, a group).
+ */
+export function filterValue(p: Project, t: Task, key: string, ix?: ProjectIndex): string | number {
   if (key === 'owner') return t.owner.trim();
+  if (key === 'pi' || key === 'sprint') return iterationOfTask(p, t, key, ix)?.name ?? '';
   const f = fieldOfKey(p, key);
   return f ? (t.custom[f.id] ?? '') : '';
 }
 
 /** The distinct values of a column with their task counts, in a natural order ('' last). */
-export function valuesOf(p: Project, key: string): { value: string | number; count: number }[] {
+export function valuesOf(
+  p: Project,
+  key: string,
+  ix?: ProjectIndex,
+): { value: string | number; count: number }[] {
   const m = new Map<string | number, number>();
   for (const t of p.tasks) {
-    const v = filterValue(p, t, key);
+    const v = filterValue(p, t, key, ix);
     m.set(v, (m.get(v) ?? 0) + 1);
   }
   const f = fieldOfKey(p, key);
-  const rank = (v: string | number) => (f?.type === 'list' ? f.options.indexOf(String(v)) : -1);
+  // a list in its order, iterations by date
+  const its = key === 'pi' || key === 'sprint' ? p.iterations.filter((x) => x.level === key) : [];
+  its.sort((a, b) => a.start - b.start);
+  const rank = (v: string | number) =>
+    f?.type === 'list' ? f.options.indexOf(String(v)) : its.length ? its.findIndex((x) => x.name === v) : -1;
   return [...m]
     .map(([value, count]) => ({ value, count }))
     .sort(
@@ -181,11 +199,11 @@ export function valuesOf(p: Project, key: string): { value: string | number; cou
 }
 
 /** The task passes every filter: AND across columns, OR among one column's values. */
-export function passes(p: Project, t: Task, filters: Filters): boolean {
+export function passes(p: Project, t: Task, filters: Filters, ix?: ProjectIndex): boolean {
   for (const key in filters) {
     const vals = filters[key]!;
     if (!vals.length) continue;
-    const v = filterValue(p, t, key);
+    const v = filterValue(p, t, key, ix);
     if (!vals.some((x) => x === v || String(x) === String(v))) return false;
   }
   return true;
@@ -198,21 +216,23 @@ export const hasFilters = (f: Filters): boolean => Object.values(f).some((v) => 
  * The plan's saved filters for its current content: columns it does not have and values
  * no task has are left out (a filter must not hide everything because a value went away).
  */
-export function cleanFilters(p: Project, f: Filters): Filters {
+export function cleanFilters(p: Project, f: Filters, ix?: ProjectIndex): Filters {
   const out: Filters = {};
   for (const key of filterKeys(p)) {
     const vals = f[key];
     if (!vals?.length) continue;
-    const have = new Set(valuesOf(p, key).map((x) => String(x.value)));
+    const have = new Set(valuesOf(p, key, ix).map((x) => String(x.value)));
     const keep = vals.filter((v) => have.has(String(v)));
     if (keep.length) out[key] = keep;
   }
   return out;
 }
 
-/** A filterable column named in text: `owner`, `field:<id>`, or a custom field's name (any case). */
+/** A filterable column named in text: `owner`, `pi`, `sprint`, `field:<id>`, or a custom field's name (any case). */
 export function columnOf(p: Project, name: string): string | null {
-  if (name.toLowerCase() === 'owner') return 'owner';
+  const low = name.trim().toLowerCase();
+  if (low === 'owner') return 'owner';
+  if ((low === 'pi' || low === 'sprint') && filterKeys(p).includes(low)) return low;
   const f = fieldOfKey(p, name) ?? p.fields.find((x) => norm(x.name).trim() === norm(name).trim());
   return f ? fieldKey(f.id) : null;
 }

@@ -51,12 +51,21 @@ const ROOT = join(import.meta.dirname, '..');
  *   inline editing of effort and custom values (a select for a list), the panels' fields, the
  *   chooser's custom columns, the exports' effort and custom columns, the editor strings.
  * - gantt-validate.mjs +2 kB: the viewer string table it ships grew (effort, filters).
+ *
+ * Raised for 1.1.0, step 3 (measured: gantt.html 409,760, gantt-viewer.js 133,814,
+ * gantt-viewer.html 136,636, gantt-validate.mjs 45,108):
+ * - gantt-viewer.js +7 kB: iterations (core/iterations.ts, the header rows and boundary lines
+ *   in render/iterations.ts, the bands' zoom and keyboard toolbar in viewer/iterations.ts),
+ *   the PI and Sprint columns and filters, their strings in both languages, CSS.
+ * - gantt.html +33 kB (not minified): the same shared code, plus the iterations panel and its
+ *   generator, the Excel iteration rows and summary table, CSV columns, the editor strings.
+ * - gantt-validate.mjs +1 kB: the viewer string table it ships grew (iterations).
  */
 const BUDGETS = {
-  'dist/gantt.html': 390_000,
-  'dist/gantt-viewer.js': 131_000,
-  'dist/gantt-viewer.html': 134_000,
-  'dist/gantt-validate.mjs': 45_500,
+  'dist/gantt.html': 423_000,
+  'dist/gantt-viewer.js': 138_000,
+  'dist/gantt-viewer.html': 141_000,
+  'dist/gantt-validate.mjs': 46_500,
 };
 
 let failed = false;

@@ -9,7 +9,7 @@ What the editor and the viewer support for keyboard and assistive-technology use
 - **axe-core** (a dev dependency, its WCAG 2.1 A and AA rules and its best practices) finds no violation in:
   - the viewer, light and dark: plain, error state, without the grid, details panel open, full screen;
   - the standalone page (`gantt-viewer.html`): landing screen, a plan, an error;
-  - the editor, light and dark: main view, the task, project, markers and marker panels, the export menu, the help dialog, the unsaved-changes dialog.
+  - the editor, light and dark: main view, the task, project, markers, marker and iterations panels (with the iteration rows), the export menu, the help dialog, the unsaved-changes dialog.
 
   One finding is filtered, in the export menu state: axe's `region` best practice ("content outside landmarks") for the menu itself, which is placed over the page.
 
@@ -47,6 +47,7 @@ What the editor and the viewer support for keyboard and assistive-technology use
   | Escape                     | Clear the selection.                                                                     |
   | Arrows, Page Up, Page Down | Scroll, when nothing is selected.                                                        |
 
+- **Iterations** (a plan with PIs or sprints): the periods under the dates are a toolbar of buttons, reached by Tab before the chart (one Tab stop). Left/Right (or Up/Down) move between the periods, Home and End go to the first and the last; the focused one is outlined in the header and scrolled into view. Enter or Space zooms the chart to it. Each button's name gives the period, its dates and its effort ("Sprint 1.2, 14/12/2026 to 27/12/2026, 5 pts"). The header itself is hidden from assistive technology, as before; the toolbar is visually hidden.
 - Toolbar buttons keep Enter and Space for themselves.
 - **Escape** closes the innermost thing first:
   1. the panel the focus is in (the focus returns to the button or the chart that opened it);
@@ -117,6 +118,8 @@ Everything above, plus the following.
 | Edit a cell by double-click                              | F2 renames; the other fields in the panel                    |
 | Pick a colour from the row's dot                         | The colour field in the panel                                |
 | Drag a marker in the header; double-click to add one     | The markers panel (add, dates)                               |
+| Click an iteration in the header (zoom to it)            | The iterations toolbar: Tab, arrows, Enter                   |
+| Double-click an iteration (open the iterations panel)    | The **Iterations** button                                    |
 | Ctrl+wheel zoom                                          | The zoom buttons, "Fit"                                      |
 | Drag to scroll                                           | Scroll keys in the chart                                     |
 | Shift+drag (lasso), Ctrl/Shift+click (several rows)      | Ctrl+A selects all. **No keyboard range selection.**         |

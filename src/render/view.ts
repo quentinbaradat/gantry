@@ -62,8 +62,15 @@ export const TIER2 = 24;
 /** Pixels per day of each zoom button. */
 export const ZOOMS = { day: 36, week: 16, month: 4.4, quarter: 1.7 } as const;
 export type ZoomMode = keyof typeof ZOOMS;
-/** The built-in grid columns, in their default order (effort only when the plan follows it). */
-export const COL_KEYS = ['wbs', 'name', 'owner', 'start', 'end', 'dur', 'effort'] as const;
+/** Height of a header row of iterations (PIs, sprints). */
+export const ITER_ROW = 20;
+/**
+ * The built-in grid columns, in their default order (effort only when the plan follows
+ * it; the PI and the sprint, computed, when it has iterations of that level).
+ */
+export const COL_KEYS = ['wbs', 'name', 'owner', 'start', 'end', 'dur', 'effort', 'pi', 'sprint'] as const;
+/** Columns hidden until the user shows them. */
+export const HIDDEN_BY_DEFAULT: ReadonlySet<string> = new Set(['pi', 'sprint']);
 export type BuiltinCol = (typeof COL_KEYS)[number];
 /** A grid column: a built-in one, or a custom field's ('field:<id>', src/render/columns.ts). */
 export type ColKey = BuiltinCol | `field:${string}`;
@@ -76,6 +83,8 @@ export const DEFAULT_COL_W: Readonly<Record<BuiltinCol, number>> = {
   end: 86,
   dur: 58,
   effort: 92,
+  pi: 86,
+  sprint: 80,
 };
 /** Default width of a custom field's column. */
 export const FIELD_COL_W = 120;
@@ -241,9 +250,16 @@ export const barW = (r: RenderCtx, s: DayNumber, e: DayNumber): number =>
   Math.max(Xr(r, e + 1) - Xr(r, s), 3);
 export const barY = (r: RenderCtx, t: Task): number =>
   isSummary(r.idx, t) ? 10 : t.kind === 'milestone' ? 17 : 7;
-/** Header height: two tiers plus the marker pill lanes. */
+/** Height of the iteration rows: one per level the plan has. */
+export const iterH = (r: { P: Project }): number => {
+  let n = 0;
+  if (r.P.iterations.some((x) => x.level === 'pi')) n++;
+  if (r.P.iterations.some((x) => x.level === 'sprint')) n++;
+  return n * ITER_ROW;
+};
+/** Header height: two tiers of dates, the iteration rows, the marker pill lanes. */
 export const headH = (r: RenderCtx): number =>
-  TIER1 + TIER2 + 1 + (r.S.laneCount ? r.S.laneCount * 19 + 5 : 0);
+  TIER1 + TIER2 + iterH(r) + 1 + (r.S.laneCount ? r.S.laneCount * 19 + 5 : 0);
 export const chartW = (r: RenderCtx): number => Math.ceil((r.V.end - r.V.start) * r.S.ppd);
 /** Progress is followed in this plan (settings.progress): shown, edited, exported. */
 export const showsProgress = (r: { P: Project }): boolean => r.P.settings.progress;

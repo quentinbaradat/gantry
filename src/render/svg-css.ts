@@ -16,6 +16,13 @@ export const SVG_CSS = `
 .dep-head{fill:#8d97a8;stroke:none}
 .dep.bad .dep-line{stroke:#d6455d}.dep.bad .dep-head{fill:#d6455d}
 .pill-t{font-size:11px;font-weight:600}
+.it-b{fill:var(--acc);fill-opacity:.07;stroke:var(--acc);stroke-opacity:.3;stroke-width:1}
+.it-b.pi{fill-opacity:.13}
+.itb.now .it-b{fill-opacity:.22;stroke-opacity:.85}
+.it-t{font-size:11px;font-weight:600;fill:var(--tx2)}
+.itb.now .it-t{fill:var(--acc);font-weight:700}
+.c-it{stroke:var(--acc);stroke-opacity:.25;stroke-width:1;fill:none;stroke-dasharray:4 3}
+.c-it.pi{stroke-opacity:.45;stroke-dasharray:none}
 `;
 
 /** The live chart, read-only part: hit zones, selection. */
@@ -27,6 +34,8 @@ export const SVG_CSS_VIEW = `
 .mk-line{pointer-events:none}.mk-band{pointer-events:none}
 .mk.sel .mk-line{stroke-width:2.5}
 .pill.sel rect{stroke:var(--tx);stroke-width:1.4}
+.itb{cursor:zoom-in;outline:none}.itb:hover .it-b{fill-opacity:.2}
+.itb.kf .it-b{stroke:var(--acc);stroke-width:2;stroke-opacity:1}
 `;
 
 /**

@@ -11,6 +11,7 @@ export const EDITOR_ICONS: Record<string, string> = {
   undo: 'M9 7L4 12l5 5M4 12h11a5 5 0 0 1 5 5v1',
   redo: 'M15 7l5 5-5 5M20 12H9a5 5 0 0 0-5 5v1',
   flag: 'M6 21V4M6 4h11l-2 4 2 4H6',
+  iter: 'M3 7h4v10H3zM10 7h4v10h-4zM17 7h4v10h-4z',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.01',
   plus: 'M12 5v14M5 12h14',
   folder: 'M3 19V6h6l2 2h10v11zM12 11v5M9.5 13.5h5',

@@ -20,6 +20,7 @@ export const EDITOR_CHROME: Chrome = {
     <div class="searchwrap"><span data-ic="search"></span><input id="search" type="search" data-i18n-ph="searchPlaceholder" data-i18n-aria="searchLabel" autocomplete="off"></div>
     ${FILTER_BUTTON}
     <button class="btn" id="bMarkers" data-ic="flag" data-i18n-title="bMarkersTitle"><span class="tx" data-i18n="bMarkers"></span></button>
+    <button class="btn" id="bIter" data-ic="iter" data-i18n-title="bIterTitle"><span class="tx" data-i18n="bIter"></span></button>
     <select id="langSel" class="btn" data-i18n-title="bLang" data-i18n-aria="bLang"></select>
     <button class="btn icon" id="bTheme" data-ic="moon" data-i18n-title="bTheme"></button>
     <button class="btn icon" id="bHelp" data-ic="help" data-i18n-title="bHelp"></button>

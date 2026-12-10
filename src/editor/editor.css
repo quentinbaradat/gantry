@@ -657,3 +657,38 @@
 .gantt #corner .cols > .hc-name {
   padding-right: 36px;
 }
+/* Iterations panel */
+.gantt .it-lv {
+  margin: 4px 0 14px;
+}
+.gantt .it-lv h2 {
+  margin: 0 0 6px;
+}
+.gantt .it-item {
+  display: grid;
+  grid-template-columns: minmax(56px, 1fr) 86px 86px 24px;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.gantt .it-item input {
+  min-width: 0;
+  padding-left: 6px;
+  padding-right: 4px;
+}
+.gantt .it-gen {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.gantt .it-gen summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.gantt .it-gen [hidden] {
+  display: none;
+}
+.gantt .it-prev {
+  color: var(--tx);
+}

@@ -16,6 +16,8 @@ const editOrder = (c: EditorCtx): string[] =>
   c.S.colOrder.filter((k) => k !== 'wbs' && hasCol(c.P, k) && !c.S.hiddenCols.has(k));
 
 function editableF(c: EditorCtx, t: Task, f: string): boolean {
+  // the PI and the sprint are computed from the end date
+  if (f === 'pi' || f === 'sprint') return false;
   if (f === 'effort') return ownsEffort(c.idx, t);
   // a custom value: every row has one, groups too
   if (f.startsWith('field:')) return true;
@@ -47,7 +49,8 @@ export function editCell(c: EditorCtx, id: string, f: string, pin = false): void
   if (!t) return;
   if (S.editing) commitEdit(c);
   if (!editableF(c, t, f)) {
-    if (f === 'effort' && isSummary(c.idx, t)) toast(c, c.t.effortSum);
+    if (f === 'pi' || f === 'sprint') toast(c, c.t.iterComputed);
+    else if (f === 'effort' && isSummary(c.idx, t)) toast(c, c.t.effortSum);
     else if (isSummary(c.idx, t)) toast(c, c.t.datesComputed);
     return;
   }

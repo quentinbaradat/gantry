@@ -53,7 +53,9 @@ jobs:
         run: bash scripts/ci-install-browsers.sh ${{ matrix.install }}
       # The whole suite for one project, so that the parity reporter sees every section of
       # that project and PARITY_STRICT=1 fails the job if a check is missing or renamed (a
-      # run of part of the suite is reported as partial and never fails on parity).
+      # run of part of the suite is reported as partial and never fails on parity). Two
+      # workers (playwright.config.ts, when CI is set); the @perf test runs after the others,
+      # alone, in the project's `-perf` teardown project, counted with the project.
       # The two timing budgets (600-task full render 40 ms, drag work per frame 10 ms) were
       # set on a desktop machine. Shared runners are slower, so PERF_SLACK=2 doubles them;
       # the perf test also retries twice (tests/e2e/performance.spec.ts). Still a gate, but

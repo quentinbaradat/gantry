@@ -11,16 +11,18 @@ src/
             project-index (hierarchy, dependencies, queries), schedule, history (undo),
             commands (document edits), messages (problem codes and their parameters, no
             text), fields (effort sums, custom fields and their values, column filters
-            and the data-filter syntax), format (file reading/writing), gantt.schema.json.
+            and the data-filter syntax), iterations (PIs and sprints: which holds a date or
+            a task, effort, overlaps, the cadence generator), format (file reading/writing),
+            gantt.schema.json.
   render/   Markup from state, no events: view state and geometry (view), bars, dependency
-            arrows, markers and pills, timeline header and background, grid rows and the
-            plan's columns (columns: built-in, effort, custom), the standalone export SVG,
-            SVG CSS, text measurement.
+            arrows, markers and pills, timeline header and background, iteration rows and
+            lines (iterations), grid rows and the plan's columns (columns: built-in, effort,
+            PI and sprint, custom), the standalone export SVG, SVG CSS, text measurement.
   viewer/   The navigation base and the read-only viewer: instance building and lifecycle,
             context and hook types, the virtualised drawing, drag controller, pointer and
             keyboard navigation, selection, hover and tooltips, zoom / fold / pin / theme /
             column widths, grid columns as saved (columns), the filter control and chips
-            (filter), theme (modes, resolved colours), side panel (read-only details),
+            (filter), the iteration bands' zoom and keyboard toolbar (iterations), theme (modes, resolved colours), side panel (read-only details),
             PNG export, toasts, page CSS.
   embed/    The embed product: mount / mountAll / unmountAll on .gantt-view elements, each
             in a shadow root; options (data-* attributes and objects), loading and error
@@ -89,7 +91,7 @@ The tables are plain typed objects, no runtime library. `fr.ts` is the reference
 
 `createEditor(container, { autosaveKey, title, project, lang, theme })`. Options: `autosaveKey` (default `gantt.autosave.v3`; `null` for none), `title` (write `document.title`), `project` (a file, text or object, to open instead of the autosave; with neither, the editor opens an empty plan, and `editor/start.ts` offers the example), `lang` (`'fr'` or `'en'`), `theme` (`'auto'`, `'light'`, `'dark'`). Handle: `{ element, destroy(), destroyed, active, lang, setLanguage(), theme, setTheme(), debug }`; `debug` is the test surface that `src/app/debug-api.ts` turns into `window.ganttApp` (not a public API).
 
-Every document change goes through `mutate(c, fn)` (`editor/model.ts`): snapshot, edit, re-index and summaries, undo record when the canonical form changed, autosave, render. The edits themselves are in `core/commands.ts` and return a `Problem` when refused (`message(c.t, problem)` is shown). View preferences (zoom, widths, folding, pins, theme, language) are not document changes: they go through `hooks.viewChanged` (autosave only). The grid columns (order, hidden, widths: `viewer/columns.ts`) are view state too, held in `S.colOrder`, `S.hiddenCols` and `S.colW`, applied from `Project.view.columns` when a document opens and written back into it when the file is written; the column chooser (`editor/columns-pop.ts`) changes them without an undo step. The column keys are the built-in ones (`'effort'` only when the plan follows effort) and `'field:<id>'` for a custom field (`render/columns.ts`); before each render `syncColumns` makes the view state follow the plan's columns (a new custom field's column at the end, the effort after the duration). The column filters are view state as well (`S.colFilters`, saved in `Project.view.filters`; `viewer/filter.ts`, shared with the viewer). The custom fields themselves are document content: the manager (`editor/fields-panel.ts`, a side-panel mode) changes them through `mutate`, so they are undoable and make the plan unsaved.
+Every document change goes through `mutate(c, fn)` (`editor/model.ts`): snapshot, edit, re-index and summaries, undo record when the canonical form changed, autosave, render. The edits themselves are in `core/commands.ts` and return a `Problem` when refused (`message(c.t, problem)` is shown). View preferences (zoom, widths, folding, pins, theme, language) are not document changes: they go through `hooks.viewChanged` (autosave only). The grid columns (order, hidden, widths: `viewer/columns.ts`) are view state too, held in `S.colOrder`, `S.hiddenCols` and `S.colW`, applied from `Project.view.columns` when a document opens and written back into it when the file is written; the column chooser (`editor/columns-pop.ts`) changes them without an undo step. The column keys are the built-in ones (`'effort'` only when the plan follows effort) and `'field:<id>'` for a custom field (`render/columns.ts`); before each render `syncColumns` makes the view state follow the plan's columns (a new custom field's column at the end, the effort after the duration). The column filters are view state as well (`S.colFilters`, saved in `Project.view.filters`; `viewer/filter.ts`, shared with the viewer). The custom fields themselves are document content: the manager (`editor/fields-panel.ts`, a side-panel mode) changes them through `mutate`, so they are undoable and make the plan unsaved. So are the iterations (`Project.iterations`; the panel and its generator: `editor/iterations-panel.ts`). The header grows by one row (`ITER_ROW`) per iteration level the plan has (`headH`, `render/view.ts`), between the date tiers and the marker pills; the PI and Sprint columns are computed (`iterationOfTask`, `core/iterations.ts`), hidden by default (`HIDDEN_BY_DEFAULT`) and drawn only while shown, like the custom fields. The header SVG is a picture for assistive technology (aria-hidden, inside the grid's table), so the bands are reached from the keyboard through a visually hidden toolbar of buttons outside it (`#itNav`, `viewer/iterations.ts`) whose focus outlines the band.
 
 ## The read-only viewer
 

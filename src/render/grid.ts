@@ -6,16 +6,18 @@ import { childrenOf, getTask, isSummary, taskColor } from '../core/project-index
 import { durationOf } from '../core/schedule';
 import { esc, norm } from '../core/text';
 import type { ViewStrings } from '../i18n';
-import { hasCol, isBuiltinCol, numCol, valueText } from './columns';
+import { hasCol, isIterCol, isLazyCol, numCol, valueText } from './columns';
 import { type ColKey, type RenderCtx, type Row, ROW, showsProgress } from './view';
 
 /** A duration in the grid ("5 j"); a milestone is 0. */
 export const durText = (t: ViewStrings, n: number | null | undefined): string => (n == null ? '' : t.days(n));
 
 /** The task matches the search box and the column filters. */
-export function matches(r: Pick<RenderCtx, 'P' | 'S'>, t: Task): boolean {
+export function matches(r: Pick<RenderCtx, 'P' | 'S' | 'idx'>, t: Task): boolean {
   const f = norm(r.S.filter).trim();
-  return (!f || norm(t.name).includes(f) || norm(t.owner).includes(f)) && passes(r.P, t, r.S.colFilters);
+  return (
+    (!f || norm(t.name).includes(f) || norm(t.owner).includes(f)) && passes(r.P, t, r.S.colFilters, r.idx)
+  );
 }
 
 /** The search box or a column filter keeps only some rows. */
@@ -121,10 +123,10 @@ export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string 
   const extra = (k: ColKey) => {
     const v = esc(valueText(r, t, k));
     const body = k === 'effort' && sum && v ? `<span class="sumv" title="${r.t.effortSum}">Σ ${v}</span>` : v;
-    return `<div class="c ${k === 'effort' ? 'c-effort' : 'c-fld'}${numCol(r.P, k) ? ' num' : ''}" data-f="${esc(k)}" role="cell"${k !== 'effort' && v ? ` title="${v}"` : ''}>${body}</div>`;
+    return `<div class="c ${k === 'effort' ? 'c-effort' : isIterCol(k) ? `c-fld c-${k}` : 'c-fld'}${numCol(r.P, k) ? ' num' : ''}" data-f="${esc(k)}" role="cell"${k !== 'effort' && v ? ` title="${v}"` : ''}>${body}</div>`;
   };
   const keys = r.S.colOrder.filter((k) =>
-    isBuiltinCol(k) ? hasCol(r.P, k) : hasCol(r.P, k) && !r.S.hiddenCols.has(k),
+    isLazyCol(k) ? hasCol(r.P, k) && !r.S.hiddenCols.has(k) : hasCol(r.P, k),
   );
   return (
     `<div class="row cols${sum ? ' group' : ''}${r.S.sel.has(t.id) ? ' sel' : ''}${dim ? ' dim' : ''}" data-id="${esc(t.id)}" style="top:${i * ROW}px"${pin ? '' : ` role="row" aria-rowindex="${i + 2}"`}>` +

@@ -147,8 +147,17 @@ export function viewerLang(container: Element | ShadowRoot, option?: unknown): L
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** The built-in columns a narrow viewer gives up, in this order, after the custom fields (last first) and the effort. */
-export const COLUMN_DROP_ORDER: readonly ColKey[] = ['effort', 'dur', 'wbs', 'end', 'owner', 'start'];
+/** The built-in columns a narrow viewer gives up, in this order, after the custom fields (last first). */
+export const COLUMN_DROP_ORDER: readonly ColKey[] = [
+  'sprint',
+  'pi',
+  'effort',
+  'dur',
+  'wbs',
+  'end',
+  'owner',
+  'start',
+];
 
 /**
  * The viewer's default grid: the plan's columns (its saved view: order, hidden columns,

@@ -59,6 +59,7 @@ import {
   undo,
 } from './model';
 import { installFieldsPanel } from './fields-panel';
+import { installIterationsPanel, openIterationsPanel } from './iterations-panel';
 import { addMarker, installEditPanels } from './panels';
 import {
   closeLinkPop,
@@ -179,6 +180,7 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
   installHooks(c);
   installEditPanels(c);
   installFieldsPanel(c);
+  installIterationsPanel(c);
   installPointerEditing(c);
   installPopupDismiss(c);
   installFileInput(c);
@@ -240,6 +242,7 @@ function installHooks(c: EditorCtx): void {
     q('bDel').disabled = !(has || S.selDep || S.selMarker);
     q('bPush').classList.toggle('on', c.P.settings.autoPush);
     q('bMarkers').classList.toggle('on', S.panel.mode === 'markers' || S.panel.mode === 'marker');
+    q('bIter').classList.toggle('on', S.panel.mode === 'iterations');
   };
   hooks.beforeRedraw = () => {
     if (S.editing) commitEdit(c);
@@ -423,6 +426,8 @@ function installPointerEditing(c: EditorCtx): void {
     if (p && !p.classList.contains('builtin')) startMarkerDrag(c, p.dataset.mid!, 'm', e, els.hdr);
   });
   els.hdr.addEventListener('dblclick', (e) => {
+    // an iteration band: its panel (its click has zoomed to it)
+    if ((e.target as Element).closest('.itb')) return openIterationsPanel(c);
     const p = (e.target as Element).closest<SVGGElement>('.pill');
     if (p) {
       if (p.classList.contains('builtin')) openPanel(c, 'markers');
@@ -457,6 +462,10 @@ function bindToolbar(c: EditorCtx): void {
   });
   on('bUndo', () => undo(c));
   on('bRedo', () => redo(c));
+  on('bIter', () => {
+    if (S.panel.mode === 'iterations') closePanel(c);
+    else openIterationsPanel(c);
+  });
   on('bMarkers', () => {
     if (S.panel.mode === 'markers' || S.panel.mode === 'marker') closePanel(c);
     else openPanel(c, 'markers');

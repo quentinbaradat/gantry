@@ -3,6 +3,7 @@ import { dow, isoWeek, monday, n2ymd, todayN, ymd2n } from '../core/dates';
 import type { DayNumber } from '../core/dates';
 import { isSummary } from '../core/project-index';
 import { esc } from '../core/text';
+import { iterationLinesMarkup } from './iterations';
 import { FONT, textW } from './text-measure';
 import { type RenderCtx, type Row, ROW, TIER1, TIER2, Xr, zoomMode } from './view';
 
@@ -158,5 +159,9 @@ export function bgMarkup(
   for (const c of top) v2 += `M${Xr(r, c.s) + 0.5} 0V${H}`;
   const rEnd = exp ? rows.length : r1;
   for (let i = r0; i <= rEnd; i++) h += `M0 ${i * ROW + 0.5}H${W}`;
-  return s + `<path class="c-v" d="${v}"/><path class="c-v2" d="${v2}"/><path class="c-h" d="${h}"/>`;
+  return (
+    s +
+    `<path class="c-v" d="${v}"/><path class="c-v2" d="${v2}"/><path class="c-h" d="${h}"/>` +
+    iterationLinesMarkup(r, d0, d1, H)
+  );
 }

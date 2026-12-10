@@ -7,7 +7,7 @@ import { recomputeSummaries } from '../core/schedule';
 import { barMarkup } from '../render/bars';
 import { depMarkup } from '../render/deps';
 import { buildPins, buildRows, filtering, gridMarkup, matches, rowHTML } from '../render/grid';
-import { colTitle, hasCol, isFieldCol, numCol, numText, shownCols } from '../render/columns';
+import { colTitle, hasCol, isLazyCol, numCol, numText, shownCols } from '../render/columns';
 import { effortOn, effortTotal } from '../core/fields';
 import { esc } from '../core/text';
 import { getTask, isSummary } from '../core/project-index';
@@ -75,6 +75,7 @@ export function drawHeader(c: Ctx): void {
   els.hdr.setAttribute('height', String(hh));
   els.hBg.innerHTML = headerMarkup(c, Win.d0, Win.d1, W);
   els.hPills.innerHTML = pillsMarkup(c, hh);
+  c.hooks.headerDrawn?.();
   stickTopLabels(c);
 }
 
@@ -164,6 +165,13 @@ export function stickTopLabels(c: Ctx): void {
     x = Math.max(a + 8, Math.min(x, b - w - 8));
     el.setAttribute('x', String(x));
   }
+  // the iteration names, left in their band
+  for (const el of c.els.hdr.querySelectorAll<SVGTextElement>('.it-t')) {
+    const a = Xr(c, +el.dataset.s!),
+      b = Xr(c, +el.dataset.e!),
+      w = +el.dataset.w!;
+    el.setAttribute('x', String(Math.max(a + 4, Math.min(Math.max(a + 4, vis + 4), b - w - 4))));
+  }
 }
 
 /** Scroll handler: redraws only when the viewport leaves the drawn window. */
@@ -236,9 +244,9 @@ export function applyCols(c: Ctx): void {
   const head = c.els.colHead;
   const keyOf = (el: Element) => el.querySelector<HTMLElement>('.col-rs')?.dataset.col ?? '';
   const cells = new Map([...head.children].map((el) => [keyOf(el), el as HTMLElement]));
-  for (const [k, el] of cells) if (isFieldCol(k) && !hasCol(P, k)) el.remove();
+  for (const [k, el] of cells) if (isLazyCol(k) && !hasCol(P, k)) el.remove();
   for (const k of S.colOrder) {
-    if (k !== 'effort' && !isFieldCol(k)) continue;
+    if (k !== 'effort' && !isLazyCol(k)) continue;
     let el = cells.get(k);
     if (!el) {
       el = document.createElement('div');
@@ -251,7 +259,7 @@ export function applyCols(c: Ctx): void {
     el.classList.toggle('h-num', numCol(P, k));
     el.querySelector('.hc-t')!.textContent = colTitle(c, k);
     el.querySelector<HTMLElement>('.col-rs')!.title = c.t.colResize;
-    if (isFieldCol(k)) el.style.display = shown.includes(k) ? '' : 'none';
+    if (isLazyCol(k)) el.style.display = shown.includes(k) ? '' : 'none';
   }
   // in display order (the rows are drawn in it: render/grid.ts)
   const want = S.colOrder.map((k) => cells.get(k)).filter((x) => x != null);

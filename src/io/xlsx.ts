@@ -5,6 +5,7 @@
 import { mix, safeColor } from '../core/colors';
 import { dow, isoWeek, monday, n2ymd, todayN, workdays, ymd2n } from '../core/dates';
 import { effortOf, effortOn, effortTotal } from '../core/fields';
+import { iterationEffort, iterationLevels, iterationOfTask, iterationsOf, tasksIn } from '../core/iterations';
 import type { Task } from '../core/model';
 import { childrenOf, getTask, isSummary, projectExtent, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -648,6 +649,32 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   }
   if (prog) y.bar(5, b0, r - 1, BAR);
   r++;
+  // the iterations: PIs (bold) and sprints in date order, with the tasks that end in them
+  if (P.iterations.length) {
+    section(y, r, 1, 7, X.iterations);
+    r++;
+    header(y, r, 1, [...X.iterHeads, ...(effort ? [effortHead] : [])]);
+    r++;
+    const its = [...P.iterations].sort(
+      (a, b) => a.start - b.start || Number(b.level === 'pi') - Number(a.level === 'pi'),
+    );
+    for (const it of its) {
+      const pi = it.level === 'pi';
+      cells(y, r, 1, [
+        [
+          pi ? it.name : `${T.colSprint} ${it.name}`,
+          cell({ h: 'left', indent: pi ? 1 : 2, b: pi || undefined }),
+        ],
+        [dv(it.start), cell({ fmt: DATE, h: 'center' })],
+        [dv(it.end), cell({ fmt: DATE, h: 'center' })],
+        [tasksIn(P, idx, it).length, cell({ h: 'center' })],
+        effort ? [iterationEffort(P, idx, it), cell({ h: 'center' })] : null,
+      ]);
+      y.row(r, { ht: 18 });
+      r++;
+    }
+    r++;
+  }
   const nextMs = miles
     .filter((t) => t.start >= today && !done(t))
     .sort((a, b) => a.start - b.start)
@@ -674,8 +701,11 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   }
 
   /* ---------- Planning: the Gantt chart, one cell per day, week or month ---------- */
+  // the iteration rows (PIs, sprints) above the three rows of dates
+  const levels = iterationLevels(P),
+    H0 = 3 + levels.length;
   const NL = 7,
-    R0 = 6,
+    R0 = H0 + 3,
     span = ext.max - ext.min + 1,
     mode = span <= 190 ? 'day' : span <= 1400 ? 'week' : 'month';
   const units: { s: number; e: number }[] = [];
@@ -714,7 +744,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   const g = wb.sheet(X.sheetPlanning, {
     tab: '#2E9E8F',
     freeze: { c: NLx, r: R0 },
-    titles: `$A:$${xcol(NLx - 1)},$4:$6`,
+    titles: `$A:$${xcol(NLx - 1)},$4:$${R0}`,
     zoom: 90,
   });
   if (!prog) dropColumns(g, [6]);
@@ -723,7 +753,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   title(g, X.planningTitle(mode, T.date(ext.min), T.date(ext.max), stamp));
   g.set(2, 1, prog ? X.legend : X.legendNoProgress, st({ sz: 8, color: MUTED, i: true }));
   X.planningHeads(P.settings.workingDays).forEach((l, k) => {
-    for (let q = 3; q < 6; q++)
+    for (let q = 3; q < R0; q++)
       g.set(
         q,
         k,
@@ -738,7 +768,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
           bR: ['thin', HEAD2],
         }),
       );
-    g.merge(3, k, 5, k);
+    g.merge(3, k, R0 - 1, k);
   });
   const ym = (n: number) => {
     const a = n2ymd(n);
@@ -766,9 +796,28 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       h: 'center',
       bB: ['thin', '#C9D0DA'],
     });
+  // an iteration takes the units it covers (a unit already taken goes to the first one)
+  const sIt = st({ b: true, sz: 9, color: HEAD, fill: '#DCE3F5', h: 'center', bL: ['thin', WHITE] }),
+    sItNone = st({ fill: SOFT });
+  levels.forEach((lv, li) => {
+    const row = 3 + li;
+    g.row(row, { ht: 16 });
+    for (let u = 0; u < U; u++) g.set(row, NL + u, null, sItNone);
+    let used = -1;
+    for (const it of iterationsOf(P, lv)) {
+      if (it.end < u0.s || it.start > uN.e) continue;
+      const a = Math.max(uIdx(it.start), used + 1),
+        b = uIdx(it.end);
+      if (b < a) continue;
+      g.set(row, NL + a, it.name, sIt);
+      for (let k2 = a + 1; k2 <= b; k2++) g.set(row, NL + k2, null, sIt);
+      if (b > a) g.merge(row, NL + a, row, NL + b);
+      used = b;
+    }
+  });
   if (mode === 'day') {
     runs(
-      3,
+      H0,
       (u) => ym(u.s),
       (u, n) => {
         const [yy, mm] = n2ymd(u.s);
@@ -777,15 +826,15 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       sTop,
     );
     runs(
-      4,
+      H0 + 1,
       (u) => monday(u.s),
       (u, n) => (n >= 2 ? T.week(isoWeek(u.s)) : ''),
       sMid,
     );
-    units.forEach((u, i) => g.set(5, NL + i, n2ymd(u.s)[2], sBot(i, dow(u.s) >= 5)));
+    units.forEach((u, i) => g.set(H0 + 2, NL + i, n2ymd(u.s)[2], sBot(i, dow(u.s) >= 5)));
   } else if (mode === 'week') {
     runs(
-      3,
+      H0,
       (u) => ym(u.s),
       (u, n) => {
         const [yy, mm] = n2ymd(u.s);
@@ -794,25 +843,25 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       sTop,
     );
     units.forEach((u, i) => {
-      g.set(4, NL + i, T.week(isoWeek(u.s)), sMid);
-      g.set(5, NL + i, n2ymd(u.s)[2], sBot(i, false));
+      g.set(H0 + 1, NL + i, T.week(isoWeek(u.s)), sMid);
+      g.set(H0 + 2, NL + i, n2ymd(u.s)[2], sBot(i, false));
     });
   } else {
     runs(
-      3,
+      H0,
       (u) => n2ymd(u.s)[0],
       (u) => String(n2ymd(u.s)[0]),
       sTop,
     );
     runs(
-      4,
+      H0 + 1,
       (u) => Math.floor(ym(u.s) / 3),
       (u, n) => (n >= 2 ? T.quarter(Math.floor((n2ymd(u.s)[1] - 1) / 3) + 1) : ''),
       sMid,
     );
-    units.forEach((u, i) => g.set(5, NL + i, MOS[n2ymd(u.s)[1] - 1], sBot(i, false)));
+    units.forEach((u, i) => g.set(H0 + 2, NL + i, MOS[n2ymd(u.s)[1] - 1], sBot(i, false)));
   }
-  [3, 4, 5].forEach((k) => g.row(k, { ht: k === 3 ? 18 : 14 }));
+  [H0, H0 + 1, H0 + 2].forEach((k) => g.row(k, { ht: k === H0 ? 18 : 14 }));
   // column backgrounds: markers, today, weekends; separators at week / month / year starts
   const bg: (string | null)[] = new Array<string | null>(U).fill(null),
     mkLab = new Map<number, { t: string; c: string }>();
@@ -918,6 +967,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   // the columns in place: the effort (written at 20) after the duration, the custom
   // columns (30 and after) before the notes; progress (7) only when followed
   const EFFORT = 20,
+    ITER = 25,
     CUSTOM = 30;
   const place = [
     0,
@@ -928,6 +978,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     5,
     6,
     ...(effort ? [EFFORT] : []),
+    ...levels.map((_l, i) => ITER + i),
     ...(prog ? [7] : []),
     8,
     9,
@@ -949,7 +1000,15 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   };
   const heads = X.taskHeads(durLabel);
   const headOf = (c: number) =>
-    c === EFFORT ? effortHead : c >= CUSTOM ? P.fields[c - CUSTOM]!.name : heads[c]!;
+    c === EFFORT
+      ? effortHead
+      : c >= CUSTOM
+        ? P.fields[c - CUSTOM]!.name
+        : c >= ITER
+          ? levels[c - ITER] === 'pi'
+            ? T.colPi
+            : T.colSprint
+          : heads[c]!;
   const alignOf = (c: number) =>
     c === EFFORT
       ? '-'
@@ -957,9 +1016,11 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
         ? P.fields[c - CUSTOM]!.type === 'number'
           ? '-'
           : 'L'
-        : 'LLLL-----LL'[c]!;
+        : c >= ITER
+          ? '-'
+          : 'LLLL-----LL'[c]!;
   placeColumns(k, (c) => (place.includes(c) ? place.indexOf(c) : null));
-  k.cols = place.map((c) => WIDTH[c] ?? (c === EFFORT ? 12 : 18));
+  k.cols = place.map((c) => WIDTH[c] ?? (c === EFFORT || (c >= ITER && c < CUSTOM) ? 12 : 18));
   title(k, X.tasksTitle(stamp));
   header(k, 3, 0, place.map(headOf), place.map(alignOf).join(''));
   list.forEach((t, i) => {
@@ -1011,6 +1072,14 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       cell(Object.assign({ h: 'left', wrap: true, color: MUTED }, base, { b: undefined })),
     );
     k.set(row, EFFORT, isMs(t) ? null : effortOf(idx, t), cell(Object.assign({ h: 'center' }, base)));
+    levels.forEach((lv, li) =>
+      k.set(
+        row,
+        ITER + li,
+        iterationOfTask(P, t, lv, idx)?.name ?? null,
+        cell(Object.assign({ h: 'center' }, base, { b: undefined })),
+      ),
+    );
     P.fields.forEach((f, i) =>
       k.set(
         row,

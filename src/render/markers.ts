@@ -4,7 +4,7 @@ import { todayN } from '../core/dates';
 import type { Marker } from '../core/model';
 import { esc } from '../core/text';
 import { FONT, fitText, textW } from './text-measure';
-import { type RenderCtx, TIER1, TIER2, Xr } from './view';
+import { type RenderCtx, TIER1, TIER2, Xr, iterH } from './view';
 
 /** A marker as drawn: the built-in today line has `builtin`. */
 export type DrawnMarker = Marker & { builtin?: boolean };
@@ -86,7 +86,7 @@ export function pillsMarkup(r: RenderCtx, hh: number, exp = false): string {
   for (const m of allMarkers(r)) {
     const x = markerX(r, m),
       lane = r.S.lanes.get(m.id) ?? 0,
-      y = TIER1 + TIER2 + 4 + lane * 19,
+      y = TIER1 + TIER2 + iterH(r) + 4 + lane * 19,
       c = safeColor(m.color),
       w = pillW(r, m);
     const cls = 'pill' + (m.builtin ? ' builtin' : '') + (r.S.selMarker === m.id && !exp ? ' sel' : '');

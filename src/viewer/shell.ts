@@ -40,10 +40,11 @@ ${ch.bars}
   <div id="filterBar" role="region" data-i18n-aria="filterBar" hidden></div>
   <div id="main">
     <div id="viewport">
+      <div id="itNav" class="sr" role="toolbar" data-i18n-aria="iterations" hidden></div>
       <div id="scroller">
         <div id="sheet" role="table" data-i18n-aria="gridLabel" aria-describedby="cornerInfo">
           <div id="corner" role="rowgroup"><div id="cornerInfo" aria-hidden="true"></div><div class="cols" id="colHead" role="row" aria-rowindex="1"><div class="hc-wbs" role="columnheader"><span data-i18n="colWbs"></span><span class="col-rs" data-col="wbs" ${RS}></span></div><div class="hc-name" role="columnheader"><span data-i18n="colName"></span>${ch.nameHead ?? ''}<span class="col-rs" data-col="name" ${RS}></span></div><div class="hc-owner" role="columnheader"><span data-i18n="colOwner"></span><span class="col-rs" data-col="owner" ${RS}></span></div><div class="hc-start" role="columnheader"><span data-i18n="colStart"></span><span class="col-rs" data-col="start" ${RS}></span></div><div class="hc-end" role="columnheader"><span data-i18n="colEnd"></span><span class="col-rs" data-col="end" ${RS}></span></div><div class="h-dur hc-dur" role="columnheader"><span data-i18n="colDur"></span><span class="col-rs" data-col="dur" ${RS}></span></div></div></div>
-          <div id="hdrWrap" aria-hidden="true"><svg id="hdr" xmlns="http://www.w3.org/2000/svg"><g id="hBg"></g><g id="hOv"></g><g id="hPills"></g></svg></div>
+          <div id="hdrWrap" aria-hidden="true"><svg id="hdr" xmlns="http://www.w3.org/2000/svg"><g id="hBg"></g><g id="hIt"></g><g id="hOv"></g><g id="hPills"></g></svg></div>
           <div id="pinGrid" aria-hidden="true"><div id="pinRows"></div></div>
           <div id="pinWrap" aria-hidden="true"><svg id="pinChart" xmlns="http://www.w3.org/2000/svg"><g id="pinBg"></g><g id="pinSel"></g><g id="pinMarkers"></g><g id="pinBars"></g><g id="pinOv"></g></svg></div>
           <div id="gridBody" role="rowgroup"><div id="gridRows" role="none"></div>${ch.gridExtras}</div>

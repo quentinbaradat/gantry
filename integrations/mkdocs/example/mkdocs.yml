@@ -44,6 +44,7 @@ nav:
   - Home: index.md
   - Project plan: planning.md
   - Plans in a page: guide/inline.md
+  - Sprints: guide/sprints.md
   - Planning (français): fr/planning.md
   - Suivi (français): fr/suivi.md
   - When a plan cannot be shown: errors.md

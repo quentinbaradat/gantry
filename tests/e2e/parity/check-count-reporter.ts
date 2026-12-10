@@ -7,6 +7,8 @@
 // A section is the nearest enclosing test.step named after a legacy section, or else
 // the test title. Only the last retry of a test is counted.
 // Checks of tests that are not legacy sections (added since the port) are counted apart.
+// A browser's `-perf` project (the @perf test, run alone after the others: playwright.config.ts)
+// is counted with that browser.
 // Set PARITY_STRICT=1 to fail the run when a project that ran every section differs.
 // In GitHub Actions it also writes every failed check, with its received value, as one notice
 // per project: GitHub keeps only 10 error annotations per step, so the github reporter's
@@ -31,7 +33,8 @@ export default class CheckCountReporter implements Reporter {
 
   onTestBegin(test: TestCase, result: TestResult) {
     // a retry starts over
-    this.runs.set(test.id, { project: test.parent.project()?.name ?? '?', checks: [], failed: 0, extra: 0, extraFailed: 0, skippedSteps: [], failures: [], test, result });
+    // a browser's @perf project (`chrome-perf`, run alone after `chrome`) counts as that browser
+    this.runs.set(test.id, { project: (test.parent.project()?.name ?? '?').replace(/-perf$/, ''), checks: [], failed: 0, extra: 0, extraFailed: 0, skippedSteps: [], failures: [], test, result });
   }
 
   onStepEnd(test: TestCase, _result: TestResult, step: TestStep) {

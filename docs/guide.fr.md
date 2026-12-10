@@ -57,6 +57,14 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 - Double-cliquez dans l'en-tête de la frise pour ajouter un repère à cette date. Glissez un repère pour le déplacer.
 - « Afficher la ligne « Aujourd'hui » » est dans le même panneau.
 
+## Itérations : PI et sprints
+
+- **Itérations** (barre du haut) liste les incréments de planification (PI) et les sprints, chacun avec un nom, un premier et un dernier jour. Modifiez-les sur place, ajoutez-en un après le dernier (**Ajouter un PI**, **Ajouter un sprint**), supprimez-en un avec sa croix, ou **Tout supprimer** (après confirmation). Deux PI, ou deux sprints, ne peuvent pas partager un jour ; des sprints peuvent laisser des trous entre eux. Un sprint appartient au PI qui contient son premier jour. Ce sont des modifications du planning : Ctrl+Z les annule.
+- **Générer une cadence** : le premier jour, la durée d'un sprint en semaines (2), le nombre de sprints par PI (5) et de PI (4), ou **Sprints seulement**. Les noms suivent un modèle : `PI {n}` et `{pi}.{n}` par défaut (PI 1, puis 1.1, 1.2…) ; **Dernier sprint de chaque PI : IP** le nomme « IP ». La ligne sous le formulaire montre les premiers noms et la date de fin. Si le planning a déjà des itérations, Gantry demande s'il faut les remplacer ou ajouter la nouvelle cadence à la suite (elle commence alors le lendemain de la dernière, avec la numérotation qui suit).
+- La frise montre une ligne des PI et une ligne des sprints sous les dates (seulement celles que le planning a). Une période étroite raccourcit ou masque son nom ; au survol, son nom complet, ses dates et, si le planning suit l'effort, l'effort des tâches qui s'y terminent (affiché aussi dans la ligne quand il tient). Des traits légers marquent leurs limites sur le graphique ; le PI et le sprint en cours sont mis en évidence. **Cliquez sur une période pour y zoomer.** Au clavier, Tab atteint les périodes comme un groupe de boutons : les flèches passent de l'une à l'autre, Entrée zoome.
+- Une tâche appartient au sprint, et au PI, qui contient sa **date de fin**. Les colonnes **PI** et **Sprint** l'affichent (calculées, non modifiables ; vides pour un groupe ou une tâche hors de toute itération). Elles sont masquées tant que vous ne les cochez pas dans la fenêtre Colonnes, et figurent dans les **Filtres**, avec « (aucun) ».
+- « Décaler tout le planning » (propriétés du projet, avec la date de début) déplace les itérations avec les tâches et les repères.
+
 ## Épinglage, colonnes et zoom
 
 - **Épingler une ligne** (P, ou le bouton épingle de la ligne) : elle reste dans une bande en haut pendant que la liste défile.
@@ -79,7 +87,7 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
   - **Ajuster** montre tout le projet, et **Aujourd'hui** va à aujourd'hui ;
   - Ctrl+molette zoome autour du pointeur.
 - **Recherche** (le champ de la barre d'outils) filtre les lignes par nom ou responsable.
-- **Filtres** (le bouton à côté de la recherche) liste les responsables et les valeurs de chaque colonne personnalisée, avec le nombre de tâches qui ont chacune, et « (vide) ». Cochez des valeurs pour ne garder que les tâches qui les ont : l'une des valeurs cochées d'une colonne, et toutes les colonnes qui ont des valeurs cochées (avec la recherche aussi). Un groupe reste, grisé, quand l'une de ses tâches est gardée, et la barre d'état dit combien de tâches sont gardées (« 4 sur 22 éléments »). Les filtres en cours s'affichent en pastilles au-dessus de la liste : la croix en retire un, **Tout effacer** les retire tous. Les filtres sont enregistrés avec le planning, comme les colonnes, et ne sont pas une modification à annuler. L'impression et le PNG montrent les lignes filtrées ; les exports CSV et Excel ont toujours toutes les tâches, comme avec la recherche.
+- **Filtres** (le bouton à côté de la recherche) liste les responsables, les PI et les sprints (quand le planning en a) et les valeurs de chaque colonne personnalisée, avec le nombre de tâches qui ont chacune, et « (vide) ». Cochez des valeurs pour ne garder que les tâches qui les ont : l'une des valeurs cochées d'une colonne, et toutes les colonnes qui ont des valeurs cochées (avec la recherche aussi). Un groupe reste, grisé, quand l'une de ses tâches est gardée, et la barre d'état dit combien de tâches sont gardées (« 4 sur 22 éléments »). Les filtres en cours s'affichent en pastilles au-dessus de la liste : la croix en retire un, **Tout effacer** les retire tous. Les filtres sont enregistrés avec le planning, comme les colonnes, et ne sont pas une modification à annuler. L'impression et le PNG montrent les lignes filtrées ; les exports CSV et Excel ont toujours toutes les tâches, comme avec la recherche.
 
 ## Annuler, fichiers et sauvegarde automatique
 
@@ -99,7 +107,7 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 **Exporter** (barre d'outils) :
 
 - **Image PNG du planning** ;
-- **Classeur Excel** (synthèse, planning, tâches, jalons, dépendances) ;
+- **Classeur Excel** (synthèse, planning, tâches, jalons, dépendances ; avec des itérations, la synthèse a un tableau des itérations et le planning une ligne des PI et une ligne des sprints au-dessus des dates) ;
 - **Liste des tâches (CSV)** ;
 - **Imprimer / PDF**. L'impression utilise toujours le thème clair.
 

@@ -140,6 +140,9 @@ export const fr = {
   colDur: 'Durée',
   /** The effort column, by unit: story points ("pts", as French agile teams write them) or person-days. */
   colEffort: (u: EffortUnit) => (u === 'days' ? 'Effort (j·h)' : 'Effort (pts)'),
+  /** The computed iteration columns (the iteration holding the task's end date). */
+  colPi: 'PI',
+  colSprint: 'Sprint',
   colResize: 'Glisser pour redimensionner, double-cliquer pour ajuster',
   fieldName: 'Nom',
   fieldOwner: 'Responsable',
@@ -167,6 +170,15 @@ export const fr = {
   filterNone: 'Rien à filtrer : aucune tâche.',
   filterBar: 'Filtres actifs',
   filterChip: (col: string, vals: string) => `${col} : ${vals}`,
+  /** A task outside every iteration, in the filters. */
+  filterNoIteration: '(aucun)',
+  /* --- Iterations (header bands) --- */
+  iterations: 'Itérations',
+  /** A band's accessible name and tooltip: "Sprint 1.2, du 04/01/2027 au 15/01/2027, 21 pts". */
+  iterBand: (what: string, from: string, to: string, effort: string) =>
+    `${what}, du ${from} au ${to}${effort ? `, ${effort}` : ''}`,
+  iterTasks: (n: number) => `${n} tâche${pl(n)} se termine${n > 1 ? 'nt' : ''} dans cette période`,
+  iterZoom: 'Cliquer (ou Entrée) pour zoomer sur la période',
 
   searchPlaceholder: 'Nom ou responsable…',
   searchLabel: 'Filtrer',

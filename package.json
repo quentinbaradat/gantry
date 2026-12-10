@@ -1,6 +1,6 @@
 {
   "name": "gantry",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -26,7 +26,7 @@
     "size": "node scripts/check-size.mjs",
     "check": "npm run typecheck && npm run lint && npm run test:unit && npm run build && npm run size",
     "test": "npm run check && playwright test --project=chrome",
-    "test:quick": "npm run check && playwright test --project=chrome --grep-invert @perf",
+    "test:quick": "npm run check && playwright test --project=chrome --no-deps",
     "test:e2e": "playwright test",
     "test:e2e:chrome": "playwright test --project=chrome",
     "test:e2e:msedge": "playwright test --project=msedge",

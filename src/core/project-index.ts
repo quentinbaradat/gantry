@@ -167,6 +167,10 @@ export function projectExtent(p: Project): ProjectExtent {
     lo = Math.min(lo, m.date);
     hi = Math.max(hi, m.end ?? m.date);
   }
+  for (const x of p.iterations) {
+    lo = Math.min(lo, x.start);
+    hi = Math.max(hi, x.end);
+  }
   const hasTasks = tlo !== Infinity;
   if (lo === Infinity) {
     lo = p.start;

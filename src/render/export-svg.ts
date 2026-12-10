@@ -13,6 +13,7 @@ import { durText } from './grid';
 import { layoutPills, markersMarkup, pillsMarkup } from './markers';
 import { SVG_CSS } from './svg-css';
 import { FONT, fitText, textW } from './text-measure';
+import { iterationsMarkup } from './iterations';
 import { bgMarkup, headerMarkup } from './timeline';
 import { LIGHT_COLORS, type RenderCtx, ROW, THEME_KEYS, chartW, headH } from './view';
 
@@ -80,6 +81,8 @@ export function buildExportSVG(r: RenderCtx, ppd: number, opts: ExportOptions = 
     end: 84,
     dur: 54,
     effort: 92,
+    pi: 86,
+    sprint: 80,
   };
   const width = (key: string) => WIDTH[key] ?? 120;
   const cols = S.colOrder.filter((k) => hasCol(P, k) && (!S.hiddenCols.has(k) || S.narrowCols.has(k))),
@@ -123,7 +126,7 @@ export function buildExportSVG(r: RenderCtx, ppd: number, opts: ExportOptions = 
     }
     g += `<path d="M0 ${y + ROW - 0.5}H${gw}" stroke="${k.grid}"/>`;
   });
-  const ch = `<rect width="${cw}" height="${hh}" fill="${k.bg2}"/>${headerMarkup(r, V.start, V.end, cw, true)}${pillsMarkup(r, hh - 1, true)}`;
+  const ch = `<rect width="${cw}" height="${hh}" fill="${k.bg2}"/>${headerMarkup(r, V.start, V.end, cw, true)}${iterationsMarkup(r, cw, true)}${pillsMarkup(r, hh - 1, true)}`;
   let bars = '';
   rows.forEach((x, i) => {
     bars += barMarkup(r, x.t, i, true);

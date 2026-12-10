@@ -2,23 +2,26 @@
 
 Gantry is a Gantt chart editor that is one HTML file. It opens from disk in a browser, with no server, no account and no network access. It saves plans as JSON files that can be kept in version control, and it shows them read-only in other web pages, wikis and MkDocs sites.
 
-![The editor with its demo project](docs/images/editor.png)
+![The editor with its example project](docs/images/editor.png)
 
 What it does:
 
 - **Plans**: tasks, groups up to 7 levels deep, milestones, and dependencies that can shift successors automatically.
 - **Calendar**: optional working days (Monday to Friday), markers, and the today line.
-- **View**: pinned rows, resizable columns, zoom from days to quarters, search.
+- **Agile planning**: an effort per task (story points or person-days) with sums, custom columns (text, number, list), and iterations: planning increments and sprints, generated as a cadence, shown under the dates, with computed PI and Sprint columns.
+- **View**: pinned rows, columns to show, hide, reorder and resize, zoom from days to quarters, search and filters (owner, iterations, custom columns).
 - **Files**:
   - undo and redo;
   - save and open `.gantt.json` files, written directly in Chrome and Edge, downloaded elsewhere;
   - autosave in the browser.
 - **Exports**: PNG, Excel (.xlsx), CSV, print and PDF.
 - **Interface**: French or English, light or dark (following the system by default).
-- **Read-only viewer**: one script for other pages. It scrolls, zooms, filters, folds, shows a task's details and exports a PNG. It takes the host page's colours through CSS tokens and adapts to narrow columns.
+- **Read-only viewer**: one script for other pages. It scrolls, zooms, searches and filters, folds, shows a task's details and exports a PNG. It takes the host page's colours through CSS tokens and adapts to narrow columns.
 - **Validation**: a command-line checker for plan files in CI.
 
 ![A plan shown read-only in a narrow documentation column](docs/images/viewer.png)
+
+![Planning increments and sprints under the dates, with the Sprint column and the effort per task](docs/images/sprints.png)
 
 ## Use it
 
@@ -67,8 +70,8 @@ npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 
 ## Status
 
-- Version 1.0.0. The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
-- Plans are saved in format 3 (since 1.1.0, not yet released; 1.0.0 saves format 2). Format 1 and 2 files still open; earlier versions cannot open format 3 files.
+- Version 1.1.0 (not yet released; 1.0.0 is). The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
+- Plans are saved in format 3 since 1.1.0 (1.0.0 saves format 2). Format 1 and 2 files still open. Version 1.0 cannot open format 3 files: a wiki that shows plans saved by 1.1 needs the 1.1 viewer.
 - Tested:
   - in current Chrome, Edge, Firefox and WebKit, on Windows;
   - the MkDocs integration with MkDocs 1.6 and Material 9.8.

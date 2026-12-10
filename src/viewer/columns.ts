@@ -8,7 +8,7 @@ import { cleanFilters } from '../core/fields';
 import type { ColumnView, Project } from '../core/model';
 import { clamp } from '../core/text';
 import { hasCol, isBuiltinCol, isFieldCol, planCols } from '../render/columns';
-import { type ColKey, type ViewState, colWidth, defaultColW } from '../render/view';
+import { type ColKey, HIDDEN_BY_DEFAULT, type ViewState, colWidth, defaultColW } from '../render/view';
 import type { Ctx } from './context';
 import { colMin } from './navigation';
 
@@ -48,6 +48,7 @@ export function readColumns(P: Project, cols: readonly ColumnView[]): PlanColumn
     const dur = order.indexOf('dur');
     if (k === 'effort' && dur >= 0) order.splice(dur + 1, 0, k);
     else order.push(k);
+    if (HIDDEN_BY_DEFAULT.has(k)) hidden.add(k);
   }
   return { order, hidden, widths };
 }
@@ -62,7 +63,7 @@ export function applyPlanColumns(c: Ctx): void {
     if (w != null) c.S.colW[k] = clamp(Math.round(w), colMin(k), 2400);
     else c.S.colW[k] ??= defaultColW(k);
   }
-  c.S.colFilters = cleanFilters(c.P, c.P.view.filters);
+  c.S.colFilters = cleanFilters(c.P, c.P.view.filters, c.idx);
 }
 
 /**
@@ -79,6 +80,8 @@ export function syncColumns(c: Pick<Ctx, 'P' | 'S'>): void {
       if (k === 'effort' && dur >= 0) S.colOrder.splice(dur + 1, 0, k);
       else S.colOrder.push(k);
       S.colW[k] ??= defaultColW(k);
+      // the PI and sprint columns are offered in the chooser, not shown at once
+      if (HIDDEN_BY_DEFAULT.has(k)) S.hiddenCols.add(k);
     }
   for (const k of Object.keys(S.colFilters))
     if (k !== 'owner' && !hasCol(P, k)) Reflect.deleteProperty(S.colFilters, k);
@@ -86,7 +89,7 @@ export function syncColumns(c: Pick<Ctx, 'P' | 'S'>): void {
 
 /**
  * The plan's saved columns for the view state: nothing when every column is in its default
- * place, shown, at its default width; else every column in display order, with what differs
+ * place, shown (the PI and sprint columns hidden), at its default width; else every column in display order, with what differs
  * (a column left out of the list would go back to its default place when read). Entries
  * this build does not know (later built-in columns) are kept, after the others.
  */
@@ -104,7 +107,8 @@ export function viewColumns(
     });
   const def = defaultOrder(P);
   const same =
-    out.length === def.length && out.every((x, i) => x.key === def[i] && !x.hidden && x.width == null);
+    out.length === def.length &&
+    out.every((x, i) => x.key === def[i] && !!x.hidden === HIDDEN_BY_DEFAULT.has(x.key) && x.width == null);
   return [...(same ? [] : out), ...prev.filter((x) => !isBuiltinCol(x.key) && !isFieldCol(x.key))];
 }
 

@@ -1,0 +1,58 @@
+{
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Team sprints",
+  "start": "2026-11-30",
+  "settings": { "effort": "points" },
+  "iterations": [
+    { "id": "p1", "name": "PI 1", "level": "pi", "start": "2026-11-30", "end": "2027-02-07" },
+    { "id": "p2", "name": "PI 2", "level": "pi", "start": "2027-02-08", "end": "2027-04-18" },
+    { "id": "s11", "name": "1.1", "level": "sprint", "start": "2026-11-30", "end": "2026-12-13" },
+    { "id": "s12", "name": "1.2", "level": "sprint", "start": "2026-12-14", "end": "2026-12-27" },
+    { "id": "s13", "name": "1.3", "level": "sprint", "start": "2026-12-28", "end": "2027-01-10" },
+    { "id": "s14", "name": "1.4", "level": "sprint", "start": "2027-01-11", "end": "2027-01-24" },
+    { "id": "s15", "name": "IP", "level": "sprint", "start": "2027-01-25", "end": "2027-02-07" },
+    { "id": "s21", "name": "2.1", "level": "sprint", "start": "2027-02-08", "end": "2027-02-21" },
+    { "id": "s22", "name": "2.2", "level": "sprint", "start": "2027-02-22", "end": "2027-03-07" }
+  ],
+  "tasks": [
+    { "id": "e", "name": "Spike", "owner": "Cid", "start": "2026-11-20", "end": "2026-11-25", "effort": 1 },
+    { "id": "g", "name": "Build", "kind": "group", "owner": "Ann" },
+    {
+      "id": "a",
+      "name": "Login",
+      "parent": "g",
+      "owner": "Ann",
+      "start": "2026-11-30",
+      "end": "2026-12-11",
+      "effort": 3
+    },
+    {
+      "id": "b",
+      "name": "API",
+      "parent": "g",
+      "owner": "Bob",
+      "start": "2026-12-07",
+      "end": "2026-12-18",
+      "effort": 5
+    },
+    {
+      "id": "c",
+      "name": "Search",
+      "parent": "g",
+      "owner": "Bob",
+      "start": "2026-12-21",
+      "end": "2027-01-08",
+      "effort": 8
+    },
+    {
+      "id": "m",
+      "name": "Release",
+      "kind": "milestone",
+      "owner": "Cid",
+      "start": "2027-01-29",
+      "end": "2027-01-29"
+    },
+    { "id": "d", "name": "Billing", "owner": "Ann", "start": "2027-02-09", "end": "2027-02-19", "effort": 13 }
+  ]
+}

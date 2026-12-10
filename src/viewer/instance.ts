@@ -19,6 +19,7 @@ import { type ThemeMode, installTheme, toggleTheme } from './theme';
 import { closePanel, installDetailsPanel, openPanel } from './panel';
 import { installPointer } from './pointer';
 import { installFilter } from './filter';
+import { drawIterations, installIterations } from './iterations';
 import { type Chrome, applyStrings, shellHTML } from './shell';
 import STYLES from './styles.css?inline';
 import { applyIcons } from './ui';
@@ -236,6 +237,8 @@ export function createBase(
   installKeyboard(c);
   installDetailsPanel(c);
   installFilter(c);
+  installIterations(c);
+  c.hooks.headerDrawn = () => drawIterations(c);
   bindNavigationBar(c);
   applyIcons(c, host);
   applyStrings(c.t, host);
