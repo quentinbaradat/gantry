@@ -4,6 +4,7 @@
  */
 import { mix, safeColor } from '../core/colors';
 import { dow, isoWeek, monday, n2ymd, todayN, workdays, ymd2n } from '../core/dates';
+import { effortOf, effortOn, effortTotal } from '../core/fields';
 import type { Task } from '../core/model';
 import { childrenOf, getTask, isSummary, projectExtent, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -351,12 +352,27 @@ export function XlsxBook(): XlsxWorkbook {
  */
 function dropColumns(sh: XSheet, gone: readonly number[]): void {
   if (!gone.length) return;
-  const { set, merge, bar } = sh,
-    to = (c: number) => c - gone.filter((g) => g < c).length;
-  sh.set = (r, c, v, s) => (gone.includes(c) ? sh : set(r, to(c), v, s));
-  sh.merge = (r1, c1, r2, c2) => (gone.includes(c1) && c1 === c2 ? sh : merge(r1, to(c1), r2, to(c2)));
+  placeColumns(sh, (c) => (gone.includes(c) ? null : c - gone.filter((g) => g < c).length));
+}
+
+/**
+ * Places a sheet's columns: what is set in column c goes to column to(c), or nowhere when
+ * it is null (cells, merges, data bars). Widths are set by the caller (`cols`).
+ */
+function placeColumns(sh: XSheet, to: (c: number) => number | null): void {
+  const { set, merge, bar } = sh;
+  sh.set = (r, c, v, s) => {
+    const x = to(c);
+    return x == null ? sh : set(r, x, v, s);
+  };
+  sh.merge = (r1, c1, r2, c2) => {
+    const a = to(c1),
+      b = to(c2);
+    return a == null || b == null ? sh : merge(r1, a, r2, b);
+  };
   sh.bar = (c, r1, r2, color) => {
-    if (!gone.includes(c)) bar(to(c), r1, r2, color);
+    const x = to(c);
+    if (x != null) bar(x, r1, r2, color);
   };
 }
 
@@ -493,12 +509,16 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     });
     r += 2;
   }
+  const effort = effortOn(P),
+    effortHead = T.colEffort(P.settings.effort);
+  if (effort) y.cols.push(14);
   const kpis: ([string, CellValue, XStyle] | null)[] = [
     prog ? [X.kpiProgress, wAvg(leaves), { fmt: '0%' }] : null,
     [X.kpiStart, ext.hasTasks ? dv(ext.taskMin) : '—', { fmt: DATE }],
     [X.kpiEnd, ext.hasTasks ? dv(ext.taskMax) : '—', { fmt: DATE }],
     [X.kpiDuration(P.settings.workingDays), ext.hasTasks ? days(ext.taskMin, ext.taskMax) : '—', {}],
     [X.kpiTasks, leaves.length, {}],
+    effort ? [effortHead.toUpperCase(), effortTotal(idx, kidsOf(null)), {}] : null,
     [X.kpiMilestones, miles.length, {}],
     prog ? [X.kpiLate, late(leaves), late(leaves) ? { color: RED } : {}] : null,
   ];
@@ -582,12 +602,10 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   r++;
   section(y, r, 1, 7, X.byOwner);
   r++;
-  header(
-    y,
-    r,
-    1,
-    progOnly(X.ownerHeads, [3, 4, 5]).filter((x) => x != null),
-  );
+  header(y, r, 1, [
+    ...progOnly(X.ownerHeads, [3, 4, 5]).filter((x) => x != null),
+    ...(effort ? [effortHead] : []),
+  ]);
   r++;
   const owners = new Map<string, Dated[]>();
   for (const t of leaves) {
@@ -607,7 +625,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       y,
       r,
       1,
-      progOnly<[CellValue, number]>(
+      progOnly<[CellValue, number] | null>(
         [
           [name, cell({ h: 'left', indent: 1, i: name[0] === '(', color: name[0] === '(' ? MUTED : INK })],
           [ts.length, cell({ h: 'center' })],
@@ -616,6 +634,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
           [wAvg(ts), cell({ fmt: '0%', h: 'right' })],
           [n || null, cell({ h: 'center', b: true, color: RED })],
           [isFinite(next) ? dv(next) : null, cell({ fmt: DATE, h: 'center' })],
+          effort ? [effortTotal(idx, ts), cell({ h: 'center' })] : null,
         ],
         [3, 4, 5],
       ),
@@ -896,10 +915,53 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
 
   /* ---------- Tâches ---------- */
   const k = wb.sheet(X.sheetTasks, { tab: '#D2933A', freeze: { c: 2, r: 4 }, titles: '$4:$4' });
-  if (!prog) dropColumns(k, [7]);
-  k.cols = prog ? [8, 46, 15, 18, 12, 12, 13, 13, 12, 15, 60] : [8, 46, 15, 18, 12, 12, 13, 12, 15, 60];
+  // the columns in place: the effort (written at 20) after the duration, the custom
+  // columns (30 and after) before the notes; progress (7) only when followed
+  const EFFORT = 20,
+    CUSTOM = 30;
+  const place = [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    ...(effort ? [EFFORT] : []),
+    ...(prog ? [7] : []),
+    8,
+    9,
+    ...P.fields.map((_f, i) => CUSTOM + i),
+    10,
+  ];
+  const WIDTH: Record<number, number> = {
+    0: 8,
+    1: 46,
+    2: 15,
+    3: 18,
+    4: 12,
+    5: 12,
+    6: 13,
+    7: 13,
+    8: 12,
+    9: 15,
+    10: 60,
+  };
+  const heads = X.taskHeads(durLabel);
+  const headOf = (c: number) =>
+    c === EFFORT ? effortHead : c >= CUSTOM ? P.fields[c - CUSTOM]!.name : heads[c]!;
+  const alignOf = (c: number) =>
+    c === EFFORT
+      ? '-'
+      : c >= CUSTOM
+        ? P.fields[c - CUSTOM]!.type === 'number'
+          ? '-'
+          : 'L'
+        : 'LLLL-----LL'[c]!;
+  placeColumns(k, (c) => (place.includes(c) ? place.indexOf(c) : null));
+  k.cols = place.map((c) => WIDTH[c] ?? (c === EFFORT ? 12 : 18));
   title(k, X.tasksTitle(stamp));
-  header(k, 3, 0, X.taskHeads(durLabel), 'LLLL-----LL');
+  header(k, 3, 0, place.map(headOf), place.map(alignOf).join(''));
   list.forEach((t, i) => {
     const row = 4 + i,
       d = idx.depth.get(t.id) || 0,
@@ -948,8 +1010,17 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       t.notes,
       cell(Object.assign({ h: 'left', wrap: true, color: MUTED }, base, { b: undefined })),
     );
+    k.set(row, EFFORT, isMs(t) ? null : effortOf(idx, t), cell(Object.assign({ h: 'center' }, base)));
+    P.fields.forEach((f, i) =>
+      k.set(
+        row,
+        CUSTOM + i,
+        t.custom[f.id] ?? null,
+        cell(Object.assign({ h: f.type === 'number' ? 'center' : 'left' }, base, { b: undefined })),
+      ),
+    );
   });
-  k.filter = `A4:${prog ? 'K' : 'J'}${4 + Math.max(1, list.length)}`;
+  k.filter = `A4:${xcol(place.length - 1)}${4 + Math.max(1, list.length)}`;
   if (prog) k.bar(7, 4, 3 + list.length, BAR);
 
   /* ---------- Jalons et repères ---------- */

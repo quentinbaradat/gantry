@@ -6,11 +6,15 @@ import { indexProject, projectExtent } from '../core/project-index';
 import { recomputeSummaries } from '../core/schedule';
 import { barMarkup } from '../render/bars';
 import { depMarkup } from '../render/deps';
-import { buildPins, buildRows, gridMarkup, rowHTML } from '../render/grid';
+import { buildPins, buildRows, filtering, gridMarkup, matches, rowHTML } from '../render/grid';
+import { colTitle, hasCol, isFieldCol, numCol, numText, shownCols } from '../render/columns';
+import { effortOn, effortTotal } from '../core/fields';
+import { esc } from '../core/text';
+import { getTask, isSummary } from '../core/project-index';
 import { layoutPills, markersMarkup, pillsMarkup } from '../render/markers';
 import { bgMarkup, headerMarkup } from '../render/timeline';
-import { COL_KEYS, OVER_ROWS, ROW, Xr, chartW, headH, projectView, zoomMode } from '../render/view';
-import { colLeft } from './columns';
+import { COL_KEYS, OVER_ROWS, ROW, Xr, chartW, colWidth, headH, projectView, zoomMode } from '../render/view';
+import { colLeft, syncColumns } from './columns';
 import type { Ctx } from './context';
 import { syncTaskPanel, fillPanel } from './panel';
 import { textOf } from '../i18n';
@@ -201,25 +205,57 @@ function ensureView(c: Ctx): number {
   return shift;
 }
 
+/** The columns shown at the last layout, to see which ones appear. */
+const lastShown = new WeakMap<Ctx, Set<string>>();
+export const gwMax = (c: Ctx): number => Math.max(260, c.els.sc.clientWidth - 160);
+
 export function applyCols(c: Ctx): void {
-  const { S } = c,
-    w = S.colW,
-    hidden = S.hiddenCols,
-    st = c.host.style;
+  const { S, P } = c,
+    st = c.host.style,
+    shown = shownCols(c);
+  // In the editor, a column that appears (a new custom column, the effort, one shown again)
+  // widens the grid by its width, as far as the window allows: it is seen, not clipped. (The
+  // viewer lays its columns out itself.)
+  const before = lastShown.get(c);
+  lastShown.set(c, new Set(shown));
+  if (c.edit && before && S.gw > 0) {
+    const add = shown.filter((k) => !before.has(k)).reduce((a, k) => a + colWidth(S, k), 0);
+    if (add) S.gw = Math.max(S.gw, Math.min(S.gw + add, gwMax(c)));
+  }
   st.setProperty(
     '--cols',
-    S.colOrder
-      .filter((k) => !hidden.has(k))
-      .map((k) => (k === 'name' ? `minmax(${w.name}px,1fr)` : `${w[k]}px`))
+    shown
+      .map((k) => (k === 'name' ? `minmax(${colWidth(S, 'name')}px,1fr)` : `${colWidth(S, k)}px`))
       .join(' '),
   );
   // where the task names start (the "add a task" row lines up with them)
-  st.setProperty('--c-wbs', colLeft(S, 'name') + 'px');
-  for (const k of COL_KEYS) if (k !== 'name') c.host.classList.toggle('nocol-' + k, hidden.has(k));
-  // the header cells in display order (the rows are drawn in it: render/grid.ts)
+  st.setProperty('--c-wbs', colLeft(c, 'name') + 'px');
+  for (const k of COL_KEYS) if (k !== 'name') c.host.classList.toggle('nocol-' + k, !shown.includes(k));
+  // the header cells: the built-in ones are in the markup (src/viewer/shell.ts); the effort
+  // column's and the custom fields' are made here, named after the unit and the field
   const head = c.els.colHead;
-  if ([...head.children].some((el, i) => !el.classList.contains('hc-' + S.colOrder[i])))
-    for (const k of S.colOrder) head.appendChild(head.querySelector('.hc-' + k)!);
+  const keyOf = (el: Element) => el.querySelector<HTMLElement>('.col-rs')?.dataset.col ?? '';
+  const cells = new Map([...head.children].map((el) => [keyOf(el), el as HTMLElement]));
+  for (const [k, el] of cells) if (isFieldCol(k) && !hasCol(P, k)) el.remove();
+  for (const k of S.colOrder) {
+    if (k !== 'effort' && !isFieldCol(k)) continue;
+    let el = cells.get(k);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = k === 'effort' ? 'hc-effort' : 'hc-fld';
+      el.setAttribute('role', 'columnheader');
+      el.innerHTML = `<span class="hc-t"></span><span class="col-rs" data-col="${esc(k)}"></span>`;
+      head.appendChild(el);
+      cells.set(k, el);
+    }
+    el.classList.toggle('h-num', numCol(P, k));
+    el.querySelector('.hc-t')!.textContent = colTitle(c, k);
+    el.querySelector<HTMLElement>('.col-rs')!.title = c.t.colResize;
+    if (isFieldCol(k)) el.style.display = shown.includes(k) ? '' : 'none';
+  }
+  // in display order (the rows are drawn in it: render/grid.ts)
+  const want = S.colOrder.map((k) => cells.get(k)).filter((x) => x != null);
+  if (want.some((el, i) => head.children[i] !== el)) for (const el of want) head.appendChild(el);
 }
 
 export function applySizes(c: Ctx): void {
@@ -243,6 +279,7 @@ export function applySizes(c: Ctx): void {
 export function renderAll(c: Ctx): void {
   const { els, S } = c;
   reindex(c);
+  syncColumns(c);
   buildRows(c);
   layoutPills(c);
   buildPins(c, maxPins(c));
@@ -255,6 +292,7 @@ export function renderAll(c: Ctx): void {
   updateStatus(c);
   fillPanel(c);
   updateToolbar(c);
+  c.hooks.afterRender?.();
   const em = els.empty,
     none = !c.P.tasks.length;
   em.style.display = none ? 'block' : 'none';
@@ -304,11 +342,35 @@ export function updateToolbar(c: Ctx): void {
 export function updateStatus(c: Ctx): void {
   const { S, els, P, t } = c;
   const n = P.tasks.length,
-    sel = S.sel.size;
+    sel = S.sel.size,
+    f = filtering(c);
+  // the effort totals: the plan's, what the filters keep, the selection's (leaf tasks)
+  let effort = '';
+  if (effortOn(P)) {
+    const unit = t.effortUnit(P.settings.effort),
+      num = (x: number) => numText(t, x);
+    const roots = P.tasks.filter((x) => x.parent == null || !getTask(c.idx, x.parent));
+    effort = t.stEffort(num(effortTotal(c.idx, roots)), unit);
+    if (f)
+      effort += t.stEffortShown(
+        num(
+          effortTotal(
+            c.idx,
+            P.tasks.filter((x) => !isSummary(c.idx, x) && S.filterSet?.has(x.id)),
+          ),
+        ),
+        unit,
+      );
+    if (sel)
+      effort += t.stEffortSel(
+        num(effortTotal(c.idx, [...S.sel].map((id) => getTask(c.idx, id)!).filter(Boolean))),
+        unit,
+      );
+  }
   els.stCount.innerHTML =
-    t.stItems(n) +
-    (S.filter ? t.stShown(S.rows.length) : '') +
+    (f ? t.stOf(P.tasks.filter((x) => matches(c, x)).length, n) : t.stItems(n)) +
     (sel ? t.stSelected(sel) : '') +
+    effort +
     (S.pinHidden ? t.stPinHidden(S.pinHidden) : '');
   const e = projectExtent(P),
     weeks = e.hasTasks ? Math.ceil((e.taskMax - e.taskMin + 1) / 7) : 0;

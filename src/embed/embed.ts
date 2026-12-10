@@ -306,6 +306,8 @@ class Mounted implements MountHandle {
             o.grid,
             o.gridWidth ?? null,
             o.columns ?? null,
+            // only when set: the embeds without it keep the key (and the view) they had
+            ...(o.filter ? [o.filter] : []),
           ])
         : null;
     // in place first: the viewer measures its container while it builds (a FormatError
@@ -320,6 +322,11 @@ class Mounted implements MountHandle {
       grid: o.grid,
       ...(o.gridWidth ? { gridWidth: o.gridWidth } : {}),
       ...(o.columns ? { columns: o.columns } : {}),
+      ...(o.filter ? { filter: o.filter } : {}),
+      onWarning: (entry) =>
+        console.warn(
+          `gantt-viewer: ${this.url ?? 'inline plan'}: ignoring the filter "${entry}" (expected column=value|value, the column being owner, a custom column's name or field:<id>)`,
+        ),
       zoom: o.zoom,
       collapsed: o.collapsed,
       ...(o.download && this.url ? { downloadUrl: this.url } : {}),

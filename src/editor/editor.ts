@@ -13,7 +13,7 @@ import { isSummary, projectExtent, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { clamp } from '../core/text';
 import { buildExportSVG } from '../render/export-svg';
-import { COL_KEYS, type ViewRange, headH } from '../render/view';
+import { type ColKey, type ViewRange, headH } from '../render/view';
 import { flushAutosave, installAutosave, readAutosave, scheduleAutosave } from '../io/autosave';
 import { canon, createDocState, deserialize, isDirty, serialize } from '../io/context';
 import { guardDirty, installFileInput, loadDoc, openProject, saveProject } from '../io/file';
@@ -22,7 +22,7 @@ import { type XlsxWorkbook, buildXLSX, exportXLSX } from '../io/xlsx';
 import { exportPNG } from '../viewer/export-png';
 import { type Instance, createBase, setLanguage } from '../viewer/instance';
 import { maxPins, onScroll, reindex, renderAll, resetView, vpH, vpW } from '../viewer/draw';
-import { COL_MIN, togglePin } from '../viewer/navigation';
+import { colMin, togglePin } from '../viewer/navigation';
 import { type ThemeMode, isThemeMode, setThemeMode } from '../viewer/theme';
 import { closePanel, openPanel } from '../viewer/panel';
 import { selectOnly, selectRange, toggleSel } from '../viewer/selection';
@@ -58,6 +58,7 @@ import {
   setDirtyUI,
   undo,
 } from './model';
+import { installFieldsPanel } from './fields-panel';
 import { addMarker, installEditPanels } from './panels';
 import {
   closeLinkPop,
@@ -177,6 +178,7 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
   c.els.sc.setAttribute('aria-label', c.t.chartLabel);
   installHooks(c);
   installEditPanels(c);
+  installFieldsPanel(c);
   installPointerEditing(c);
   installPopupDismiss(c);
   installFileInput(c);
@@ -511,10 +513,8 @@ function boot(c: EditorCtx, project: unknown): boolean {
     if (fin(ui.ppd)) S.ppd = clamp(ui.ppd, 0.5, 90);
     if (fin(ui.gw)) S.gw = clamp(ui.gw, 180, Math.max(260, els.sc.clientWidth - 160));
     if (ui.colW)
-      for (const k of COL_KEYS) {
-        const w = ui.colW[k];
-        if (fin(w)) S.colW[k] = clamp(w, COL_MIN[k], 2400);
-      }
+      for (const [k, w] of Object.entries(ui.colW))
+        if (fin(w)) S.colW[k] = clamp(w, colMin(k as ColKey), 2400);
     c.P = doc;
     applyPlanColumns(c); // after the autosave's widths: the plan's own win
     resetView(c);

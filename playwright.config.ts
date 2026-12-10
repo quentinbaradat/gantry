@@ -4,17 +4,26 @@ import { defineConfig } from '@playwright/test';
 // The page is opened from file:// as users do. Each legacy section is one test (the 19
 // sections that share one page are steps of one test); see tests/e2e/helpers.ts.
 //
-// One worker by default, as the legacy script ran: the checks drive real pointer drags with
-// fixed waits and two of them are timing budgets (@perf). In parallel runs the budgets
-// measured the other workers' load (full render 43-68 ms instead of 14-38 ms in Firefox and
-// WebKit). For a quick functional run: `npx playwright test --grep-invert @perf --workers=4`.
+// Workers: PW_WORKERS (a number, or a share of the cores such as '50%'), else 1. The spec
+// files are independent (each test opens its own browser context; files go to
+// testInfo.outputPath or a temporary directory; the static server is read-only), so they run
+// in parallel, one file per worker; the tests of a file keep their order. One worker by
+// default: memory is short on some machines, and the @perf timing budgets measure the other
+// workers' load in parallel runs (full render 43-68 ms instead of 14-38 ms in Firefox and
+// WebKit), so performance.spec.ts skips itself when there is more than one worker (that run
+// is then reported as partial by the parity reporter). CI keeps one worker per browser job:
+// the strict parity verdict needs every section, @perf included, in the same run.
+// For the inner loop: npm run test:quick (check + Chrome without @perf; PW_WORKERS=2 halves it).
+const workersEnv = process.env.PW_WORKERS;
+const WORKERS = workersEnv ? (workersEnv.endsWith('%') ? workersEnv : Number(workersEnv)) : 1;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 1,
+  workers: WORKERS,
   timeout: 120_000,
   reporter: [
     ['list'],

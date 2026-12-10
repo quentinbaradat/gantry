@@ -3,6 +3,8 @@ import type { Task } from '../core/model';
 import { getTask } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { esc } from '../core/text';
+import { effortOn } from '../core/fields';
+import { valueText } from '../render/columns';
 import { ROW } from '../render/view';
 import type { Ctx } from './context';
 import { hostBox } from './ui';
@@ -25,8 +27,16 @@ function tipHTML(c: Ctx, t: Task): string {
   const row = (k: string, v: string | number | null) =>
     v === '' || v == null ? '' : `<tr><td>${k}</td><td>${esc(v)}</td></tr>`;
   const ms = t.kind === 'milestone',
-    T = c.t;
-  return `<b>${esc(t.name)}</b><table>${ms ? row(T.tipDate, T.date(t.start)) : row(T.fieldStart, T.date(t.start)) + row(T.fieldEnd, T.date(t.end)) + row(T.fieldDuration, T.daysLong(durationOf(c.P.settings, t, t.start, t.end), c.P.settings.workingDays))}${ms || !c.P.settings.progress ? '' : row(T.fieldProgress, T.percent(t.progress))}${row(T.fieldOwner, t.owner)}</table>`;
+    T = c.t,
+    P = c.P;
+  const effort = effortOn(P) && !ms ? row(T.fieldEffort(P.settings.effort), valueText(c, t, 'effort')) : '';
+  // the custom fields whose value is short (a long text would make a wide tooltip)
+  const custom = P.fields
+    .map((f) => [f.name, valueText(c, t, `field:${f.id}`)] as const)
+    .filter(([, v]) => v.length <= 30)
+    .map(([k, v]) => row(esc(k), v))
+    .join('');
+  return `<b>${esc(t.name)}</b><table>${ms ? row(T.tipDate, T.date(t.start)) : row(T.fieldStart, T.date(t.start)) + row(T.fieldEnd, T.date(t.end)) + row(T.fieldDuration, T.daysLong(durationOf(P.settings, t, t.start, t.end), P.settings.workingDays))}${ms || !P.settings.progress ? '' : row(T.fieldProgress, T.percent(t.progress))}${row(T.fieldOwner, t.owner)}${effort}${custom}</table>`;
 }
 
 /** Places the tooltip next to the pointer (client coordinates), inside the instance. */

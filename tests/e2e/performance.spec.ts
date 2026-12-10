@@ -37,6 +37,8 @@ const SLACK = Number(process.env.PERF_SLACK || 1);
 const BUDGET = { renderMs: 40 * SLACK, dragWorkP95Ms: 10 * SLACK };
 
 test('Performance with 600 tasks', { tag: '@perf' }, async ({ browser }) => {
+  // the budgets would measure the other workers' load: they need a run with one worker
+  test.skip(test.info().config.workers > 1, 'timing budgets: run with one worker (npm run test:perf)');
   test.setTimeout(120_000);
   const { ok, eq } = checks();
   const { ctx, page } = await fresh(browser);

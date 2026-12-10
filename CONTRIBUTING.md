@@ -79,19 +79,20 @@ The format is a public contract: files are kept in repositories, and the viewer 
 
 ## Tests
 
-| Command                    | What                                                                                      | Time (this machine, Windows, 8 cores) |
-| -------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
-| `npm run check`            | type-check, ESLint and Prettier, unit tests, build, size budgets                          | 25 to 35 seconds                      |
-| `npm run test:unit`        | unit tests (Vitest, Node)                                                                 | 3 seconds                             |
-| `npm run test:e2e:chrome`  | the browser suite in one browser (also `:msedge`, `:firefox`, `:webkit`)                  | about 3 minutes                       |
-| `npm run test:e2e`         | the browser suite in the four browsers                                                    | about 12 minutes                      |
-| `npm run mkdocs:build`     | the MkDocs example site, four variants (needs Python)                                     | 5 seconds                             |
-| `npm run test:mkdocs`      | the MkDocs checks, four browsers                                                          | about 4 minutes                       |
-| `npm run docs:shortcuts`   | rewrites the guides' shortcut tables from the help                                        | seconds                               |
-| `npm run docs:screenshots` | the README's screenshots, from `dist/` (`SHOTS_CHANNEL=chrome` uses the installed Chrome) | seconds                               |
+| Command                    | What                                                                                      | Time (this machine, Windows, 8 cores)     |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `npm run check`            | type-check, ESLint and Prettier, unit tests, build, size budgets                          | 25 to 35 seconds                          |
+| `npm run test:unit`        | unit tests (Vitest, Node)                                                                 | 3 seconds                                 |
+| `npm run test:e2e:chrome`  | the browser suite in one browser (also `:msedge`, `:firefox`, `:webkit`)                  | about 3 minutes (1.8 with `PW_WORKERS=2`) |
+| `npm run test:quick`       | `check`, then the browser suite in Chrome without the `@perf` budgets: the inner loop     | about 3.5 minutes, 2 with `PW_WORKERS=2`  |
+| `npm run test:e2e`         | the browser suite in the four browsers                                                    | about 12 minutes                          |
+| `npm run mkdocs:build`     | the MkDocs example site, four variants (needs Python)                                     | 5 seconds                                 |
+| `npm run test:mkdocs`      | the MkDocs checks, four browsers                                                          | about 4 minutes                           |
+| `npm run docs:shortcuts`   | rewrites the guides' shortcut tables from the help                                        | seconds                                   |
+| `npm run docs:screenshots` | the README's screenshots, from `dist/` (`SHOTS_CHANNEL=chrome` uses the installed Chrome) | seconds                                   |
 
-- The times were measured for release 1.0.0 on a loaded desktop; CI runners (Linux, 2 to 4 cores) are slower.
-- The browser suite runs on one worker: the drags use real pointer input, and two checks are timing budgets (`@perf`).
+- The times were measured for release 1.0.0 (`test:quick` and `PW_WORKERS=2` for 1.1.0) on a loaded desktop; CI runners (Linux, 2 to 4 cores) are slower.
+- The browser suite runs on one worker by default (memory is short on some machines). `PW_WORKERS=2` (or a share of the cores, `PW_WORKERS=50%`) runs the spec files in parallel, one file per worker: they are independent. The `@perf` test skips itself when there is more than one worker, since its timing budgets would measure the other workers' load; such a run is reported as partial. Run the budgets alone with `npm run test:perf`. CI keeps one worker per browser job, so that the strict parity verdict covers every section.
 - Set `PARITY_STRICT=1` to fail when a check of the original suite is missing. CI does.
 - The suite started as the original app's 234 checks (229 outside Chromium). The parity reporter counts those per section, and the checks added since apart.
 - The original test script (`tests/legacy/test.mjs`) was removed at milestone 6; it is in the git history. Its check list is kept in `tests/e2e/parity/legacy-checks.json` for the parity reporter.

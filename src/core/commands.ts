@@ -7,6 +7,7 @@
 import { HEX, PALETTE } from './colors';
 import { n2ymd, parseDateInput, type DayNumber } from './dates';
 import type { NewId } from './ids';
+import { fieldOfKey, ownsEffort, parseCustom, parseEffort, setCustom } from './fields';
 import type { Marker, Project, Task } from './model';
 import type { Problem } from './messages';
 import { makeTask, type DefaultNames } from './project';
@@ -312,7 +313,20 @@ export function addDependency(p: Project, ix: ProjectIndex, from: string, to: st
   pushFrom(p, ix, [from]);
 }
 
-export type TaskField = 'name' | 'owner' | 'notes' | 'color' | 'progress' | 'kind' | 'start' | 'end' | 'dur';
+const isProblem = (v: unknown): v is Problem => typeof v === 'object' && v != null;
+
+export type TaskField =
+  | 'name'
+  | 'owner'
+  | 'notes'
+  | 'color'
+  | 'progress'
+  | 'kind'
+  | 'start'
+  | 'end'
+  | 'dur'
+  | 'effort'
+  | `field:${string}`;
 
 /**
  * One field edit from the grid or the task panel, keeping start / end / duration
@@ -328,6 +342,14 @@ export function applyField(
   today: DayNumber,
 ): Problem | null {
   const sum = isSummary(ix, t);
+  if (f.startsWith('field:')) {
+    const fd = fieldOfKey(p, f);
+    if (!fd) return null;
+    const v = parseCustom(fd, raw);
+    if (isProblem(v)) return v;
+    setCustom(t, fd.id, v);
+    return null;
+  }
   switch (f) {
     case 'name': {
       const v = String(raw).trim();
@@ -348,6 +370,13 @@ export function applyField(
       const v = parseInt(raw, 10);
       if (isNaN(v)) return { code: 'invalidProgress' };
       t.progress = clamp(v, 0, 100);
+      return null;
+    }
+    case 'effort': {
+      if (!ownsEffort(ix, t)) return null;
+      const v = parseEffort(raw);
+      if (isProblem(v)) return v;
+      t.effort = v;
       return null;
     }
     case 'kind':

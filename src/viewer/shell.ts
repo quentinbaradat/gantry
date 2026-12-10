@@ -30,9 +30,14 @@ export interface Chrome {
 
 const RS = 'data-i18n-title="colResize"';
 
+/** The Filters button, beside the search box in both bars (src/viewer/filter.ts). */
+export const FILTER_BUTTON =
+  '<button class="btn" id="bFilter" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" data-ic="filter" data-i18n-title="bFilterTitle"><span class="tx" data-i18n="bFilter"></span></button>';
+
 export function shellHTML(ch: Chrome): string {
   return `<div id="app">
 ${ch.bars}
+  <div id="filterBar" role="region" data-i18n-aria="filterBar" hidden></div>
   <div id="main">
     <div id="viewport">
       <div id="scroller">
@@ -67,6 +72,7 @@ export const VIEWER_CHROME: Chrome = {
     <div id="projName" class="ro"><span id="projNameText"></span></div>
     <div class="spacer"></div>
     <div class="searchwrap"><span data-ic="search"></span><input id="search" type="search" data-i18n-ph="searchPlaceholder" data-i18n-aria="searchLabel" autocomplete="off"></div>
+    ${FILTER_BUTTON}
     <button class="btn icon" id="bCollapse" data-ic="collapse" data-i18n-title="bCollapse"></button>
     <button class="btn icon" id="bExpand" data-ic="expand" data-i18n-title="bExpand"></button>
     <div class="seg" id="zoomSeg" role="group" data-i18n-aria="zoom">

@@ -18,6 +18,7 @@ const COLUMN_NAMES: Record<string, ColKey | undefined> = {
   end: 'end',
   duration: 'dur',
   dur: 'dur',
+  effort: 'effort',
 };
 
 export interface EmbedOptions {
@@ -40,9 +41,15 @@ export interface EmbedOptions {
   gridWidth?: number;
   /**
    * The grid columns, as a comma-separated list or an array of: no, name, owner, start, end,
-   * duration (the name is always shown). Default: those that fit (see the viewer).
+   * duration, effort (the name is always shown). Default: those that fit (see the viewer).
    */
   columns?: string | readonly string[];
+  /**
+   * The initial filters: `column=value|value;column=value`, the column being owner, a custom
+   * column's name (any case) or field:<id> (default: the plan's saved filters). The reader
+   * may change them.
+   */
+  filter?: string;
   /** 'file' (as saved, default), 'all' or 'none'. */
   collapsed?: CollapsedOption;
   /** The toolbar (default true). */
@@ -55,10 +62,11 @@ export interface EmbedOptions {
   remember?: boolean;
 }
 
-export type Resolved = Required<Omit<EmbedOptions, 'src' | 'project' | 'lang' | 'gridWidth' | 'columns'>> &
-  Pick<EmbedOptions, 'src' | 'project' | 'lang' | 'gridWidth'> & { columns?: ColKey[] };
+type Optional = 'src' | 'project' | 'lang' | 'gridWidth' | 'columns' | 'filter';
+export type Resolved = Required<Omit<EmbedOptions, Optional>> &
+  Pick<EmbedOptions, 'src' | 'project' | 'lang' | 'gridWidth' | 'filter'> & { columns?: ColKey[] };
 
-export const DEFAULTS: Omit<Resolved, 'src' | 'project' | 'lang' | 'gridWidth' | 'columns'> = {
+export const DEFAULTS: Omit<Resolved, Optional> = {
   height: 'auto',
   maxHeight: '70vh',
   theme: 'auto',
@@ -82,6 +90,7 @@ export const ATTRS = {
   grid: 'data-grid',
   gridWidth: 'data-grid-width',
   columns: 'data-columns',
+  filter: 'data-filter',
   collapsed: 'data-collapsed',
   toolbar: 'data-toolbar',
   png: 'data-png',
@@ -126,6 +135,8 @@ function check(key: Key, v: unknown): unknown {
       if (keys.some((k) => !k)) return undefined;
       return [...new Set<ColKey>(['name', ...(keys as ColKey[])])];
     }
+    case 'filter':
+      return typeof v === 'string' && v.trim() ? v.trim() : undefined;
     case 'gridWidth': {
       const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : NaN;
       return n >= 100 && n <= 2400 ? n : undefined;
@@ -144,7 +155,8 @@ const EXPECTED: Record<Key, string> = {
   zoom: "'day', 'week', 'month', 'quarter' or 'fit'",
   grid: 'true or false',
   gridWidth: 'a number of pixels, 100 to 2400',
-  columns: 'a list of: no, name, owner, start, end, duration',
+  columns: 'a list of: no, name, owner, start, end, duration, effort',
+  filter: 'column=value|value;column=value',
   collapsed: "'file', 'all' or 'none'",
   toolbar: 'true or false',
   png: 'true or false',

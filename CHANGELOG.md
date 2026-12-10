@@ -15,11 +15,18 @@ All notable changes, from the user's point of view. Versions follow [Semantic Ve
 - **No more demo plan on first start**: the editor opens an empty plan (no name yet, starting today). Under the empty chart: add a first task, open a file (or drop one), or load the example. "Load the example" is also in the help, and asks before replacing a plan that is not empty.
 - **Progress can be turned off** for a project ("Follow task progress" in the project properties). Progress then shows nowhere: bars (one solid colour), the progress handle, the details panel, tooltips, the help, print, PNG, CSV and Excel (columns, figures, data bars; "late" needs progress, so a past task is "past"). The values stay in the file.
 - **Columns**: the **Columns** button in the task name's header (or a right click on the header) shows or hides any column but the task name and reorders them (drag, or the up and down buttons, also by keyboard). The choice is saved with the plan, like the folding, and is not an undo step. CSV and Excel keep every column; print and PNG show the columns the list shows.
+- **Effort**: a project may follow an effort per task, in story points or person-days (project properties, **Task effort**; not tracked by default). It has a column after the duration, edited in the list or the task panel; a group shows the sum of its tasks (Σ, read-only), a milestone has none. The status bar shows the total, and the totals of what is kept by the search and filters and of the selection. CSV and Excel have an effort column; the Excel summary has the total among its key figures and an effort per owner.
+- **Custom columns**: text, number or a list of values, managed from **Add a column…** in the Columns popover or **Custom columns…** in the project properties (add, rename, type, the list's values, delete after a confirmation that counts the values). They are edits of the plan (undoable). Their cells are edited in the list (a list's with a choice) and in the task panel, groups included. CSV and Excel include them, numbers as numbers.
+- **Filters**: a **Filters** button by the search box filters by owner and by custom column (values with their counts, and "(empty)"); one of the values within a column, every column across, with the search. A group stays, dimmed, when one of its tasks is kept; the status bar says "x of y". The filters in force show as chips (remove one, or clear all). They are saved with the plan, as the columns are, and are no undo step. Print and PNG show the filtered rows; CSV and Excel always export every task, as with the search.
+- Without progress, a group's summary bar is in its full colour, as its tasks are (it was in the light tint).
 
 ### Viewer and embed
 
 - The viewer shows a plan's columns as saved (order, hidden columns, widths); `data-columns` still overrides which show, and a narrow viewer gives up columns among those shown.
 - A plan saved with progress turned off shows no progress.
+- The viewer shows the effort (column, sums, status bar totals) and the custom columns (grid, details; the tooltip has the short values), and has the same **Filters** control, unless `data-toolbar="false"`. A narrow viewer gives up the custom columns and the effort first.
+- **`data-filter`** (`filter`) sets the filters a viewer starts with: `column=value|value;column=value`, the column being `owner`, a custom column's name or `field:<id>`. An entry naming no column is ignored with a console warning; the reader may change the filters. It is part of the view memory's key when set.
+- `data-columns` also accepts `effort`.
 
 ## 1.0.0 (2026-12-10)
 

@@ -3,15 +3,18 @@
  * from a right click on the grid header. Every column but the task name can be hidden;
  * all can be reordered (drag a row, or its up / down buttons). The choice is view state
  * saved with the plan (Project.view.columns): no undo step, no unsaved change, like the
- * column widths.
+ * column widths. The plan's custom fields are listed with the built-in columns; "Add a
+ * column…" opens their manager (src/editor/fields-panel.ts).
  */
+import { esc } from '../core/text';
 import { scheduleAutosave } from '../io/autosave';
-import { COL_KEYS, type ColKey } from '../render/view';
-import { storeColumns } from '../viewer/columns';
+import { colTitle, hasCol } from '../render/columns';
+import type { ColKey } from '../render/view';
+import { defaultOrder, storeColumns } from '../viewer/columns';
 import { renderAll } from '../viewer/draw';
-import { COL_HEAD } from '../viewer/navigation';
 import { applyIcons } from '../viewer/ui';
 import type { EditorCtx } from './context';
+import { openFieldsPanel } from './fields-panel';
 import { closeMenus, placePop, trackOpener } from './popups';
 
 /** The button in the task name's header (src/viewer/shell.ts, Chrome.nameHead). */
@@ -31,16 +34,29 @@ export function setColumns(c: EditorCtx, order: ColKey[], hidden: Set<ColKey>): 
 
 const pop = (c: EditorCtx) => c.host.querySelector<HTMLElement>('#colPop');
 
+/** The columns listed: the plan's (not the effort column when the plan does not follow effort). */
+const listed = (c: EditorCtx) => c.S.colOrder.filter((k) => hasCol(c.P, k));
+
+/** A new order of the listed columns, the others kept at their place in the full order. */
+function withListed(c: EditorCtx, order: ColKey[]): ColKey[] {
+  const out = [...order];
+  c.S.colOrder.forEach((k, i) => {
+    if (!out.includes(k)) out.splice(Math.min(i, out.length), 0, k);
+  });
+  return out;
+}
+
 function listHTML(c: EditorCtx): string {
   const { S, t } = c,
-    n = S.colOrder.length;
-  return S.colOrder
+    keys = listed(c),
+    n = keys.length;
+  return keys
     .map((k, i) => {
-      const name = t[COL_HEAD[k]],
+      const name = esc(colTitle(c, k)),
         always = k === 'name';
       return (
-        `<li class="cc-row" data-k="${k}"><span class="cc-grip" aria-hidden="true"></span>` +
-        `<label><input type="checkbox" data-k="${k}"${S.hiddenCols.has(k) ? '' : ' checked'}${always ? ` disabled title="${t.columnAlways}"` : ''}> ${name}${always ? ` <small>(${t.columnAlways})</small>` : ''}</label>` +
+        `<li class="cc-row" data-k="${esc(k)}"><span class="cc-grip" aria-hidden="true"></span>` +
+        `<label><input type="checkbox" data-k="${esc(k)}"${S.hiddenCols.has(k) ? '' : ' checked'}${always ? ` disabled title="${t.columnAlways}"` : ''}> ${name}${always ? ` <small>(${t.columnAlways})</small>` : ''}</label>` +
         `<button type="button" class="cc-mv" data-mv="-1" data-ic="up" title="${t.columnUp(name)}" aria-label="${t.columnUp(name)}"${i === 0 ? ' disabled' : ''}></button>` +
         `<button type="button" class="cc-mv" data-mv="1" data-ic="down" title="${t.columnDown(name)}" aria-label="${t.columnDown(name)}"${i === n - 1 ? ' disabled' : ''}></button></li>`
       );
@@ -65,7 +81,8 @@ export function openColumnChooser(c: EditorCtx, anchor: HTMLElement, at?: { x: n
   el.id = 'colPop';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', t.columnsTitle);
-  el.innerHTML = `<div class="cc-title" aria-hidden="true">${t.columnsTitle}</div><ul class="cc-list"></ul><p class="hint">${t.columnsHint}</p><button type="button" class="btn outline" data-reset title="${t.columnsResetTitle}">${t.columnsReset}</button>`;
+  el.innerHTML = `<div class="cc-title" aria-hidden="true">${t.columnsTitle}</div><ul class="cc-list"></ul><p class="hint">${t.columnsHint}</p><div class="cc-foot"><button type="button" class="btn outline" data-addcol data-ic="plus">${t.addColumn}</button><button type="button" class="btn outline" data-reset title="${t.columnsResetTitle}">${t.columnsReset}</button></div>`;
+  applyIcons(c, el);
   fill(c, el);
   const button = c.host.querySelector<HTMLElement>('#bColumns');
   el.addEventListener('change', (e) => {
@@ -79,8 +96,13 @@ export function openColumnChooser(c: EditorCtx, anchor: HTMLElement, at?: { x: n
   el.addEventListener('click', (e) => {
     const tg = e.target as Element;
     if (tg.closest('[data-reset]')) {
-      setColumns(c, [...COL_KEYS], new Set());
+      setColumns(c, defaultOrder(c.P), new Set());
       fill(c, el);
+      return;
+    }
+    if (tg.closest('[data-addcol]')) {
+      closeMenus(c);
+      openFieldsPanel(c, true);
       return;
     }
     const b = tg.closest<HTMLButtonElement>('[data-mv]');
@@ -120,15 +142,15 @@ export function openColumnChooser(c: EditorCtx, anchor: HTMLElement, at?: { x: n
 
 /** Moves column k by d places; the focus stays on the control that moved it. */
 function move(c: EditorCtx, el: HTMLElement, k: ColKey, d: number, keepCheckbox = false): void {
-  const order = [...c.S.colOrder],
+  const order = listed(c),
     i = order.indexOf(k),
     j = i + d;
   if (j < 0 || j >= order.length) return;
   order.splice(i, 1);
   order.splice(j, 0, k);
-  setColumns(c, order, new Set(c.S.hiddenCols));
+  setColumns(c, withListed(c, order), new Set(c.S.hiddenCols));
   fill(c, el);
-  const row = el.querySelector<HTMLElement>(`.cc-row[data-k="${k}"]`)!;
+  const row = el.querySelector<HTMLElement>(`.cc-row[data-k="${esc(k)}"]`)!;
   const same = row.querySelector<HTMLButtonElement>(keepCheckbox ? 'input' : `[data-mv="${d}"]`)!;
   (same.disabled ? row.querySelector<HTMLElement>(`[data-mv="${-d}"]`)! : same).focus();
 }
@@ -158,11 +180,12 @@ function installRowDrag(c: EditorCtx, el: HTMLElement): void {
       window.removeEventListener('pointercancel', onUp);
       row.classList.remove('dragging');
       const order = [...ul.children].map((r) => (r as HTMLElement).dataset.k as ColKey);
-      if (order.some((k, i) => k !== c.S.colOrder[i])) setColumns(c, order, new Set(c.S.hiddenCols));
+      if (order.some((k, i) => k !== listed(c)[i]))
+        setColumns(c, withListed(c, order), new Set(c.S.hiddenCols));
       fill(c, el);
       // the list was drawn again: the focus goes to the moved row, so it stays in the chooser
       el.querySelector<HTMLElement>(
-        `.cc-row[data-k="${row.dataset.k}"] :is(input, button):not([disabled])`,
+        `.cc-row[data-k="${CSS.escape(row.dataset.k ?? '')}"] :is(input, button):not([disabled])`,
       )?.focus();
     };
     window.addEventListener('pointermove', onMove);

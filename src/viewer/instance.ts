@@ -18,6 +18,7 @@ import { fitProject, goToday, setAllCollapsed, setZoom } from './navigation';
 import { type ThemeMode, installTheme, toggleTheme } from './theme';
 import { closePanel, installDetailsPanel, openPanel } from './panel';
 import { installPointer } from './pointer';
+import { installFilter } from './filter';
 import { type Chrome, applyStrings, shellHTML } from './shell';
 import STYLES from './styles.css?inline';
 import { applyIcons } from './ui';
@@ -234,6 +235,7 @@ export function createBase(
   installPointer(c);
   installKeyboard(c);
   installDetailsPanel(c);
+  installFilter(c);
   bindNavigationBar(c);
   applyIcons(c, host);
   applyStrings(c.t, host);

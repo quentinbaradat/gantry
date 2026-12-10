@@ -7,7 +7,7 @@ import type { IoCtx } from '../io/context';
 export interface InlineEdit {
   id: string;
   f: string;
-  inp: HTMLInputElement;
+  inp: HTMLInputElement | HTMLSelectElement;
   /** Value when the editor opened. */
   orig: string;
 }

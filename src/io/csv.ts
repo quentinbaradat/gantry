@@ -2,8 +2,12 @@
  * CSV export of the task list, UTF-8 with a BOM for Excel. The separator follows the UI
  * language (what Excel expects with that locale): ';' in French, ',' in English. Every data
  * column is written, whatever the grid shows (hiding a grid column is a screen layout);
- * the progress column only when the plan follows progress.
+ * the progress column only when the plan follows progress, the effort column (after the
+ * duration) only when it follows effort; the custom columns come last. Numbers are written
+ * as the language writes them (1,5 in French). Every task is written, whatever the search
+ * box and the filters keep (as the plan file).
  */
+import { effortOf, effortOn } from '../core/fields';
 import type { Task } from '../core/model';
 import { childrenOf, isSummary } from '../core/project-index';
 import { durationOf } from '../core/schedule';
@@ -13,7 +17,8 @@ import type { IoCtx } from './context';
 /** A CSV field; values that a spreadsheet would run as a formula are prefixed with a quote. */
 const field = (v: unknown, sep: string): string => {
   let s = String(v ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  // (a number, negative or not, stays a number)
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:[.,]\d+)?$/.test(s)) s = "'" + s;
   return s.includes(sep) || /["\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
@@ -22,10 +27,21 @@ export function exportCSV(c: IoCtx): void {
     sep = T.csvSeparator;
   /** The progress column's place in a row (csvHeaders), left out when progress is not followed. */
   const PROGRESS = 7,
+    DUR = 6,
     keep = (_v: unknown, i: number) => P.settings.progress || i !== PROGRESS;
+  const num = (n: number | null | undefined) => (n == null ? '' : T.num(n));
+  /** The row with the effort after the duration and the custom values at the end. */
+  const full = (base: unknown[], effort: unknown, custom: unknown[]) => {
+    const row = base.filter(keep);
+    if (effortOn(P)) row.splice(DUR + 1, 0, effort);
+    return [...row, ...custom];
+  };
   const lines = [
-    T.csvHeaders
-      .filter(keep)
+    full(
+      T.csvHeaders,
+      T.colEffort(P.settings.effort),
+      P.fields.map((f) => f.name),
+    )
       .map((h) => field(h, sep))
       .join(sep),
   ];
@@ -41,19 +57,25 @@ export function exportCSV(c: IoCtx): void {
               ? T.kindSummary
               : T.kindTask;
       lines.push(
-        [
-          idx.wbs.get(t.id),
-          t.name,
-          type,
-          t.owner,
-          T.date(t.start),
-          T.date(t.end),
-          durationOf(P.settings, t, t.start, t.end) ?? '',
-          t.progress,
-          preds,
-          t.notes,
-        ]
-          .filter(keep)
+        full(
+          [
+            idx.wbs.get(t.id),
+            t.name,
+            type,
+            t.owner,
+            T.date(t.start),
+            T.date(t.end),
+            durationOf(P.settings, t, t.start, t.end) ?? '',
+            t.progress,
+            preds,
+            t.notes,
+          ],
+          t.kind === 'milestone' ? '' : num(effortOf(idx, t)),
+          P.fields.map((f) => {
+            const v = t.custom[f.id];
+            return typeof v === 'number' ? num(v) : v;
+          }),
+        )
           .map((v) => field(v, sep))
           .join(sep),
       );

@@ -548,6 +548,37 @@
   width: 15px;
   height: 15px;
 }
+.gantt .cc-foot {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+/* the custom columns' manager (src/editor/fields-panel.ts) */
+.gantt .fd {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 10px 8px;
+  margin: 10px 0;
+}
+.gantt .fd-opts {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gantt .fd-opts li,
+.gantt .fd-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gantt .fd-opts input,
+.gantt .fd-add input {
+  flex: 1;
+  min-width: 0;
+}
 .gantt .colpop {
   min-width: 250px;
   padding: 8px 8px 10px;

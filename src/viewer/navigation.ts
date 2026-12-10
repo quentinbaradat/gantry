@@ -9,11 +9,11 @@ import { setAllCollapsed as setAllCollapsedCmd, togglePins } from '../core/comma
 import { durationOf } from '../core/schedule';
 import { clamp } from '../core/text';
 import { durText } from '../render/grid';
+import { colTitle, hasCol, isFieldCol, valueText } from '../render/columns';
 import { FONT, textW } from '../render/text-measure';
-import { COL_KEYS, type ColKey, ROW } from '../render/view';
-import type { ViewStrings } from '../i18n';
+import { type ColKey, ROW, colWidth } from '../render/view';
 import type { Ctx } from './context';
-import { applyCols, maxPins, onScroll, pinH, renderAll, vpH, vpW } from './draw';
+import { applyCols, gwMax, maxPins, onScroll, pinH, renderAll, vpH, vpW } from './draw';
 import { toast } from './ui';
 
 const viewChanged = (c: Ctx) => c.hooks.viewChanged?.();
@@ -108,28 +108,30 @@ export function togglePin(c: Ctx, ids: Iterable<string>): void {
 }
 
 /* --- Grid width and columns: the grid grows or shrinks with a column, so the others stay put --- */
-export const COL_MIN: Record<ColKey, number> = { wbs: 40, name: 80, owner: 40, start: 60, end: 60, dur: 36 };
-/** Each column's header text. */
-export const COL_HEAD = {
-  wbs: 'colWbs',
-  name: 'colName',
-  owner: 'colOwner',
-  start: 'colStart',
-  end: 'colEnd',
-  dur: 'colDur',
-} as const satisfies Record<ColKey, keyof ViewStrings>;
-export const gwMax = (c: Ctx): number => Math.max(260, c.els.sc.clientWidth - 160);
+const COL_MINS: Record<string, number> = {
+  wbs: 40,
+  name: 80,
+  owner: 40,
+  start: 60,
+  end: 60,
+  dur: 36,
+  effort: 40,
+};
+/** A column's smallest width. */
+export const colMin = (k: ColKey): number => COL_MINS[k] ?? 50;
+export { gwMax };
 const gridInnerW = (c: Ctx) => c.S.gw - 1; // the grid pane has a 1px right border
+const isShown = (c: Ctx, k: ColKey) => hasCol(c.P, k) && !c.S.hiddenCols.has(k);
 const shownColW = (c: Ctx, k: ColKey) =>
-  c.S.hiddenCols.has(k)
+  !isShown(c, k)
     ? 0
     : k === 'name'
       ? Math.max(
-          c.S.colW.name,
+          colWidth(c.S, 'name'),
           gridInnerW(c) -
-            COL_KEYS.reduce((a, x) => a + (x === 'name' || c.S.hiddenCols.has(x) ? 0 : c.S.colW[x]), 0),
+            c.S.colOrder.reduce((a, x) => a + (x === 'name' || !isShown(c, x) ? 0 : colWidth(c.S, x)), 0),
         )
-      : c.S.colW[k];
+      : colWidth(c.S, k);
 
 export interface ColContext {
   key: ColKey;
@@ -146,7 +148,7 @@ export function colContext(c: Ctx, key: ColKey): ColContext {
     shown = order.map((k) => shownColW(c, k));
   return {
     key,
-    w0: shown[i]!,
+    w0: shown[i] ?? 0,
     gw0: c.S.gw,
     left: shown.slice(0, i).reduce((a, b) => a + b, 0),
     clipped: shown.reduce((a, b) => a + b, 0) > gridInnerW(c) + 0.5,
@@ -155,7 +157,7 @@ export function colContext(c: Ctx, key: ColKey): ColContext {
 
 export function setColW(c: Ctx, ctx: ColContext, w: number): void {
   const { S } = c;
-  w = Math.round(clamp(w, COL_MIN[ctx.key], 2400));
+  w = Math.round(clamp(w, colMin(ctx.key), 2400));
   let g: number;
   if (ctx.clipped) g = Math.max(ctx.gw0, Math.min(gwMax(c), ctx.left + w + 24));
   else {
@@ -184,7 +186,7 @@ export function colContentW(c: Ctx, key: ColKey, allTasks = false): number {
   const F = `13px ${FONT}`,
     B = `600 13px ${FONT}`,
     N = `12.5px ${FONT}`;
-  let m = Math.ceil(textW(c.t[COL_HEAD[key]], `600 11.5px ${FONT}`)) + 28;
+  let m = Math.ceil(textW(colTitle(c, key), `600 11.5px ${FONT}`)) + 28;
   const rows = allTasks
     ? P.tasks.map((t) => ({ t, lvl: idx.depth.get(t.id) ?? 0 }))
     : [...S.rows, ...S.pinRows];
@@ -213,6 +215,7 @@ export function colContentW(c: Ctx, key: ColKey, allTasks = false): number {
           t.kind === 'milestone' ? c.t.days(0) : durText(c.t, durationOf(P.settings, t, t.start, t.end)),
           N,
         ) + 16;
+    else if (key === 'effort' || isFieldCol(key)) w = textW(valueText(c, t, key), sum ? B : F) + 16;
     else w = 2 + 15 + textW(String(idx.wbs.get(t.id)), `11.5px ${FONT}`) + 8;
     m = Math.max(m, Math.ceil(w) + 2);
   }

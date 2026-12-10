@@ -11,6 +11,8 @@ export const MESSAGE_CODES = [
   'invalidProgress',
   'invalidDate',
   'invalidDuration',
+  'invalidEffort',
+  'invalidNumber',
   'linkOnSummary',
   'linkWithoutDates',
   'linkExists',

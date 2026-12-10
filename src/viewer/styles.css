@@ -673,6 +673,123 @@
 .gantt .row.group .c-dur {
   color: var(--tx3);
 }
+/* the effort and the custom columns (src/render/columns.ts) */
+.gantt .c-effort,
+.gantt .c-fld {
+  font-size: 12.5px;
+  color: var(--tx2);
+  font-weight: 400;
+}
+.gantt .c.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gantt #corner .h-num {
+  text-align: right;
+}
+.gantt #corner .hc-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+/* a group's effort is the sum of its tasks: read-only, marked Σ */
+.gantt .row.group .c-effort {
+  color: var(--tx3);
+  font-weight: 600;
+}
+.gantt .sumv {
+  cursor: default;
+}
+
+/* Filters: the button's popover, the chips of the filters in force (src/viewer/filter.ts) */
+.gantt #filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg2);
+  font-size: 12.5px;
+}
+.gantt #filterBar[hidden] {
+  display: none;
+}
+.gantt .fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 340px;
+  background: var(--acc-s);
+  color: var(--tx);
+  border-radius: 999px;
+  padding: 2px 3px 2px 10px;
+}
+.gantt .fchip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gantt #filterBar .btn {
+  height: 26px;
+}
+.gantt .fpop {
+  position: absolute;
+  z-index: 70;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: var(--shadow);
+  padding: 8px 10px;
+  width: 260px;
+  max-height: min(420px, 70%);
+  overflow: auto;
+  font-size: 13px;
+}
+.gantt .fp-col {
+  border: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  min-width: 0;
+}
+.gantt .fp-col legend {
+  font-weight: 600;
+  font-size: 11.5px;
+  color: var(--tx2);
+  padding: 4px 0;
+}
+.gantt .fp-col label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 4px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.gantt .fp-col label:hover {
+  background: var(--bg2);
+}
+.gantt .fp-col .fv {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gantt .fp-col .fv.empty {
+  font-style: italic;
+  color: var(--tx2);
+}
+.gantt .fp-col .cnt {
+  color: var(--tx2);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.gantt .fp-foot {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
 
 /* ============================================================
    FLOATING UI : label, tooltip, modal, toast, panel
@@ -885,6 +1002,9 @@
   .gantt .searchwrap {
     display: none;
   }
+  .gantt #bFilter .tx {
+    display: none;
+  }
 }
 
 /*
@@ -926,11 +1046,13 @@
 .gantt.nocol-owner :is(.c-owner, .hc-owner),
 .gantt.nocol-start :is(.c-start, .hc-start),
 .gantt.nocol-end :is(.c-end, .hc-end),
-.gantt.nocol-dur :is(.c-dur, .hc-dur) {
+.gantt.nocol-dur :is(.c-dur, .hc-dur),
+.gantt.nocol-effort :is(.c-effort, .hc-effort) {
   display: none;
 }
 
 /* Viewer options: no toolbar, no grid; the chart area takes the keyboard focus */
+.gantt.notoolbar #filterBar,
 .gantt.notoolbar #topbar,
 .gantt.nogrid #split {
   display: none;

@@ -657,7 +657,7 @@ export function startReorder(
         else {
           line.style.display = 'block';
           line.style.top = lineRow * ROW - 1 + 'px';
-          line.style.left = colLeft(S, 'name') + lvl * 16 + 'px';
+          line.style.left = colLeft(c, 'name') + lvl * 16 + 'px';
           band.style.display = 'none';
         }
         let l = els.lyOver.querySelector('.drop-l');

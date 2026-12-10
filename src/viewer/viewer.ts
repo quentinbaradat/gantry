@@ -13,9 +13,10 @@ import { isSummary, projectExtent } from '../core/project-index';
 import { clamp } from '../core/text';
 import { type Lang, browserLang, isLang, langFromTag } from '../i18n';
 import { readColumns } from './columns';
+import { cleanFilters, type Filters, parseFilterSpec } from '../core/fields';
+import { hasCol, isFieldCol } from '../render/columns';
 import { buildExportSVG } from '../render/export-svg';
 import {
-  COL_KEYS,
   type ColKey,
   ROW,
   type ViewRange,
@@ -28,7 +29,7 @@ import type { Ctx } from './context';
 import { onScroll, pinH, reindex, renderAll, resetView } from './draw';
 import { exportPNG } from './export-png';
 import { type Instance, createBase, setLanguage } from './instance';
-import { COL_MIN, colContentW, fitProject, scrollToProject } from './navigation';
+import { colContentW, colMin, fitProject, scrollToProject } from './navigation';
 import { VIEWER_CHROME } from './shell';
 import { type ThemeMode, isThemeMode, setThemeMode } from './theme';
 import { ICONS, applyIcons } from './ui';
@@ -39,7 +40,9 @@ export interface ViewPrefs {
   ppd: number;
   /** Grid width and column widths. */
   gw: number;
-  colW: Record<ColKey, number>;
+  colW: Record<string, number>;
+  /** Column filters (values kept by column key). */
+  filters: Filters;
   /** Folded summary rows (ids). */
   collapsed: string[];
   /** Scroll position and the drawn time range. */
@@ -80,6 +83,13 @@ export interface ViewerOptions {
    * container the duration, number, end, owner and start columns go first, in that order.
    */
   columns?: readonly ColKey[];
+  /**
+   * The initial column filters: `column=value|value;column=value` (column: owner, a custom
+   * field's name or field:<id>), or the values by column key. Default: the plan's saved ones.
+   */
+  filter?: string | Filters;
+  /** Called with the text of each entry of `filter` that is ignored (it names no column). */
+  onWarning?: (message: string) => void;
   /** Initial zoom (default 'week'); 'fit' shows the whole plan. */
   zoom?: ZoomOption;
   /** Folded groups: 'file' (as saved in the file, default), 'all', 'none'. */
@@ -137,8 +147,8 @@ export function viewerLang(container: Element | ShadowRoot, option?: unknown): L
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** The columns a narrow viewer gives up first. The task name is never hidden. */
-export const COLUMN_DROP_ORDER: readonly ColKey[] = ['dur', 'wbs', 'end', 'owner', 'start'];
+/** The built-in columns a narrow viewer gives up, in this order, after the custom fields (last first) and the effort. */
+export const COLUMN_DROP_ORDER: readonly ColKey[] = ['effort', 'dur', 'wbs', 'end', 'owner', 'start'];
 
 /**
  * The viewer's default grid: the plan's columns (its saved view: order, hidden columns,
@@ -152,31 +162,31 @@ function layoutColumns(c: Ctx, columns: readonly ColKey[] | undefined, gridWidth
   const { S } = c;
   const W = c.host.clientWidth || innerWidth;
   const maxGrid = gridWidth ?? Math.max(160, Math.round(Math.min(W * 0.6, W - 220)));
-  const plan = readColumns(c.P.view.columns);
-  const nat = {} as Record<ColKey, number>;
-  for (const k of COL_KEYS) {
+  const plan = readColumns(c.P, c.P.view.columns);
+  const nat: Record<string, number> = {};
+  for (const k of plan.order) {
     const w = plan.widths[k];
-    nat[k] =
-      w != null ? clamp(Math.round(w), COL_MIN[k], 2400) : Math.max(COL_MIN[k], colContentW(c, k, true));
+    nat[k] = w != null ? clamp(Math.round(w), colMin(k), 2400) : Math.max(colMin(k), colContentW(c, k, true));
+    if (w == null && (k === 'owner' || isFieldCol(k))) nat[k] = Math.min(nat[k], 180);
   }
-  if (plan.widths.owner == null) nat.owner = Math.min(nat.owner, 180);
-  const nameW = Math.min(nat.name, Math.max(160, Math.round(W * 0.38)));
+  const width = (k: ColKey) => nat[k] ?? 0;
+  const nameW = Math.min(width('name'), Math.max(160, Math.round(W * 0.38)));
   const chosen = plan.order.filter(
-    (k) => k === 'name' || (columns ? columns.includes(k) : !plan.hidden.has(k)),
+    (k) => k === 'name' || (hasCol(c.P, k) && (columns ? columns.includes(k) : !plan.hidden.has(k))),
   );
   let shown = chosen;
-  const others = () => shown.reduce((a, k) => a + (k === 'name' ? 0 : nat[k]), 0);
+  const others = () => shown.reduce((a, k) => a + (k === 'name' ? 0 : width(k)), 0);
   if (!columns)
-    for (const k of COLUMN_DROP_ORDER) {
+    for (const k of [...chosen.filter(isFieldCol).reverse(), ...COLUMN_DROP_ORDER]) {
       if (others() + nameW + 1 <= maxGrid) break;
       shown = shown.filter((x) => x !== k);
     }
   S.colOrder = plan.order;
-  S.hiddenCols = new Set(COL_KEYS.filter((k) => !shown.includes(k)));
+  S.hiddenCols = new Set(plan.order.filter((k) => !shown.includes(k)));
   S.narrowCols = new Set(chosen.filter((k) => !shown.includes(k)));
-  for (const k of shown) if (k !== 'name') S.colW[k] = nat[k];
+  for (const k of plan.order) if (k !== 'name') S.colW[k] = width(k);
   S.gw = gridWidth ?? Math.min(others() + nameW + 1, maxGrid);
-  S.colW.name = Math.max(COL_MIN.name, S.gw - 1 - others());
+  S.colW.name = Math.max(colMin('name'), S.gw - 1 - others());
 }
 
 /**
@@ -196,6 +206,14 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
   c.P = P;
   resetView(c);
   const { S, V, els, host } = c;
+  // the plan's saved filters, or the option's
+  S.colFilters = cleanFilters(P, P.view.filters);
+  if (typeof options.filter === 'string') {
+    const { filters, bad } = parseFilterSpec(P, options.filter);
+    for (const b of bad) options.onWarning?.(b);
+    S.colFilters = filters;
+  } else if (options.filter && typeof options.filter === 'object')
+    S.colFilters = cleanFilters(P, options.filter);
   if (options.title) document.title = c.t.windowTitle(P.name || c.t.untitled);
 
   // Accessibility: a named region; the chart area takes the keyboard focus
@@ -252,10 +270,11 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
     if (fin(v.ppd)) S.ppd = clamp(v.ppd, 0.5, 90);
     if (fin(v.gw) && options.grid !== false) S.gw = clamp(v.gw, 180, 2400);
     if (v.colW)
-      for (const k of COL_KEYS) {
+      for (const k of S.colOrder) {
         const w = v.colW[k];
-        if (fin(w)) S.colW[k] = clamp(w, COL_MIN[k], 2400);
+        if (fin(w)) S.colW[k] = clamp(w, colMin(k), 2400);
       }
+    if (v.filters && typeof v.filters === 'object') S.colFilters = cleanFilters(c.P, v.filters);
     if (fin(v.gw) || v.colW) auto = ''; // the reader's own widths: kept
     if (Array.isArray(v.collapsed)) {
       renderAll(c);
@@ -333,6 +352,7 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
         ppd: S.ppd,
         gw: S.gw,
         colW: { ...S.colW },
+        filters: S.colFilters,
         collapsed: c.P.tasks.filter((t) => t.collapsed).map((t) => t.id),
         sl: els.sc.scrollLeft,
         st: els.sc.scrollTop,

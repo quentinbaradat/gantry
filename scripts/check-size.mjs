@@ -41,12 +41,22 @@ const ROOT = join(import.meta.dirname, '..');
  * - gantt.html +27 kB (not minified): the same shared code, plus the column chooser, the
  *   empty start and the example, progress off in the panels, the help and the exports (CSV,
  *   and the workbook's columns, figures and legends), their strings in both languages, the CSS.
+ * Raised for 1.1.0, step 2 (measured: gantt.html 378,472, gantt-viewer.js 127,216,
+ * gantt-viewer.html 130,039, gantt-validate.mjs 44,192):
+ * - gantt-viewer.js +14 kB: effort sums and custom values (core/fields.ts, render/columns.ts),
+ *   the columns made generic (effort and custom columns: header cells, widths, narrow layout,
+ *   cells, export image), the filter control and chips (viewer/filter.ts) and data-filter,
+ *   the status totals, the details and tooltip fields, their strings in both languages, CSS.
+ * - gantt.html +41 kB (not minified): the same shared code, plus the custom columns' manager,
+ *   inline editing of effort and custom values (a select for a list), the panels' fields, the
+ *   chooser's custom columns, the exports' effort and custom columns, the editor strings.
+ * - gantt-validate.mjs +2 kB: the viewer string table it ships grew (effort, filters).
  */
 const BUDGETS = {
-  'dist/gantt.html': 347_000,
-  'dist/gantt-viewer.js': 117_000,
-  'dist/gantt-viewer.html': 120_000,
-  'dist/gantt-validate.mjs': 43_500,
+  'dist/gantt.html': 390_000,
+  'dist/gantt-viewer.js': 131_000,
+  'dist/gantt-viewer.html': 134_000,
+  'dist/gantt-validate.mjs': 45_500,
 };
 
 let failed = false;

@@ -1,23 +1,35 @@
 /** The task list: which rows are shown, and their markup. */
 import { safeColor } from '../core/colors';
+import { hasFilters, passes } from '../core/fields';
+import type { Task } from '../core/model';
 import { childrenOf, getTask, isSummary, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { esc, norm } from '../core/text';
 import type { ViewStrings } from '../i18n';
+import { hasCol, isBuiltinCol, numCol, valueText } from './columns';
 import { type ColKey, type RenderCtx, type Row, ROW, showsProgress } from './view';
 
 /** A duration in the grid ("5 j"); a milestone is 0. */
 export const durText = (t: ViewStrings, n: number | null | undefined): string => (n == null ? '' : t.days(n));
 
+/** The task matches the search box and the column filters. */
+export function matches(r: Pick<RenderCtx, 'P' | 'S'>, t: Task): boolean {
+  const f = norm(r.S.filter).trim();
+  return (!f || norm(t.name).includes(f) || norm(t.owner).includes(f)) && passes(r.P, t, r.S.colFilters);
+}
+
+/** The search box or a column filter keeps only some rows. */
+export const filtering = (r: Pick<RenderCtx, 'S'>): boolean =>
+  !!norm(r.S.filter).trim() || hasFilters(r.S.colFilters);
+
 /** S.rows: the tree in display order, folded, or filtered (matches and their ancestors). */
 export function buildRows(r: RenderCtx): void {
   const { P, idx, S } = r;
-  const f = norm(S.filter).trim();
   let keep: Set<string> | null = null;
-  if (f) {
+  if (filtering(r)) {
     keep = new Set();
     for (const t of P.tasks)
-      if (norm(t.name).includes(f) || norm(t.owner).includes(f)) {
+      if (matches(r, t)) {
         let c = getTask(idx, t.id);
         while (c && !keep.has(c.id)) {
           keep.add(c.id);
@@ -65,8 +77,8 @@ const PIN =
 export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string {
   const t = row.t,
     sum = isSummary(r.idx, t),
-    f = norm(r.S.filter).trim();
-  const dim = f && !(norm(t.name).includes(f) || norm(t.owner).includes(f));
+    f = filtering(r);
+  const dim = f && !matches(r, t);
   const col = safeColor(taskColor(r.idx, t));
   const tw = row.has
     ? `<button class="tw${t.collapsed && !f ? ' closed' : ''}" data-act="toggle" title="${r.t.toggleRow}" aria-label="${r.t.toggleRow}" aria-expanded="${!(t.collapsed && !f)}" tabindex="-1">${CHEV}</button>`
@@ -96,7 +108,7 @@ export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string 
       ? `${r.t.fieldProgress} ${t.progress} %`
       : '',
   ].filter(Boolean);
-  const cell: Record<ColKey, string> = {
+  const cell: Record<string, string> = {
     wbs: `<div class="c c-wbs" role="cell">${gripInName ? '' : lead}<span>${esc(r.idx.wbs.get(t.id))}</span></div>`,
     name: `<div class="c c-name" data-f="name" role="rowheader">${gripInName ? lead : ''}<span style="width:${row.lvl * 16}px;flex:none"></span>${tw}${ic}<span class="lbl" title="${esc(t.name)}">${esc(t.name)}</span>${what.length ? `<span class="sr">, ${what.join(', ')}</span>` : ''}<button class="pinb${t.pinned ? ' on' : ''}" data-act="pin" title="${pinTitle}" aria-label="${pinTitle}" aria-pressed="${!!t.pinned}" tabindex="-1">${PIN}</button></div>`,
     owner: `<div class="c c-owner" data-f="owner" role="cell">${esc(t.owner)}</div>`,
@@ -104,9 +116,19 @@ export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string 
     end: `<div class="c c-end" data-f="end" role="cell">${r.t.date(t.end)}</div>`,
     dur: `<div class="c c-dur" data-f="dur" role="cell">${t.kind === 'milestone' ? r.t.days(0) : durText(r.t, durationOf(r.P.settings, t, t.start, t.end))}</div>`,
   };
+  // the built-in cells are always there (CSS hides a hidden column: nocol-*), the effort
+  // cell when the plan follows effort, a custom field's when it is shown
+  const extra = (k: ColKey) => {
+    const v = esc(valueText(r, t, k));
+    const body = k === 'effort' && sum && v ? `<span class="sumv" title="${r.t.effortSum}">Σ ${v}</span>` : v;
+    return `<div class="c ${k === 'effort' ? 'c-effort' : 'c-fld'}${numCol(r.P, k) ? ' num' : ''}" data-f="${esc(k)}" role="cell"${k !== 'effort' && v ? ` title="${v}"` : ''}>${body}</div>`;
+  };
+  const keys = r.S.colOrder.filter((k) =>
+    isBuiltinCol(k) ? hasCol(r.P, k) : hasCol(r.P, k) && !r.S.hiddenCols.has(k),
+  );
   return (
     `<div class="row cols${sum ? ' group' : ''}${r.S.sel.has(t.id) ? ' sel' : ''}${dim ? ' dim' : ''}" data-id="${esc(t.id)}" style="top:${i * ROW}px"${pin ? '' : ` role="row" aria-rowindex="${i + 2}"`}>` +
-    r.S.colOrder.map((k) => cell[k]).join('') +
+    keys.map((k) => cell[k] ?? extra(k)).join('') +
     '</div>'
   );
 }
@@ -116,6 +138,6 @@ export function gridMarkup(r: RenderCtx): string {
   let s = '';
   const n = r.S.rows.length;
   for (let i = r.Win.r0; i < Math.min(r.Win.r1, n); i++) s += rowHTML(r, r.S.rows[i]!, i);
-  if (r.edit && !r.S.filter && r.Win.r1 >= n) s += r.edit.addRow(n, r.t);
+  if (r.edit && !filtering(r) && r.Win.r1 >= n) s += r.edit.addRow(n, r.t);
   return s;
 }

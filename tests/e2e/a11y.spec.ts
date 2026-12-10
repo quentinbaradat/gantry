@@ -164,7 +164,7 @@ test('Accessibility: the viewer by keyboard only', async ({ browser }) => {
     order.push(f.id);
     if (!f.ring) noRing.push(f.id);
   }
-  eq(order, ['search', 'bCollapse', 'bExpand', 'day', 'week', 'month', 'quarter', 'bFit', 'bToday', 'bDetails', 'bPng', 'bJson', 'bTheme', 'bFull', 'scroller'].filter((x) => tabsToLinks || x !== 'bJson'), 'Tab reaches every action in reading order, then the chart, then leaves the viewer');
+  eq(order, ['search', 'bFilter', 'bCollapse', 'bExpand', 'day', 'week', 'month', 'quarter', 'bFit', 'bToday', 'bDetails', 'bPng', 'bJson', 'bTheme', 'bFull', 'scroller'].filter((x) => tabsToLinks || x !== 'bJson'), 'Tab reaches every action in reading order, then the chart, then leaves the viewer');
   measure('the browser puts links in the Tab order', tabsToLinks);
   eq(noRing, [], 'every focused control shows a focus ring');
   // operate the actions with Enter and Space

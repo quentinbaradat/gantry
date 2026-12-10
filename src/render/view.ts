@@ -62,18 +62,27 @@ export const TIER2 = 24;
 /** Pixels per day of each zoom button. */
 export const ZOOMS = { day: 36, week: 16, month: 4.4, quarter: 1.7 } as const;
 export type ZoomMode = keyof typeof ZOOMS;
-/** The built-in grid columns, in their default order. */
-export const COL_KEYS = ['wbs', 'name', 'owner', 'start', 'end', 'dur'] as const;
-export type ColKey = (typeof COL_KEYS)[number];
+/** The built-in grid columns, in their default order (effort only when the plan follows it). */
+export const COL_KEYS = ['wbs', 'name', 'owner', 'start', 'end', 'dur', 'effort'] as const;
+export type BuiltinCol = (typeof COL_KEYS)[number];
+/** A grid column: a built-in one, or a custom field's ('field:<id>', src/render/columns.ts). */
+export type ColKey = BuiltinCol | `field:${string}`;
 /** Default column widths (px); `name` is a minimum (it takes the free space). */
-export const DEFAULT_COL_W: Readonly<Record<ColKey, number>> = {
+export const DEFAULT_COL_W: Readonly<Record<BuiltinCol, number>> = {
   wbs: 62,
   name: 150,
   owner: 104,
   start: 86,
   end: 86,
   dur: 58,
+  effort: 92,
 };
+/** Default width of a custom field's column. */
+export const FIELD_COL_W = 120;
+export const defaultColW = (k: ColKey): number =>
+  k.startsWith('field:') ? FIELD_COL_W : DEFAULT_COL_W[k as BuiltinCol];
+/** A column's width in the view state (its default until one is set). */
+export const colWidth = (S: Pick<ViewState, 'colW'>, k: ColKey): number => S.colW[k] ?? defaultColW(k);
 
 export interface Row {
   t: Task;
@@ -109,7 +118,9 @@ export interface ViewState {
   /** Task id -> index among the displayed rows. */
   rowIndex: Map<string, number>;
   filter: string;
-  /** Ids kept by the filter (matches and their ancestors), null when there is no filter. */
+  /** Column filters (view state, saved in Project.view.filters): values kept by column key. */
+  colFilters: Record<string, (string | number)[]>;
+  /** Ids kept by the search and the filters (matches and their ancestors), null when neither is set. */
   filterSet: Set<string> | null;
   sel: Set<string>;
   selDep: string | null;
@@ -120,9 +131,9 @@ export interface ViewState {
   pinIndex: Map<string, number>;
   /** Pinned rows that do not fit. */
   pinHidden: number;
-  /** Column widths; `name` is a minimum (it takes the free space). */
-  colW: Record<ColKey, number>;
-  /** Grid columns in display order (all of them, shown or not). */
+  /** Column widths (each column of colOrder has one); `name` is a minimum (it takes the free space). */
+  colW: Record<string, number>;
+  /** Grid columns in display order: every built-in one, and the plan's custom fields (shown or not). */
   colOrder: ColKey[];
   /** Grid columns not shown (the plan's choice, the viewer's columns option and narrow layout; never `name`). */
   hiddenCols: Set<ColKey>;
@@ -145,6 +156,7 @@ export const createViewState = (): ViewState => ({
   rows: [],
   rowIndex: new Map(),
   filter: '',
+  colFilters: {},
   filterSet: null,
   sel: new Set(),
   selDep: null,

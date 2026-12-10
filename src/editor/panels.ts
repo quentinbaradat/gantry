@@ -1,7 +1,8 @@
 /** The editable side panel: task form, project properties, markers list, one marker. */
 import { PALETTE, safeColor } from '../core/colors';
 import { iso, n2ymd, parseDateInput } from '../core/dates';
-import type { Marker, MarkerStyle, Task } from '../core/model';
+import { effortOf, effortOn } from '../core/fields';
+import { EFFORT_UNITS, type EffortUnit, type Marker, type MarkerStyle, type Task } from '../core/model';
 import { getTask, isSummary, projectExtent } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { esc } from '../core/text';
@@ -10,6 +11,7 @@ import { buildOnce, fillPanel, openPanel } from '../viewer/panel';
 import { activeEl, toast } from '../viewer/ui';
 import type { EditorCtx } from './context';
 import { addDep, deleteSelection, depError, mutate, setField } from './model';
+import { openFieldsPanel } from './fields-panel';
 import { swatchesHTML } from './popups';
 
 const q = <E extends HTMLElement = HTMLElement>(c: EditorCtx, sel: string) => c.host.querySelector<E>(sel);
@@ -39,8 +41,10 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
   }
   const sum = isSummary(idx, t),
     ms = t.kind === 'milestone';
-  const prog = P.settings.progress;
-  buildOnce(c, `task:${t.id}:${sum}:${ms}:${prog}`, () => {
+  const prog = P.settings.progress,
+    effort = effortOn(P) && !ms;
+  const fieldsKey = P.fields.map((f) => `${f.id}/${f.type}/${f.name}/${f.options.join('|')}`).join(',');
+  buildOnce(c, `task:${t.id}:${sum}:${ms}:${prog}:${P.settings.effort}:${fieldsKey}:${c.lang}`, () => {
     els.panelTitle.textContent =
       t.kind === 'group' ? T.kindGroup : ms ? T.kindMilestone : sum ? T.kindSummaryLong : T.kindTask;
     els.panelBody.innerHTML = `
@@ -56,6 +60,17 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
               ? `<div class="f"><label>${T.fieldProgress}</label><div class="range"><input type="range" min="0" max="100" step="5" data-f="progress" ${sum ? 'disabled' : ''}><output id="progOut"></output></div></div>`
               : '')
       }
+      ${effort ? `<div class="f"><label>${T.fieldEffort(P.settings.effort)}${sum ? ` <small>(${T.effortSum.toLowerCase()})</small>` : ''}</label><input type="text" inputmode="decimal" data-f="effort" ${sum ? 'disabled' : ''}></div>` : ''}
+      ${P.fields
+        .map(
+          (f) =>
+            `<div class="f"><label>${esc(f.name)}</label>${
+              f.type === 'list'
+                ? `<select data-f="field:${esc(f.id)}"><option value=""></option>${f.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`
+                : `<input type="text"${f.type === 'number' ? ' inputmode="decimal"' : ''} data-f="field:${esc(f.id)}">`
+            }</div>`,
+        )
+        .join('')}
       <div class="f"><span class="flabel">${T.fieldColor}</span><div id="colorBox"></div></div>
       <div class="f"><label>${T.fieldNotes}</label><textarea data-f="notes"></textarea></div>
       ${sum ? `<p class="hint">${prog ? T.summaryHint : T.summaryHintNoProgress}</p>` : `<div class="f"><span class="flabel">${T.fieldPreds}</span><div class="chips" id="predList"></div><select id="predAdd"></select></div>`}`;
@@ -69,6 +84,14 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
   sv('dur', durationOf(P.settings, t, t.start, t.end) ?? '');
   sv('progress', t.progress);
   sv('notes', t.notes);
+  if (effort) {
+    const e = effortOf(idx, t);
+    sv('effort', e == null ? '' : T.num(e));
+  }
+  for (const f of P.fields) {
+    const v = t.custom[f.id];
+    sv(`field:${f.id}`, typeof v === 'number' ? T.num(v) : (v ?? ''));
+  }
   const lab = q(c, '#durLabel');
   if (lab) lab.textContent = T.fieldDurationUnit(P.settings.workingDays);
   const out = q(c, '#progOut');
@@ -122,6 +145,8 @@ function fillProjectPanel(c: EditorCtx): void {
       <label class="chk"><input type="checkbox" data-s="workingDays"> ${T.workingDays}</label>
       <label class="chk"><input type="checkbox" data-s="autoPush"> ${T.autoPush}</label>
       <label class="chk"><input type="checkbox" data-s="progress"> ${T.followProgress}</label>
+      <div class="f"><label>${T.effortSetting}</label><select data-effort>${EFFORT_UNITS.map((u) => `<option value="${u}">${u === 'none' ? T.effortNone : u === 'points' ? T.effortPoints : T.effortDays}</option>`).join('')}</select></div>
+      <button type="button" class="btn outline" id="pFields" data-ic="columns">${T.customColumnsOpen}</button>
       <p class="hint" id="pStats"></p>`;
   });
   setIn(c, 'data-p', 'name', P.name);
@@ -129,6 +154,7 @@ function fillProjectPanel(c: EditorCtx): void {
   setIn(c, 'data-p', 'description', P.description);
   for (const cb of els.panelBody.querySelectorAll<HTMLInputElement>('[data-s]'))
     cb.checked = !!P.settings[cb.dataset.s as ProjectFlag];
+  setIn(c, 'data-effort', '', P.settings.effort);
   const e = projectExtent(P);
   q(c, '#pStats')!.textContent = e.hasTasks
     ? T.projectStats(T.date(e.taskMin), T.date(e.taskMax), P.tasks.length, P.deps.length)
@@ -263,6 +289,12 @@ export function installEditPanels(c: EditorCtx): void {
         c.P[k] = v;
       });
     }
+    if (ds.effort != null) {
+      const u = el.value as EffortUnit;
+      return void mutate(c, () => {
+        c.P.settings.effort = u;
+      });
+    }
     if (ds.s) {
       const k = ds.s as ProjectFlag,
         v = el.checked;
@@ -357,6 +389,7 @@ export function installEditPanels(c: EditorCtx): void {
       return void addMarker(c, Math.round(vis));
     }
     if (tg.closest('#mkBack')) return openPanel(c, 'markers');
+    if (tg.closest('#pFields')) return openFieldsPanel(c);
     if (tg.closest('#mkDelete')) {
       S.selMarker = S.panel.id;
       return deleteSelection(c);

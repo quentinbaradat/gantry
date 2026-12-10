@@ -1,5 +1,5 @@
 /** The editor's chrome around the plan: file bar, edit toolbar, drag feedback, dialogs. */
-import type { Chrome } from '../viewer/shell';
+import { type Chrome, FILTER_BUTTON } from '../viewer/shell';
 import { COLUMNS_BUTTON } from './columns-pop';
 import { EMPTY_ACTS } from './start';
 
@@ -18,6 +18,7 @@ export const EDITOR_CHROME: Chrome = {
     <button class="btn icon" id="bRedo" data-ic="redo" data-i18n-title="bRedo"></button>
     <div class="spacer"></div>
     <div class="searchwrap"><span data-ic="search"></span><input id="search" type="search" data-i18n-ph="searchPlaceholder" data-i18n-aria="searchLabel" autocomplete="off"></div>
+    ${FILTER_BUTTON}
     <button class="btn" id="bMarkers" data-ic="flag" data-i18n-title="bMarkersTitle"><span class="tx" data-i18n="bMarkers"></span></button>
     <select id="langSel" class="btn" data-i18n-title="bLang" data-i18n-aria="bLang"></select>
     <button class="btn icon" id="bTheme" data-ic="moon" data-i18n-title="bTheme"></button>

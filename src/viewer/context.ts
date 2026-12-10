@@ -138,6 +138,8 @@ export interface Hooks {
   key?(e: KeyboardEvent, mod: boolean, k: string): boolean;
   /** Before destroy (write the autosave). */
   beforeDestroy?(): void;
+  /** After every full render (the filter chips). */
+  afterRender?(): void;
   /** The UI language changed (texts the assembly built itself must be redone). */
   langChanged?(): void;
   /** The user chose light or dark with the theme button. */

@@ -8,12 +8,13 @@ import { durationOf } from '../core/schedule';
 import { esc } from '../core/text';
 import { barMarkup } from './bars';
 import { depMarkup } from './deps';
+import { colTitle, hasCol, numCol, valueText } from './columns';
 import { durText } from './grid';
 import { layoutPills, markersMarkup, pillsMarkup } from './markers';
 import { SVG_CSS } from './svg-css';
 import { FONT, fitText, textW } from './text-measure';
 import { bgMarkup, headerMarkup } from './timeline';
-import { type ColKey, LIGHT_COLORS, type RenderCtx, ROW, THEME_KEYS, chartW, headH } from './view';
+import { LIGHT_COLORS, type RenderCtx, ROW, THEME_KEYS, chartW, headH } from './view';
 
 export interface ExportedSvg {
   svg: string;
@@ -71,32 +72,26 @@ export function buildExportSVG(r: RenderCtx, ppd: number, opts: ExportOptions = 
     nameW = Math.max(nameW, Math.min(340, textW(x.t.name, `600 13px ${FONT}`) + x.lvl * 16 + 26));
   // the grid's columns in their display order, without those hidden by choice (the ones a
   // narrow viewer drops for lack of room are printed: paper has the room)
-  const width: Record<ColKey, number> = {
+  const WIDTH: Record<string, number> = {
     wbs: 52,
     name: Math.ceil(nameW),
     owner: 110,
     start: 84,
     end: 84,
     dur: 54,
+    effort: 92,
   };
-  const head: Record<ColKey, string> = {
-    wbs: T.colWbs,
-    name: T.colName,
-    owner: T.colOwner,
-    start: T.colStart,
-    end: T.colEnd,
-    dur: T.colDur,
-  };
-  const cols = S.colOrder.filter((k) => !S.hiddenCols.has(k) || S.narrowCols.has(k)),
-    gw = cols.reduce((a, k) => a + width[k], 0),
+  const width = (key: string) => WIDTH[key] ?? 120;
+  const cols = S.colOrder.filter((k) => hasCol(P, k) && (!S.hiddenCols.has(k) || S.narrowCols.has(k))),
+    gw = cols.reduce((a, k) => a + width(k), 0),
     W = gw + cw;
   let gh = `<rect width="${gw}" height="${hh}" fill="${k.bg2}"/>`;
   let cx = 0;
   for (const key of cols) {
-    const end = key === 'dur',
-      tx = end ? cx + width[key] - 8 : cx + 8;
-    gh += `<text x="${tx}" y="${hh - 10}" font-size="11.5" font-weight="600" fill="${k.tx2}" text-anchor="${end ? 'end' : 'start'}">${esc(head[key])}</text>`;
-    cx += width[key];
+    const end = numCol(P, key),
+      tx = end ? cx + width(key) - 8 : cx + 8;
+    gh += `<text x="${tx}" y="${hh - 10}" font-size="11.5" font-weight="600" fill="${k.tx2}" text-anchor="${end ? 'end' : 'start'}">${esc(fitText(colTitle(r, key), width(key) - 14, `600 11.5px ${FONT}`))}</text>`;
+    cx += width(key);
   }
   let g = '';
   rows.forEach((x, i) => {
@@ -108,7 +103,7 @@ export function buildExportSVG(r: RenderCtx, ppd: number, opts: ExportOptions = 
     if (sum) g += `<rect y="${y}" width="${gw}" height="${ROW}" fill="${k.rowg}"/>`;
     let px = 0;
     for (const key of cols) {
-      const cw0 = width[key];
+      const cw0 = width(key);
       if (key === 'wbs')
         g += `<text x="${px + 8}" y="${b}" font-size="11.5" fill="${k.tx3}">${esc(idx.wbs.get(t.id))}</text>`;
       else if (key === 'name') {
@@ -118,7 +113,11 @@ export function buildExportSVG(r: RenderCtx, ppd: number, opts: ExportOptions = 
         g += `<text x="${px + 8}" y="${b}" font-size="12.5" fill="${k.tx2}">${esc(fitText(t.owner || '', cw0 - 14, F13))}</text>`;
       else if (key === 'start' || key === 'end')
         g += `<text x="${px + 8}" y="${b}" font-size="12.5" fill="${k.tx2}">${T.date(t[key])}</text>`;
-      else
+      else if (key !== 'dur') {
+        const v = fitText(valueText(r, t, key), cw0 - 14, F13),
+          right = numCol(P, key);
+        g += `<text x="${right ? px + cw0 - 8 : px + 8}" y="${b}" font-size="12.5" fill="${k.tx2}"${right ? ' text-anchor="end"' : ''}${fw}>${esc(v)}</text>`;
+      } else
         g += `<text x="${px + cw0 - 8}" y="${b}" font-size="12.5" fill="${k.tx2}" text-anchor="end">${t.kind === 'milestone' ? T.days(0) : durText(T, durationOf(P.settings, t, t.start, t.end))}</text>`;
       px += cw0;
     }

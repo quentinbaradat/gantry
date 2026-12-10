@@ -20,6 +20,7 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
   - name, type, owner, dates, duration, progress, colour, notes;
   - predecessors.
 - **Progress**: each task has a progress (0 to 100 %), shown in its bar. If you do not follow it, turn off **Follow task progress** in the project properties: progress then shows nowhere (bars, panel, tooltips, exports), and the values stay in the file for when you turn it back on.
+- **Effort**: to estimate the work, choose a unit in the project properties, **Task effort**: story points or person-days (not tracked by default). An **Effort** column then comes after the duration (type a number, 1.5 for example), and the task panel has the field. A group shows the sum of its tasks, marked Σ, read-only; a milestone has none. The status bar shows the plan's total, and the total of what the search and the filters keep, and of the selection. Turned off again, the effort shows nowhere, and the values stay in the file.
 - **Groups**:
   - the **Group** button adds one;
   - Tab indents the selected rows under the row above, Shift+Tab outdents them;
@@ -66,11 +67,19 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 
   The columns are saved with the plan (in the file and the autosave), as the folding is: they are not an edit to undo. A hidden column hides nothing in the data: CSV and Excel exports keep every column, and print and PNG show the columns the list shows.
 
+- **Custom columns**: **Add a column…** in the Columns popover, or **Custom columns…** in the project properties, opens their manager:
+  - add a column, rename it, choose its type: text, number, or a list of values;
+  - a list's values: add (type it, then Enter), rename, reorder, remove (the tasks that had a removed value lose it);
+  - delete a column: it asks first, saying how many tasks have a value.
+
+  These are edits of the plan (Ctrl+Z undoes them). A custom column is shown, hidden and moved like the others; its cells are edited in the list (a list's with a choice of its values, or none) or in the task panel. Groups may have values too. CSV and Excel exports have the custom columns, numbers as numbers.
+
 - **Zoom**:
   - Day, Week, Month and Quarter;
   - **Fit** shows the whole project, and **Today** scrolls to today;
   - Ctrl+wheel zooms around the pointer.
 - **Search** (the box in the toolbar) filters the rows by name or owner.
+- **Filters** (the button by the search box) lists the owners and each custom column's values, with how many tasks have each, and "(empty)". Check values to keep only the tasks that have them: one of the checked values in a column, and every column with checked values (with the search too). A group stays, dimmed, when one of its tasks is kept, and the status bar says how many tasks are kept ("4 of 22 items"). The filters in force show as chips above the list: the cross removes one, **Clear all** every one. Filters are saved with the plan, like the columns, and are no edit to undo. Print and PNG show the filtered rows; CSV and Excel exports always have every task, as with the search.
 
 ## Undo, files and autosave
 

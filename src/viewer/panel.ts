@@ -2,7 +2,9 @@
  * The side panel. Each mode ('task', 'multi', and the editor's 'project', 'markers',
  * 'marker') has a fill function in c.panelModes; the viewer's show the task read-only.
  */
+import { effortOn } from '../core/fields';
 import { getTask, isSummary } from '../core/project-index';
+import { valueText } from '../render/columns';
 import { durationOf } from '../core/schedule';
 import { esc } from '../core/text';
 import type { Ctx } from './context';
@@ -117,7 +119,9 @@ function fillTaskDetails(c: Ctx, id: string | null): void {
   }
   const sum = isSummary(idx, t),
     ms = t.kind === 'milestone';
-  const key = `ro:${t.id}:${P.tasks.length}:${t.name}:${t.start}:${t.end}:${P.settings.progress && t.progress}:${t.owner}:${t.notes}`;
+  const effort = effortOn(P) && !ms ? valueText(c, t, 'effort') : null;
+  const custom = P.fields.map((fd) => [fd.name, valueText(c, t, `field:${fd.id}`)] as const);
+  const key = `ro:${t.id}:${P.tasks.length}:${t.name}:${t.start}:${t.end}:${P.settings.progress && t.progress}:${t.owner}:${t.notes}:${effort}:${JSON.stringify(custom)}`;
   buildOnce(c, key, () => {
     els.panelTitle.textContent =
       t.kind === 'group' ? T.kindGroup : ms ? T.kindMilestone : sum ? T.kindSummaryLong : T.kindTask;
@@ -135,6 +139,10 @@ function fillTaskDetails(c: Ctx, id: string | null): void {
         : `<div class="f2">${f(T.fieldStart, T.date(t.start))}${f(T.fieldEnd, T.date(t.end))}</div>` +
           f(T.fieldDurationUnit(P.settings.workingDays), dur == null ? '' : String(dur)) +
           (P.settings.progress ? f(T.fieldProgress, t.start == null ? '' : T.percent(t.progress)) : '')) +
+      (effort != null
+        ? f(T.fieldEffort(P.settings.effort) + (sum ? ` (${T.effortSum.toLowerCase()})` : ''), effort)
+        : '') +
+      custom.map(([name, v]) => f(esc(name), v)).join('') +
       f(T.fieldNotes, t.notes) +
       (sum ? '' : f(T.fieldPreds, preds.join('\n')));
   });

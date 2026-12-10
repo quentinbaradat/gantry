@@ -50,7 +50,8 @@ export function barInner(r: RenderCtx, t: Task, w: number, prog: number, exp = f
   if (isSummary(r.idx, t)) {
     const tx = Math.min(6, w / 2),
       p = Math.round((w * prog) / 100);
-    let s = `<path d="M2 0H${w - 2}Q${w} 0 ${w} 2V14L${w - tx} 9H${tx}L0 14V2Q0 0 2 0Z" fill="${c.base}"/>`;
+    // without progress, a summary is in its full colour, as its tasks are
+    let s = `<path d="M2 0H${w - 2}Q${w} 0 ${w} 2V14L${w - tx} 9H${tx}L0 14V2Q0 0 2 0Z" fill="${showsProgress(r) ? c.base : c.prog}"/>`;
     if (p > 0) s += `<rect width="${p}" height="9" rx="2" fill="${c.prog}"/>`;
     s += `<text class="b-label" x="${w + 8}" y="11">${name}</text>`;
     if (exp) return s;

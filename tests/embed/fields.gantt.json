@@ -1,0 +1,58 @@
+{
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Fields",
+  "start": "2026-01-05",
+  "settings": { "effort": "points" },
+  "fields": [
+    { "id": "dom", "name": "Domain", "type": "list", "options": ["Front", "Back"] },
+    { "id": "risk", "name": "Risk", "type": "number" },
+    { "id": "note", "name": "Ticket", "type": "text" }
+  ],
+  "tasks": [
+    { "id": "g", "name": "Build", "kind": "group", "owner": "Ann", "custom": { "dom": "Front" } },
+    {
+      "id": "a",
+      "name": "Login page",
+      "parent": "g",
+      "owner": "Ann",
+      "start": "2026-01-05",
+      "end": "2026-01-09",
+      "effort": 3,
+      "custom": { "dom": "Front", "risk": 2, "note": "JIRA-12" }
+    },
+    {
+      "id": "b",
+      "name": "Auth API",
+      "parent": "g",
+      "owner": "Bob",
+      "start": "2026-01-12",
+      "end": "2026-01-16",
+      "effort": 5,
+      "custom": {
+        "dom": "Back",
+        "risk": 1.5,
+        "note": "A long ticket description that is too long to fit in a tooltip line"
+      }
+    },
+    {
+      "id": "c",
+      "name": "Catalogue API",
+      "parent": "g",
+      "owner": "Bob",
+      "start": "2026-01-19",
+      "end": "2026-01-23",
+      "effort": 2.5,
+      "custom": { "dom": "Back" }
+    },
+    {
+      "id": "m",
+      "name": "Release",
+      "kind": "milestone",
+      "owner": "Cid",
+      "start": "2026-01-26",
+      "end": "2026-01-26"
+    },
+    { "id": "d", "name": "Docs", "owner": "Cid", "start": "2026-01-19", "end": "2026-01-21" }
+  ]
+}

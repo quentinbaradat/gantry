@@ -20,6 +20,7 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
   - nom, type, responsable, dates, durée, avancement, couleur, notes ;
   - prédécesseurs.
 - **Avancement** : chaque tâche a un avancement (0 à 100 %), affiché dans sa barre. Si vous ne le suivez pas, décochez **Suivre l'avancement des tâches** dans les propriétés du projet : l'avancement ne s'affiche alors nulle part (barres, panneau, infobulles, exports), et les valeurs restent dans le fichier pour le jour où vous le réactivez.
+- **Effort** : pour estimer le travail, choisissez une unité dans les propriétés du projet, **Effort des tâches** : story points ou jours-homme (non suivi par défaut). Une colonne **Effort** vient alors après la durée (saisissez un nombre, 1,5 par exemple), et le panneau de la tâche a le champ. Un groupe affiche la somme de ses tâches, marquée Σ, non modifiable ; un jalon n'en a pas. La barre d'état donne le total du planning, celui de ce que la recherche et les filtres gardent, et celui de la sélection. Désactivé, l'effort ne s'affiche plus nulle part, et les valeurs restent dans le fichier.
 - **Groupes** :
   - le bouton **Groupe** en ajoute un ;
   - Tab indente les lignes choisies sous la ligne du dessus, Maj+Tab les désindente ;
@@ -66,11 +67,19 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 
   Les colonnes sont enregistrées avec le planning (dans le fichier et la sauvegarde automatique), comme le pliage : ce n'est pas une modification à annuler. Une colonne masquée ne retire rien des données : les exports CSV et Excel gardent toutes les colonnes, et l'impression et le PNG montrent les colonnes que la liste montre.
 
+- **Colonnes personnalisées** : **Ajouter une colonne…** dans la fenêtre Colonnes, ou **Colonnes personnalisées…** dans les propriétés du projet, ouvre leur gestion :
+  - ajoutez une colonne, renommez-la, choisissez son type : texte, nombre ou liste de valeurs ;
+  - les valeurs d'une liste : ajouter (saisissez-la puis Entrée), renommer, réordonner, retirer (les tâches qui avaient une valeur retirée la perdent) ;
+  - supprimer une colonne : une confirmation dit combien de tâches ont une valeur.
+
+  Ce sont des modifications du planning (Ctrl+Z les annule). Une colonne personnalisée s'affiche, se masque et se déplace comme les autres ; ses cellules se modifient dans la liste (celles d'une liste par un choix parmi ses valeurs, ou aucune) ou dans le panneau de la tâche. Les groupes peuvent aussi avoir des valeurs. Les exports CSV et Excel ont les colonnes personnalisées, les nombres en nombres.
+
 - **Zoom** :
   - Jour, Semaine, Mois et Trimestre ;
   - **Ajuster** montre tout le projet, et **Aujourd'hui** va à aujourd'hui ;
   - Ctrl+molette zoome autour du pointeur.
 - **Recherche** (le champ de la barre d'outils) filtre les lignes par nom ou responsable.
+- **Filtres** (le bouton à côté de la recherche) liste les responsables et les valeurs de chaque colonne personnalisée, avec le nombre de tâches qui ont chacune, et « (vide) ». Cochez des valeurs pour ne garder que les tâches qui les ont : l'une des valeurs cochées d'une colonne, et toutes les colonnes qui ont des valeurs cochées (avec la recherche aussi). Un groupe reste, grisé, quand l'une de ses tâches est gardée, et la barre d'état dit combien de tâches sont gardées (« 4 sur 22 éléments »). Les filtres en cours s'affichent en pastilles au-dessus de la liste : la croix en retire un, **Tout effacer** les retire tous. Les filtres sont enregistrés avec le planning, comme les colonnes, et ne sont pas une modification à annuler. L'impression et le PNG montrent les lignes filtrées ; les exports CSV et Excel ont toujours toutes les tâches, comme avec la recherche.
 
 ## Annuler, fichiers et sauvegarde automatique
 

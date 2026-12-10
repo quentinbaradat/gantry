@@ -6,6 +6,7 @@
  */
 import { fr as frDate } from '../core/dates';
 import type { MessageCode, Params } from '../core/messages';
+import type { EffortUnit } from '../core/model';
 
 /** Plural suffix: '' for 0 and 1, `s` otherwise (French counts 0 as singular). */
 const pl = (n: number, s = 's') => (n > 1 ? s : '');
@@ -28,6 +29,8 @@ const messages: Record<MessageCode, (p: Params) => string> = {
   invalidProgress: () => 'Avancement invalide.',
   invalidDate: () => 'Date invalide. Format attendu : JJ/MM/AAAA.',
   invalidDuration: () => 'Durée invalide.',
+  invalidEffort: () => 'Effort invalide : un nombre positif ou nul (1,5 par exemple).',
+  invalidNumber: () => 'Nombre invalide.',
   linkOnSummary: () => 'Les liens se créent entre tâches ou jalons, pas sur les groupes.',
   linkWithoutDates: () => "Cette tâche n'a pas encore de dates.",
   linkExists: () => 'Ce lien existe déjà.',
@@ -135,6 +138,8 @@ export const fr = {
   colStart: 'Début',
   colEnd: 'Fin',
   colDur: 'Durée',
+  /** The effort column, by unit: story points ("pts", as French agile teams write them) or person-days. */
+  colEffort: (u: EffortUnit) => (u === 'days' ? 'Effort (j·h)' : 'Effort (pts)'),
   colResize: 'Glisser pour redimensionner, double-cliquer pour ajuster',
   fieldName: 'Nom',
   fieldOwner: 'Responsable',
@@ -146,6 +151,22 @@ export const fr = {
   fieldProgress: 'Avancement',
   fieldNotes: 'Notes',
   fieldPreds: 'Prédécesseurs (fin → début)',
+  fieldEffort: (u: EffortUnit) => (u === 'days' ? 'Effort (jours-homme)' : 'Effort (story points)'),
+  /** A number in French: decimal comma. */
+  num: (n: number) => String(n).replace('.', ','),
+  /** Short effort unit after a number. */
+  effortUnit: (u: EffortUnit) => (u === 'days' ? 'j·h' : 'pts'),
+  effortSum: 'Somme des sous-tâches',
+  /* --- Filters --- */
+  bFilter: 'Filtres',
+  bFilterTitle: 'Filtrer les tâches par responsable ou par colonne personnalisée',
+  filterEmpty: '(vide)',
+  filterClear: 'Tout effacer',
+  filterClearTitle: 'Retirer tous les filtres',
+  filterRemove: (what: string) => `Retirer le filtre ${what}`,
+  filterNone: 'Rien à filtrer : aucune tâche.',
+  filterBar: 'Filtres actifs',
+  filterChip: (col: string, vals: string) => `${col} : ${vals}`,
 
   searchPlaceholder: 'Nom ou responsable…',
   searchLabel: 'Filtrer',
@@ -174,8 +195,12 @@ export const fr = {
   unpinRow: 'Détacher la ligne',
   /* --- Status bar --- */
   stItems: (n: number) => `<b>${n}</b> élément${pl(n)}`,
-  stShown: (n: number) => ` · <b>${n}</b> affiché${pl(n)}`,
   stSelected: (n: number) => ` · <b>${n}</b> sélectionné${pl(n)}`,
+  /** The count when the search or filters keep only some tasks: "x sur y". */
+  stOf: (x: number, y: number) => `<b>${x}</b> sur <b>${y}</b> élément${pl(y)}`,
+  stEffort: (n: string, unit: string) => ` · <b>${n}</b> ${unit}`,
+  stEffortShown: (n: string, unit: string) => ` · <b>${n}</b> ${unit} affichés`,
+  stEffortSel: (n: string, unit: string) => ` · <b>${n}</b> ${unit} sélectionnés`,
   stPinHidden: (n: number) => ` · <b>${n}</b> épinglé${pl(n)} masqué${pl(n)} (fenêtre trop petite)`,
   range: (a: string, b: string, weeks: number) => `Du ${a} au ${b} · ${weeks} semaine${pl(weeks)}`,
 
