@@ -32,7 +32,7 @@ import { type Instance, createBase, setLanguage } from './instance';
 import { colContentW, colMin, fitProject, scrollToProject } from './navigation';
 import { VIEWER_CHROME } from './shell';
 import { type ThemeMode, isThemeMode, setThemeMode } from './theme';
-import { ICONS, applyIcons } from './ui';
+import { ICONS, applyIcons, planName } from './ui';
 
 /** View preferences a page may keep for the reader (src/embed: sessionStorage, per plan URL). */
 export interface ViewPrefs {
@@ -223,11 +223,11 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
     S.colFilters = filters;
   } else if (options.filter && typeof options.filter === 'object')
     S.colFilters = cleanFilters(P, options.filter);
-  if (options.title) document.title = c.t.windowTitle(P.name || c.t.untitled);
+  if (options.title) document.title = c.t.windowTitle(planName(c));
 
   // Accessibility: a named region; the chart area takes the keyboard focus
   host.setAttribute('role', 'region');
-  const name = () => c.t.regionLabel(c.P.name || c.t.untitled);
+  const name = () => c.t.regionLabel(planName(c));
   host.setAttribute('aria-label', name());
   els.sc.tabIndex = 0;
   els.sc.setAttribute('aria-label', c.t.chartLabel);

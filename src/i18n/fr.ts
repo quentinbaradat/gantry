@@ -65,6 +65,8 @@ const messages: Record<MessageCode, (p: Params) => string> = {
   invalidRange: (p) => `Plage invalide : ${where(p.where)}.`,
   invalidView: () => 'Le bloc « view » est invalide.',
   invalidFields: () => 'La liste « fields » est invalide.',
+  unknownFeatures: (p) =>
+    `Ce planning utilise des fonctions que cette version ne connaît pas : ${p.features}. Mettez Gantry à jour.`,
   invalidIterations: () => 'La liste « iterations » est invalide.',
 };
 
@@ -118,6 +120,9 @@ export const fr = {
   percent: (n: number | string) => `${n} %`,
   /* --- Default names --- */
   untitled: 'Sans titre',
+  newerMinor:
+    'Ce planning a été enregistré par une version plus récente de Gantry. Ce que cette version ne connaît pas est conservé, mais pas affiché.',
+  noticeDismiss: 'Masquer ce message',
   marker: 'Repère',
   today: "Aujourd'hui",
   /** File name when the project has no usable name. */

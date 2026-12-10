@@ -253,7 +253,6 @@ export const enEdit: EditStrings = {
     sheetDeps: 'Dependencies',
     dateFormat: 'yyyy-mm-dd',
     collation: 'en',
-    project: 'Project',
     exported: (d) => `exported on ${d}`,
     summaryTitle: (stamp) => `Project summary · ${stamp}`,
     kpiProgress: 'PROGRESS',

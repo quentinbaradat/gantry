@@ -16,7 +16,7 @@ import { refreshSelection, reindex, renderAll } from '../viewer/draw';
 import { revealRow } from '../viewer/navigation';
 import { openPanel } from '../viewer/panel';
 import { selectOnly } from '../viewer/selection';
-import { toast } from '../viewer/ui';
+import { planName, toast } from '../viewer/ui';
 import type { EditorCtx } from './context';
 import { editCell } from './inline-edit';
 import { closeLinkPop } from './popups';
@@ -61,7 +61,7 @@ export function setDirtyUI(c: EditorCtx): void {
   const d = isDirty(c),
     q = (id: string) => c.host.querySelector<HTMLButtonElement>('#' + id)!;
   q('dirtyDot').classList.toggle('on', d);
-  if (c.title) document.title = (d ? '● ' : '') + c.t.windowTitle(c.P.name || c.t.untitled);
+  if (c.title) document.title = (d ? '● ' : '') + c.t.windowTitle(planName(c));
   q('bUndo').disabled = !c.S.undo.length;
   q('bRedo').disabled = !c.S.redo.length;
 }

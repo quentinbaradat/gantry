@@ -4,6 +4,13 @@
  */
 import type { DayNumber } from './dates';
 
+/**
+ * Members of a file object that this version does not know (format 4 on): kept as read
+ * (JSON values, never interpreted) and written back after the known members, sorted by
+ * name. Absent when there are none. Names starting with `x-` are extensions.
+ */
+export type Extra = Record<string, unknown>;
+
 export type TaskKind = 'task' | 'group' | 'milestone';
 
 export interface Task {
@@ -35,6 +42,7 @@ export interface Task {
   notes: string;
   collapsed: boolean;
   pinned: boolean;
+  extra?: Extra;
 }
 
 /** Finish-to-start link: `to` starts after `from` ends. The graph has no cycle. */
@@ -42,6 +50,7 @@ export interface Dependency {
   id: string;
   from: string;
   to: string;
+  extra?: Extra;
 }
 
 export type MarkerStyle = 'solid' | 'dashed' | 'dotted';
@@ -55,6 +64,7 @@ export interface Marker {
   end: DayNumber | null;
   color: string;
   style: MarkerStyle;
+  extra?: Extra;
 }
 
 export interface ProjectSettings {
@@ -67,6 +77,7 @@ export interface ProjectSettings {
   progress: boolean;
   /** The unit of Task.effort: not followed, story points, or person-days. */
   effort: EffortUnit;
+  extra?: Extra;
 }
 
 export type EffortUnit = 'none' | 'points' | 'days';
@@ -82,6 +93,7 @@ export interface CustomField {
   type: FieldType;
   /** The choices of a 'list' field (empty for the other types). */
   options: string[];
+  extra?: Extra;
 }
 
 export type IterationLevel = 'pi' | 'sprint';
@@ -94,6 +106,7 @@ export interface Iteration {
   start: DayNumber;
   end: DayNumber;
   level: IterationLevel;
+  extra?: Extra;
 }
 
 /**
@@ -105,6 +118,7 @@ export interface ColumnView {
   hidden?: boolean;
   /** Width in pixels, when it was set. */
   width?: number;
+  extra?: Extra;
 }
 
 /** View state saved with the plan (not an edit: no undo step, no unsaved change). */
@@ -113,11 +127,19 @@ export interface ProjectView {
   columns: ColumnView[];
   /** Values kept by column key (an empty plan of filters: {}). */
   filters: Record<string, (string | number)[]>;
+  extra?: Extra;
 }
 
 export interface Project {
   /** Format version the project was loaded as (always the current one in memory). */
   version: number;
+  /**
+   * The minor revision of the file it was read from (format 4 on; absent: 0). Above this
+   * build's own (FORMAT_MINOR), the plan may hold members this build does not know.
+   */
+  minor?: number;
+  /** The `generator` member of the file it was read from (informational, never interpreted). */
+  generator?: Extra;
   name: string;
   start: DayNumber;
   description: string;
@@ -132,6 +154,7 @@ export interface Project {
   iterations: Iteration[];
   /** Saved view state other than folding and pinning (which are on the tasks). */
   view: ProjectView;
+  extra?: Extra;
 }
 
 /**
@@ -153,7 +176,7 @@ export interface ProjectFileV1 {
 /**
  * A `.gantt.json` file, version 2, as format.ts writes it. Summaries are written with
  * null dates and progress 0 (derived); folding and pinning are in `view`.
- * The full rules, with the optional fields and their defaults: gantt.schema.json.
+ * The full rules, with the optional fields and their defaults: schema/gantt-planner-2.schema.json.
  */
 export interface ProjectFileV2 {
   format: 'gantt-planner';
@@ -172,9 +195,9 @@ export interface ProjectFileV2 {
 }
 
 /**
- * A `.gantt.json` file, version 3, as format.ts writes it: version 2 plus the progress
+ * A `.gantt.json` file, version 3, as release 1.1 wrote it: version 2 plus the progress
  * and effort settings, task effort and custom values, custom fields, iterations, and the
- * grid columns and filters in `view`. The full rules: gantt.schema.json.
+ * grid columns and filters in `view`. Format 4 (current) is described in docs/FORMAT.md.
  */
 export interface ProjectFileV3 {
   format: 'gantt-planner';

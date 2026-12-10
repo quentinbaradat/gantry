@@ -68,10 +68,18 @@ export function flushFocus(c: Ctx): void {
   if (a instanceof HTMLElement && a.matches('input,textarea,select') && a.id !== 'search') a.blur();
 }
 
+/**
+ * The project name as shown and used (titles, region names, messages, file names): a plan
+ * without a name (stored "") is "Untitled" in the UI language.
+ */
+export const planName = (c: { P: Project; t: ViewStrings }): string => c.P.name || c.t.untitled;
+
 /** The project name as a file name. */
 export const fileBaseName = (c: { P: Project; t: ViewStrings }): string =>
-  // eslint-disable-next-line no-control-regex
-  (c.P.name || c.t.fileBase).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || c.t.fileBase;
+  planName(c)
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+    .trim() || c.t.fileBase;
 
 export function download(c: Ctx, blob: Blob, name: string): void {
   const a = document.createElement('a');

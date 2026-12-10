@@ -95,7 +95,8 @@ test('Embed: declarative and inline mounting, roles, idempotence, unmount', asyn
     return { same: h === h2, n: GanttViewer.mountedHandles().length, hosts: el.shadowRoot!.querySelectorAll('.gantt').length };
   });
   eq(again, { same: true, n: 3, hosts: 1 }, 'mounting a mounted element again returns the same handle and adds nothing');
-  eq(await page.evaluate(() => GanttViewer.formatVersion), 3, 'GanttViewer.formatVersion: the newest format it reads');
+  eq(await page.evaluate(() => GanttViewer.formatVersion), 4, 'GanttViewer.formatVersion: the newest format it reads');
+  eq(await page.evaluate(() => [GanttViewer.formatMinor, GanttViewer.formatFeatures, Object.isFrozen(GanttViewer.formatFeatures)]), [0, [], true], 'GanttViewer.formatMinor and formatFeatures: the minor revision it knows, and the features a file may require (none in 4.0)');
   eq(await page.evaluate(() => GanttViewer.version), (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version, 'GanttViewer.version: the package version (milestone 6)');
 
   // unmount: the element is as before
@@ -186,7 +187,7 @@ test('Embed: loading and error states, localised, nothing thrown at the page', a
       ['missing', `data-src="${PLANS}/nope.gantt.json"`, lang === 'fr' ? /introuvable/ : /not found/],
       ['badjson', `data-src="${PLANS}/bad-json.gantt.json"`, lang === 'fr' ? /JSON/ : /not valid JSON/],
       ['cycle', `data-src="${PLANS}/cycle.gantt.json"`, lang === 'fr' ? /boucle/ : /loop/],
-      ['newer', `data-src="${PLANS}/newer.gantt.json"`, lang === 'fr' ? /format 4.*mis à jour|mis à jour.*format 4/s : /format 4.*needs to be updated|needs updating/s],
+      ['newer', `data-src="${PLANS}/newer.gantt.json"`, lang === 'fr' ? /format 5.*mis à jour|mis à jour.*format 5/s : /format 5.*needs to be updated|needs updating/s],
       ['script', `data-src="javascript:alert(1)"`, lang === 'fr' ? /refusée/ : /refused/],
       ['dataurl', `data-src="data:application/json,{}"`, lang === 'fr' ? /refusée/ : /refused/],
       ['none', ``, lang === 'fr' ? /Aucun planning/ : /No plan given/],
@@ -695,13 +696,13 @@ test('Validation CLI: valid, invalid, cyclic, newer, --format of a v1 file, --ch
   let r = run(['tests/embed/plans/small.gantt.json', 'tests/fixtures/format/v1/sample.gantt.json']);
   ok(r.code === 0 && /2 of 2 files valid/.test(r.out), 'valid files: exit 0', r);
   r = run(['tests/embed/plans/*.gantt.json']);
-  ok(r.code === 1 && /FAIL tests\/embed\/plans\/cycle\.gantt\.json: .*loop/.test(r.out) && /FAIL tests\/embed\/plans\/bad-json\.gantt\.json: .*JSON/.test(r.out) && /FAIL tests\/embed\/plans\/newer\.gantt\.json: .*version 4/.test(r.out) && /2 of 5 files valid/.test(r.out), 'a glob: each failure named with its file and reason, exit 1', r);
+  ok(r.code === 1 && /FAIL tests\/embed\/plans\/cycle\.gantt\.json: .*loop/.test(r.out) && /FAIL tests\/embed\/plans\/bad-json\.gantt\.json: .*JSON/.test(r.out) && /FAIL tests\/embed\/plans\/newer\.gantt\.json: .*version 5/.test(r.out) && /2 of 5 files valid/.test(r.out), 'a glob: each failure named with its file and reason, exit 1', r);
   r = run(['tests/fixtures/**/dependency-*.gantt.json', '--lang', 'fr']);
   ok(r.code === 1 && /boucle de dépendances/.test(r.out) && /dependency-unknown-task/.test(r.out), '** globs and French messages', r);
   // milestone 6: one version, from package.json
   const version = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
   r = run(['--version']);
-  eq([r.code, r.out.trim()], [0, `gantt-validate (Gantry) ${version}, file format 3`], '--version prints the package version');
+  eq([r.code, r.out.trim()], [0, `gantt-validate (Gantry) ${version}, file format 4.0`], '--version prints the package version');
   // each shipped file travels alone: it names the product, its version and the licence
   for (const file of ['gantt.html', 'gantt-viewer.html', 'gantt-viewer.js', 'gantt-validate.mjs']) {
     const head = readFileSync(join(ROOT, 'dist', file), 'utf8').slice(0, 400);
@@ -721,7 +722,7 @@ test('Validation CLI: valid, invalid, cyclic, newer, --format of a v1 file, --ch
     r = run(['--format', f]);
     ok(r.code === 0 && /rewritten/.test(r.out), '--format rewrites it', r);
     const doc = JSON.parse(readFileSync(f, 'utf8'));
-    eq([doc.format, doc.version, doc.tasks.length], ['gantt-planner', 3, 22], 'as format 3, nothing lost');
+    eq([doc.format, doc.version, doc.tasks.length], ['gantt-planner', 4, 22], 'as format 4, nothing lost');
     r = run(['--check', f]);
     eq(r.code, 0, 'then --check passes');
   } finally {

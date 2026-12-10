@@ -62,7 +62,7 @@ test('Empty start: an empty plan, its hint, and the example on request', async (
       hint: getComputedStyle(document.querySelector('#empty')!).display !== 'none',
       buttons: [...document.querySelectorAll('#empty [data-start]')].map((b) => [(b as HTMLElement).dataset.start, b.textContent!.trim()]),
       drop: document.querySelector('#empty .empty-drop')!.textContent,
-      autosave: localStorage.getItem('gantt.autosave.v3'),
+      autosave: localStorage.getItem('gantt.autosave.v4'),
     }));
     eq([st.empty, st.name, st.tasks, st.start === st.today, st.dirty], [true, '', 0, true, false], `${locale}: a first start is an empty plan, no name, starting today, nothing unsaved`);
     eq(st.title, fr ? 'Sans titre — Gantry' : 'Untitled — Gantry', `${locale}: the window title says untitled`);
@@ -238,7 +238,7 @@ test('Column chooser: hide, reorder, reset; saved with the plan, not an edit', a
   ok(/^﻿N°;Nom;.*Responsable/.test(readFileSync(info.outputPath('cols.csv'), 'utf8').split('\r\n')[0]), 'CSV keeps every data column, in the data order');
   // the autosave and the file
   await page.evaluate(() => ganttApp.flushAutosave());
-  const auto = await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('gantt.autosave.v3')!).doc).view.columns);
+  const auto = await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('gantt.autosave.v4')!).doc).view.columns);
   eq(auto, after.view, 'the autosave carries the columns');
   await page.reload();
   await page.waitForTimeout(250);

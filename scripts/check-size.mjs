@@ -60,12 +60,26 @@ const ROOT = join(import.meta.dirname, '..');
  * - gantt.html +33 kB (not minified): the same shared code, plus the iterations panel and its
  *   generator, the Excel iteration rows and summary table, CSV columns, the editor strings.
  * - gantt-validate.mjs +1 kB: the viewer string table it ships grew (iterations).
+ *
+ * Raised for 1.2.0, step 1, file format 4 (measured: gantt.html 423,248, gantt-viewer.js
+ * 139,145, gantt-viewer.html 141,889, gantt-validate.mjs 57,446):
+ * - gantt-validate.mjs +12 kB (not minified, comments kept: about 3 kB of it): format 4 in
+ *   core (the members each object knows, in format 4 and, fixed, in format 3; collecting
+ *   and writing back the unknown ones in
+ *   canonical order, the 3 to 4 migration that drops them, minor, requires, generator and
+ *   $schema), the CLI's warnings, --strict and the minor note, the new messages.
+ * - gantt-viewer.js +5 kB: the same format code (the viewer reads plans with it), the notice
+ *   of a newer minor revision (viewer/notice.ts, its CSS), the refusal of unknown features,
+ *   the strings in both languages.
+ * - gantt.html +13 kB (not minified) over the 1.1.0 release: the same shared code, the
+ *   editor's generator, the empty name shown through planName; it had about 13 kB of margin
+ *   left, now used up, so raised by the usual 3%.
  */
 const BUDGETS = {
-  'dist/gantt.html': 423_000,
-  'dist/gantt-viewer.js': 138_000,
-  'dist/gantt-viewer.html': 141_000,
-  'dist/gantt-validate.mjs': 46_500,
+  'dist/gantt.html': 436_000,
+  'dist/gantt-viewer.js': 143_000,
+  'dist/gantt-viewer.html': 146_000,
+  'dist/gantt-validate.mjs': 59_000,
 };
 
 let failed = false;

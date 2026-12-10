@@ -75,12 +75,12 @@ import {
 } from './popups';
 
 /**
- * The autosave key since file format 3. The keys of earlier releases are read when this one
- * is absent, never written: an earlier release that cannot read format 3 finds its own
+ * The autosave key since file format 4. The keys of earlier releases are read when this one
+ * is absent, never written: an earlier release that cannot read format 4 finds its own
  * autosave as it left it.
  */
-export const DEFAULT_AUTOSAVE_KEY = 'gantt.autosave.v3';
-const OLDER_AUTOSAVE_KEYS = ['gantt.autosave.v2', 'gantt.autosave.v1'];
+export const DEFAULT_AUTOSAVE_KEY = 'gantt.autosave.v4';
+const OLDER_AUTOSAVE_KEYS = ['gantt.autosave.v3', 'gantt.autosave.v2', 'gantt.autosave.v1'];
 
 /** The test and debug surface of an editor instance (src/app/debug-api.ts). Not a stable API. */
 export interface EditorDebug {

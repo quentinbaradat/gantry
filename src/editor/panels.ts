@@ -174,7 +174,7 @@ function fillMarkersPanel(c: EditorCtx): void {
     ? items
         .map(
           (m) =>
-            `<div class="mk-item" data-open="${esc(m.id)}"><div class="mk-c" style="background:${safeColor(m.color)}"></div><button type="button" class="mk-t"><b>${esc(m.label)}</b><small>${T.date(m.date)}${m.end != null ? ' → ' + T.date(m.end) : ''}</small></button><button class="xbtn" data-del="${esc(m.id)}" title="${T.delete}" aria-label="${T.delete}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
+            `<div class="mk-item" data-open="${esc(m.id)}"><div class="mk-c" style="background:${safeColor(m.color)}"></div><button type="button" class="mk-t"><b>${esc(m.label || T.marker)}</b><small>${T.date(m.date)}${m.end != null ? ' → ' + T.date(m.end) : ''}</small></button><button class="xbtn" data-del="${esc(m.id)}" title="${T.delete}" aria-label="${T.delete}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`,
         )
         .join('')
     : `<p class="hint" style="padding:0 6px">${T.noMarkers}</p>`;
@@ -288,7 +288,8 @@ export function installEditPanels(c: EditorCtx): void {
     if (ds.p === 'start') return setProjectStart(c, el.value);
     if (ds.p) {
       const k = ds.p as 'name' | 'description',
-        v = k === 'name' ? el.value.trim() || c.t.untitled : el.value;
+        // an empty name is stored empty (it shows as "Untitled" in the UI language)
+        v = k === 'name' ? el.value.trim() : el.value;
       return void mutate(c, () => {
         c.P[k] = v;
       });
@@ -319,7 +320,8 @@ export function installEditPanels(c: EditorCtx): void {
         v = el.value;
       if (k === 'label')
         return void mutate(c, () => {
-          m.label = v.trim() || c.t.marker;
+          // an empty label is stored empty: the marker shows without one
+          m.label = v.trim();
         });
       const d = parseDateInput(v, n2ymd(m.date)[0]);
       if (d === undefined || (k === 'date' && d === null)) {

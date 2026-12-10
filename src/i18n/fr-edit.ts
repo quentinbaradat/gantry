@@ -272,7 +272,6 @@ export const frEdit = {
     dateFormat: 'dd/mm/yyyy',
     /** Collation of owner names. */
     collation: 'fr',
-    project: 'Projet',
     exported: (d: string) => `exporté le ${d}`,
     summaryTitle: (stamp: string) => `Synthèse du projet · ${stamp}`,
     kpiProgress: 'AVANCEMENT',

@@ -3,14 +3,25 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { FormatError, readProject, writeProject, CURRENT_VERSION } from '../../../src/core/format';
+import {
+  FormatError,
+  readProject,
+  writeProject,
+  CURRENT_VERSION,
+  KNOWN_FEATURES,
+  SCHEMA_BASE,
+  schemaUrl,
+} from '../../../src/core/format';
+import { restore, snapshot } from '../../../src/core/history';
+import { duplicateTasks, removeTasks } from '../../../src/core/commands';
+import { getTask } from '../../../src/core/project-index';
 import { parseIso } from '../../../src/core/dates';
 import { PALETTE } from '../../../src/core/colors';
 import type { Project } from '../../../src/core/model';
 import { message } from '../../../src/i18n';
 import { fr } from '../../../src/i18n/fr';
 import { en } from '../../../src/i18n/en';
-import { MON, counterIds, project } from './helpers';
+import { MON, counterIds, indexed, project } from './helpers';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const FIX = join(ROOT, 'tests', 'fixtures', 'format');
@@ -28,6 +39,15 @@ const refusal = (input: unknown) => {
   }
 };
 const v1 = (o: object) => JSON.stringify({ version: 1, ...o });
+/** The format 4 schema, compiled. */
+const byVersion4 = () => {
+  const addFormats = ((addFormatsModule as unknown as { default?: unknown }).default ?? addFormatsModule) as (
+    a: Ajv2020,
+  ) => void;
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  addFormats(ajv);
+  return ajv.compile(JSON.parse(readFileSync(join(ROOT, 'schema', 'gantt-planner-4.schema.json'), 'utf8')));
+};
 
 describe('reading version 1 files saved by the original app', () => {
   for (const name of ['sample', 'working-days']) {
@@ -112,7 +132,7 @@ describe('reading version 1 files saved by the original app', () => {
       ['{"nope":1}', "Champ « version » manquant : ce fichier n'est pas un projet Gantt."],
       [
         '{"version":99,"tasks":[]}',
-        'Ce fichier utilise la version 99 du format, plus récente que celle prise en charge (3).',
+        'Ce fichier utilise la version 99 du format, plus récente que celle prise en charge (4).',
       ],
       ['{"version":0,"tasks":[]}', 'Version de format invalide : 0.'],
       ['{"version":1.5,"tasks":[]}', 'Version de format invalide : 1.5.'],
@@ -189,7 +209,7 @@ describe('reading version 1 files saved by the original app', () => {
       read('{"version":99,"tasks":[]}');
       expect.unreachable();
     } catch (e) {
-      expect(e).toMatchObject({ code: 'newerVersion', params: { version: 99, supported: 3 } });
+      expect(e).toMatchObject({ code: 'newerVersion', params: { version: 99, supported: 4 } });
     }
   });
 
@@ -205,15 +225,18 @@ describe('reading version 1 files saved by the original app', () => {
   });
 });
 
-describe('writing (format 3)', () => {
+describe('writing (format 4)', () => {
   const sample = () => read(text('v1', 'sample.gantt.json'));
 
-  it('a version 1 file, and the version 2 file release 1.0.0 saved for it, re-save as the expected version 3 file', () => {
+  it('a version 1 file, and the version 2 and 3 files releases 1.0 and 1.1 saved for it, re-save as the expected version 4 file', () => {
     for (const name of ['sample', 'working-days']) {
-      const want = text('v2-to-v3', `${name}.gantt.json`);
+      const want = text('v3-to-v4', `${name}.gantt.json`);
       expect(writeProject(read(text('v1', `${name}.gantt.json`)))).toBe(want);
       expect(writeProject(read(text('v1-to-v2', `${name}.gantt.json`)))).toBe(want);
+      expect(writeProject(read(text('v2-to-v3', `${name}.gantt.json`)))).toBe(want);
     }
+    // a format 3 file saved by release 1.1 with custom fields, iterations, columns and filters
+    expect(writeProject(read(text('v3', 'agile.gantt.json')))).toBe(text('v3-to-v4', 'agile.gantt.json'));
   });
 
   it('load -> save is idempotent and loses nothing', () => {
@@ -245,10 +268,12 @@ describe('writing (format 3)', () => {
     expect(out.endsWith('}\n')).toBe(true);
     expect(out).not.toContain('\r');
     const lines = out.split('\n');
-    expect(lines.slice(0, 7).map((l) => l.split(':')[0]!.trim())).toEqual([
+    expect(lines.slice(0, 9).map((l) => l.split(':')[0]!.trim())).toEqual([
       '{',
+      '"$schema"',
       '"format"',
       '"version"',
+      '"minor"',
       '"name"',
       '"start"',
       '"description"',
@@ -305,7 +330,7 @@ describe('writing (format 3)', () => {
     t.end! += 3;
     t.name = 'Atelier « ventes »\nsur deux lignes';
     p.tasks.find((x) => x.id === 't12')!.start = 0; // a derived value: not written
-    expect(diff(before, writeProject(p))).toEqual({ changed: 1, sizes: [60, 60] });
+    expect(diff(before, writeProject(p))).toEqual({ changed: 1, sizes: [62, 62] });
   });
 
   it('folding, pinning, renaming the project or editing a marker change one line', () => {
@@ -390,7 +415,7 @@ describe('reading the corpus (version 3)', () => {
     expect(refusal(text('invalid', 'format-other.gantt.json'))).toBe(
       "Ce fichier n'est pas un projet Gantt (format « other-app »).",
     );
-    expect(refusal(text('invalid', 'version-newer.gantt.json'))).toMatch(/version 4 du format, plus récente/);
+    expect(refusal(text('invalid', 'version-newer.gantt.json'))).toMatch(/version 5 du format, plus récente/);
     expect(refusal(text('invalid', 'view-pinned-not-list.gantt.json'))).toBe(
       'Le bloc « view » est invalide.',
     );
@@ -405,15 +430,38 @@ describe('reading the corpus (version 3)', () => {
   });
 });
 
-describe('gantt.schema.json agrees with the loader', () => {
-  const schema = JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'gantt.schema.json'), 'utf8'));
+describe('the schemas (schema/) agree with the loader', () => {
+  const schemaOf = (n: number) =>
+    JSON.parse(readFileSync(join(ROOT, 'schema', `gantt-planner-${n}.schema.json`), 'utf8')) as Record<
+      string,
+      unknown
+    >;
   // ajv-formats is CommonJS: its function is the default export, or that export's own default
   const addFormats = ((addFormatsModule as unknown as { default?: unknown }).default ?? addFormatsModule) as (
     a: Ajv2020,
   ) => void;
   const ajv = new Ajv2020({ allErrors: true, strict: true });
   addFormats(ajv);
-  const validate = ajv.compile(schema);
+  const byVersion = new Map([2, 3, 4].map((n) => [n, ajv.compile(schemaOf(n))]));
+  /** A file is checked against the schema of its version (the current one when that is not 2, 3 or 4). */
+  const validate = Object.assign(
+    (doc: unknown) => {
+      const v = (doc as { version?: unknown }).version;
+      const f = byVersion.get(typeof v === 'number' ? v : 0) ?? byVersion.get(CURRENT_VERSION)!;
+      const ok = f(doc);
+      validate.errors = f.errors;
+      return ok;
+    },
+    { errors: null as unknown },
+  );
+
+  it('each schema has its $id under SCHEMA_BASE, and the build ships the current one', () => {
+    for (const n of [2, 3, 4]) expect(schemaOf(n).$id).toBe(schemaUrl(n));
+    expect(schemaUrl(CURRENT_VERSION)).toBe(`${SCHEMA_BASE}gantt-planner-${CURRENT_VERSION}.schema.json`);
+    expect(readFileSync(join(ROOT, 'vite.config.ts'), 'utf8')).toContain(
+      `schema/gantt-planner-${CURRENT_VERSION}.schema.json`,
+    );
+  });
   const files = (dir: string) =>
     existsSync(join(FIX, dir))
       ? readdirSync(join(FIX, dir))
@@ -454,9 +502,15 @@ describe('gantt.schema.json agrees with the loader', () => {
       expect(validate(JSON.parse(writeProject(read(text(dir, f)))))).toBe(true);
   });
 
-  it('the raw version 1 and 2 files are not version 3 files (the schema is for version 3 only)', () => {
-    expect(validate(JSON.parse(text('v1', 'sample.gantt.json')))).toBe(false);
-    expect(validate(JSON.parse(text('v1-to-v2', 'sample.gantt.json')))).toBe(false);
+  it('each schema is for its own version: older files are not format 4 files', () => {
+    const v4 = byVersion.get(4)!;
+    expect(v4(JSON.parse(text('v1', 'sample.gantt.json')))).toBe(false);
+    expect(v4(JSON.parse(text('v1-to-v2', 'sample.gantt.json')))).toBe(false);
+    expect(v4(JSON.parse(text('v2-to-v3', 'sample.gantt.json')))).toBe(false);
+    expect(byVersion.get(3)!(JSON.parse(text('v2-to-v3', 'sample.gantt.json')))).toBe(true);
+    expect(byVersion.get(2)!(JSON.parse(text('v1-to-v2', 'sample.gantt.json')))).toBe(true);
+    for (const f of ['sample', 'working-days', 'agile'])
+      expect(v4(JSON.parse(text('v3-to-v4', `${f}.gantt.json`)))).toBe(true);
   });
 });
 
@@ -600,5 +654,197 @@ describe('format 3: settings, effort, custom fields, iterations, columns and fil
       'Le bloc « view » est invalide.',
       'The "view" block is invalid.',
     ]);
+  });
+});
+
+describe('format 4: minor, requires, unknown members, $schema, generator, neutral defaults', () => {
+  const unknownPaths = (s: string) => {
+    const out: string[] = [];
+    readProject(s, { ...ctx(), onUnknown: (p) => out.push(p) });
+    return out;
+  };
+
+  it('a format 4 file with unknown and x- members at every level round-trips byte for byte', () => {
+    for (const f of ['v4-unknown-members', 'v4-minor-7']) {
+      const s = text('valid', `${f}.gantt.json`);
+      expect(writeProject(read(s)), f).toBe(s);
+      // also through an undo snapshot (the editor's history)
+      expect(writeProject(restore(read(s), snapshot(read(s)))), f).toBe(s);
+    }
+  });
+
+  it('names the unknown members (not the x- ones), with their path', () => {
+    expect(unknownPaths(text('valid', 'v4-unknown-members.gantt.json'))).toEqual([
+      'calendar',
+      'settings.weekStart',
+      'fields[0].colour',
+      'iterations[0].goal',
+      'tasks[1].owenr',
+      'dependencies[0].lag',
+      'markers[0].icon',
+      'view.layout',
+      'view.columns[0].sort',
+    ]);
+  });
+
+  it('unknown members survive edits, duplication and deletion of their neighbours; deleting the object deletes them', () => {
+    const p = read(text('valid', 'v4-unknown-members.gantt.json'));
+    const ix = indexed(p);
+    const a = getTask(ix, 'a')!;
+    a.name = 'Renamed';
+    const [copyId] = duplicateTasks(p, ix, [a], counterIds(), ' (copy)');
+    const c = p.tasks.find((t) => t.id === copyId)!;
+    expect(c.extra).toEqual(a.extra);
+    expect(c.extra).not.toBe(a.extra);
+    // a duplicate has its own custom values (1.1.0 shared the object with the original)
+    c.custom.team = 'API';
+    expect(a.custom.team).toBe('Web');
+    const out = writeProject(p);
+    expect(out.split('\n').filter((l) => l.includes('"owenr": "Bob"'))).toHaveLength(2);
+    removeTasks(p, new Set([copyId!, 'a']));
+    p.deps = [];
+    expect(writeProject(p)).not.toContain('owenr');
+    expect(writeProject(p)).not.toContain('x-jira');
+  });
+
+  it('a newer minor opens; it is written back while members it may define are kept, else the smallest that covers the plan', () => {
+    const p = read(text('valid', 'v4-minor-7.gantt.json'));
+    expect(p.minor).toBe(7);
+    expect(writeProject(p)).toContain('\n  "minor": 7,\n');
+    // the members of that revision are gone: nothing of 4.7 is left
+    delete p.extra;
+    delete p.iterations[0]!.extra;
+    delete p.tasks[0]!.extra;
+    expect(writeProject(p)).toContain('\n  "minor": 0,\n');
+    // x- members never raise it
+    p.extra = { 'x-a': 1 };
+    expect(writeProject(p)).toContain('\n  "minor": 0,\n');
+  });
+
+  it('refuses a file that requires a feature this version does not know, naming it, in both languages', () => {
+    const s = text('invalid-semantic', 'v4-requires-unknown.gantt.json');
+    expect(refusal(s)).toBe(
+      'Ce planning utilise des fonctions que cette version ne connaît pas : calendar, dependency-types. Mettez Gantry à jour.',
+    );
+    try {
+      read(s);
+    } catch (e) {
+      expect(message(en, e as FormatError)).toBe(
+        'This plan uses features this version does not know: calendar, dependency-types. Update Gantry.',
+      );
+    }
+    expect(KNOWN_FEATURES).toEqual([]);
+    // an empty list, or none, is format 4.0; requires is not written when empty
+    expect(refusal('{"format": "gantt-planner", "version": 4, "requires": [], "tasks": []}')).toBeNull();
+    expect(
+      writeProject(read('{"format": "gantt-planner", "version": 4, "requires": [], "tasks": []}')),
+    ).not.toContain('requires');
+  });
+
+  it('refuses malformed minor, requires, generator and $schema members', () => {
+    for (const f of [
+      'v4-minor-negative',
+      'v4-minor-fraction',
+      'v4-minor-string',
+      'v4-requires-not-list',
+      'v4-requires-number',
+      'v4-requires-repeated',
+      'v4-generator-string',
+      'v4-generator-version-number',
+      'v4-schema-number',
+    ])
+      expect(refusal(text('invalid', `${f}.gantt.json`)), f).toMatch(
+        /^Valeur invalide pour « (minor|requires|generator|\$schema) » : projet\.$/,
+      );
+  });
+
+  it('files of formats 1 to 3 lose their unknown members (x- members stay), and nothing in them becomes meaningful', () => {
+    const v3 = JSON.stringify({
+      format: 'gantt-planner',
+      version: 3,
+      $schema: './gantt.schema.json',
+      minor: 9,
+      requires: ['calendar'],
+      generator: 'me',
+      calendar: { holidays: [] },
+      'x-tool': 1,
+      settings: { weekStart: 1, 'x-s': true },
+      tasks: [{ id: 'a', name: 'A', owenr: 'Bob', 'x-jira': 'T-1' }],
+      markers: [{ date: '2026-01-05', icon: 'flag' }],
+      view: { layout: 1, columns: [{ key: 'owner', sort: 'asc', 'x-c': 2 }] },
+    });
+    expect(unknownPaths(v3)).toEqual([
+      'minor',
+      'requires',
+      'generator',
+      'calendar',
+      'settings.weekStart',
+      'tasks[0].owenr',
+      'markers[0].icon',
+      'view.layout',
+      'view.columns[0].sort',
+    ]);
+    const p = read(v3);
+    expect([p.minor, p.generator, p.extra, p.settings.extra, p.tasks[0]!.extra, p.markers[0]!.extra]).toEqual(
+      [undefined, undefined, { 'x-tool': 1 }, { 'x-s': true }, { 'x-jira': 'T-1' }, undefined],
+    );
+    expect(p.view.columns).toEqual([{ key: 'owner', extra: { 'x-c': 2 } }]);
+    // version 1 kept its x- settings too
+    expect(read(v1({ settings: { 'x-s': 1, other: 2 }, tasks: [] })).settings.extra).toEqual({ 'x-s': 1 });
+  });
+
+  it('an absent name or marker label is "" in format 4; older formats keep their French defaults, written out', () => {
+    const p = read(text('valid', 'v4-minimal.gantt.json'));
+    expect([p.name, p.markers[0]!.label]).toEqual(['', '']);
+    const q = read(
+      JSON.stringify({ format: 'gantt-planner', version: 3, tasks: [], markers: [{ date: '2026-01-05' }] }),
+    );
+    expect([q.name, q.markers[0]!.label]).toEqual(['Sans titre', 'Repère']);
+    const out = writeProject(q);
+    expect(out).toContain('"name": "Sans titre"');
+    expect(out).toContain('"label": "Repère"');
+    expect(writeProject(p)).toContain('"name": ""');
+  });
+
+  it('$schema: any string is accepted and rewritten first; generator: kept by a formatter, replaced by an author', () => {
+    const p = read(
+      '{"$schema": "./whatever.json", "format": "gantt-planner", "version": 4, "generator": {"name": "X", "version": "1", "y": [2]}, "tasks": []}',
+    );
+    const kept = writeProject(p);
+    expect(kept.split('\n')[1]).toBe(`  "$schema": "${schemaUrl(4)}",`);
+    expect(kept).toContain('\n  "generator": {"name": "X", "version": "1", "y": [2]},\n');
+    const own = writeProject(p, { generator: { name: 'Gantry', version: '1.2.0' } });
+    expect(own).toContain('\n  "generator": {"name": "Gantry", "version": "1.2.0"},\n');
+    // no generator in the file: a formatter writes none
+    expect(writeProject(read('{"format": "gantt-planner", "version": 4, "tasks": []}'))).not.toContain(
+      'generator',
+    );
+  });
+
+  it('the corpus of format 3, read as format 4, gets the same verdict from the format 4 schema and the loader', () => {
+    const v4 = byVersion4();
+    for (const dir of ['valid', 'invalid', 'invalid-semantic'])
+      for (const f of readdirSync(join(FIX, dir))) {
+        const doc = JSON.parse(text(dir, f)) as { version?: unknown };
+        if (doc.version !== 3) continue;
+        doc.version = 4;
+        const schemaOk = v4(doc),
+          loads = refusal(JSON.stringify(doc)) === null;
+        if (dir === 'valid') expect([schemaOk, loads], f).toEqual([true, true]);
+        else if (dir === 'invalid') expect([schemaOk, loads], f).toEqual([false, false]);
+        else expect([schemaOk, loads], f).toEqual([true, false]);
+      }
+  });
+});
+
+describe('docs/FORMAT.md', () => {
+  const doc = readFileSync(join(ROOT, 'docs', 'FORMAT.md'), 'utf8');
+  it('its example is a valid file in canonical form, as Gantry writes it', () => {
+    const example = doc.split('```json\n')[1]!.split('```')[0]!;
+    expect(writeProject(read(example))).toBe(example);
+    expect(example).toContain(`"$schema": "${schemaUrl(CURRENT_VERSION)}"`);
+  });
+  it('names the schema address once in its text (and in its example)', () => {
+    expect(doc.split(SCHEMA_BASE).length - 1).toBe(2);
   });
 });

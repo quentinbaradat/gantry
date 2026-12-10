@@ -89,26 +89,38 @@ export function syncColumns(c: Pick<Ctx, 'P' | 'S'>): void {
 
 /**
  * The plan's saved columns for the view state: nothing when every column is in its default
- * place, shown (the PI and sprint columns hidden), at its default width; else every column in display order, with what differs
- * (a column left out of the list would go back to its default place when read). Entries
- * this build does not know (later built-in columns) are kept, after the others.
+ * place, shown (the PI and sprint columns hidden), at its default width, with no member this
+ * build does not know; else every column in display order, with what differs (a column left
+ * out of the list would go back to its default place when read). Entries this build does not
+ * know (later built-in columns) are kept, after the others.
  */
 export function viewColumns(
   P: Project,
   S: Pick<ViewState, 'colOrder' | 'hiddenCols' | 'colW'>,
   prev: readonly ColumnView[],
 ): ColumnView[] {
+  // the members this version does not know stay with their column
+  const extra = new Map(prev.filter((x) => x.extra).map((x) => [x.key, x.extra]));
   const out = S.colOrder
     .filter((k) => hasCol(P, k))
     .map((k): ColumnView => {
       const hidden = S.hiddenCols.has(k) && k !== 'name',
-        width = colWidth(S, k) !== defaultColW(k) ? colWidth(S, k) : undefined;
-      return { key: k, ...(hidden ? { hidden: true } : {}), ...(width != null ? { width } : {}) };
+        width = colWidth(S, k) !== defaultColW(k) ? colWidth(S, k) : undefined,
+        ex = extra.get(k);
+      return {
+        key: k,
+        ...(hidden ? { hidden: true } : {}),
+        ...(width != null ? { width } : {}),
+        ...(ex ? { extra: ex } : {}),
+      };
     });
   const def = defaultOrder(P);
   const same =
     out.length === def.length &&
-    out.every((x, i) => x.key === def[i] && !!x.hidden === HIDDEN_BY_DEFAULT.has(x.key) && x.width == null);
+    out.every(
+      (x, i) =>
+        x.key === def[i] && !!x.hidden === HIDDEN_BY_DEFAULT.has(x.key) && x.width == null && !x.extra,
+    );
   return [...(same ? [] : out), ...prev.filter((x) => !isBuiltinCol(x.key) && !isFieldCol(x.key))];
 }
 

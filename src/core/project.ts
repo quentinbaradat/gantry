@@ -5,7 +5,7 @@ import type { NewId } from './ids';
 import type { Project, Task } from './model';
 
 /** Current file format version (see format.ts); also stored in the projects held in memory. */
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 /** Names given to new items, in the UI language (src/i18n `defaultNames`). */
 export interface DefaultNames {

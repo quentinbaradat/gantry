@@ -8,7 +8,7 @@ import { HEX, PALETTE } from './colors';
 import { n2ymd, parseDateInput, type DayNumber } from './dates';
 import type { NewId } from './ids';
 import { fieldOfKey, ownsEffort, parseCustom, parseEffort, setCustom } from './fields';
-import type { Marker, Project, Task } from './model';
+import type { Extra, Marker, Project, Task } from './model';
 import type { Problem } from './messages';
 import { makeTask, type DefaultNames } from './project';
 import {
@@ -143,7 +143,14 @@ export function duplicateTasks(
   for (const top of tops) {
     const all = [top, ...descendantsOf(ix, top)];
     const clones = all.map((o) => {
-      const c = makeTask(newId, { ...o, id: newId('t'), pinned: false });
+      // its own copies of the custom values and of the members this version does not know
+      const c = makeTask(newId, {
+        ...o,
+        id: newId('t'),
+        pinned: false,
+        custom: { ...o.custom },
+        ...(o.extra && { extra: JSON.parse(JSON.stringify(o.extra)) as Extra }),
+      });
       map.set(o.id, c.id);
       return c;
     });
@@ -157,7 +164,12 @@ export function duplicateTasks(
   }
   for (const d of [...p.deps])
     if (map.has(d.from) && map.has(d.to))
-      p.deps.push({ id: newId('d'), from: map.get(d.from)!, to: map.get(d.to)! });
+      p.deps.push({
+        id: newId('d'),
+        from: map.get(d.from)!,
+        to: map.get(d.to)!,
+        ...(d.extra && { extra: JSON.parse(JSON.stringify(d.extra)) as Extra }),
+      });
   return created;
 }
 

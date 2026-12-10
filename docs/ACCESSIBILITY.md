@@ -62,6 +62,7 @@ What the editor and the viewer support for keyboard and assistive-technology use
 
 - Toasts are in a polite live region.
 - The embed has a live region of its own. It announces a loading error, and the plan's name after a reload or a file opened in the standalone page. A page load does not announce each plan.
+- A plan saved by a newer version of Gantry (a later minor revision of the file format) opens with a notice under the toolbar, in the editor and the viewer. It is a status region (`role="status"`), so it is announced without taking the focus; its dismiss button follows the toolbar in the Tab order and has a name ("Dismiss this message"). Dismissed, the focus goes to the chart.
 
 **Motion**: with `prefers-reduced-motion: reduce`, transitions and the loading spinner stop.
 

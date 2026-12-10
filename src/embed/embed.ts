@@ -273,7 +273,7 @@ class Mounted implements MountHandle {
       return this.state;
     } catch (e) {
       if (this.destroyed) return this.state;
-      const p = e as { code?: string; params?: { version?: number; supported?: number } };
+      const p = e as { code?: string; params?: { version?: number; supported?: number; features?: string } };
       if (p?.code === 'newerVersion')
         return this.fail(
           this.text.errNewer(
@@ -282,6 +282,8 @@ class Mounted implements MountHandle {
             VERSION,
           ),
         );
+      if (p?.code === 'unknownFeatures')
+        return this.fail(this.text.errFeatures(String(p.params?.features ?? ''), VERSION));
       return this.fail(errorText(this.t, e));
     }
   }

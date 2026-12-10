@@ -12,8 +12,8 @@ src/
             commands (document edits), messages (problem codes and their parameters, no
             text), fields (effort sums, custom fields and their values, column filters
             and the data-filter syntax), iterations (PIs and sprints: which holds a date or
-            a task, effort, overlaps, the cadence generator), format (file reading/writing),
-            gantt.schema.json.
+            a task, effort, overlaps, the cadence generator), format (file reading/writing;
+            the specification is docs/FORMAT.md, the JSON Schemas are in schema/).
   render/   Markup from state, no events: view state and geometry (view), bars, dependency
             arrows, markers and pills, timeline header and background, iteration rows and
             lines (iterations), grid rows and the plan's columns (columns: built-in, effort,
@@ -57,7 +57,7 @@ Import rule (PLAN.md §4.1). The ESLint rule `layers/imports` (`scripts/eslint-l
 | editor | io, viewer, render, core, i18n                |
 | app    | everything                                    |
 
-i18n imports core and not the other way round: core is language-free. It returns problem codes with parameters (`Problem`, `core/messages.ts`) and takes the texts it writes into the document as parameters (default names of new rows, the copy suffix, the sample project's text). The two defaults of the file format, an untitled project's name and a marker's label (`DEFAULT_NAME`, `DEFAULT_MARKER_LABEL`), are file-format constants, the same in every language, so that a file reads the same whatever the UI language.
+i18n imports core and not the other way round: core is language-free. It returns problem codes with parameters (`Problem`, `core/messages.ts`) and takes the texts it writes into the document as parameters (default names of new rows, the copy suffix, the sample project's text). A file reads the same whatever the UI language: in format 4 an untitled project's name and a marker's missing label are `""`, shown as a localised "Untitled" (`planName`) or no label. The French defaults of formats 1 to 3 (`DEFAULT_NAME`, `DEFAULT_MARKER_LABEL`) are constants of those formats, written out by the migration.
 
 In addition, `src/core/tsconfig.json` has no DOM library and no Node types, so `document`, `HTMLElement` or `process` in core is a type error. Since viewer may import neither io nor editor, the read-only assembly cannot pull in editing or file code; `tests/e2e/readonly.spec.ts` checks the built bundle as well.
 
@@ -89,7 +89,7 @@ The tables are plain typed objects, no runtime library. `fr.ts` is the reference
 
 ## The editor
 
-`createEditor(container, { autosaveKey, title, project, lang, theme })`. Options: `autosaveKey` (default `gantt.autosave.v3`; `null` for none), `title` (write `document.title`), `project` (a file, text or object, to open instead of the autosave; with neither, the editor opens an empty plan, and `editor/start.ts` offers the example), `lang` (`'fr'` or `'en'`), `theme` (`'auto'`, `'light'`, `'dark'`). Handle: `{ element, destroy(), destroyed, active, lang, setLanguage(), theme, setTheme(), debug }`; `debug` is the test surface that `src/app/debug-api.ts` turns into `window.ganttApp` (not a public API).
+`createEditor(container, { autosaveKey, title, project, lang, theme })`. Options: `autosaveKey` (default `gantt.autosave.v4`; `null` for none), `title` (write `document.title`), `project` (a file, text or object, to open instead of the autosave; with neither, the editor opens an empty plan, and `editor/start.ts` offers the example), `lang` (`'fr'` or `'en'`), `theme` (`'auto'`, `'light'`, `'dark'`). Handle: `{ element, destroy(), destroyed, active, lang, setLanguage(), theme, setTheme(), debug }`; `debug` is the test surface that `src/app/debug-api.ts` turns into `window.ganttApp` (not a public API).
 
 Every document change goes through `mutate(c, fn)` (`editor/model.ts`): snapshot, edit, re-index and summaries, undo record when the canonical form changed, autosave, render. The edits themselves are in `core/commands.ts` and return a `Problem` when refused (`message(c.t, problem)` is shown). View preferences (zoom, widths, folding, pins, theme, language) are not document changes: they go through `hooks.viewChanged` (autosave only). The grid columns (order, hidden, widths: `viewer/columns.ts`) are view state too, held in `S.colOrder`, `S.hiddenCols` and `S.colW`, applied from `Project.view.columns` when a document opens and written back into it when the file is written; the column chooser (`editor/columns-pop.ts`) changes them without an undo step. The column keys are the built-in ones (`'effort'` only when the plan follows effort) and `'field:<id>'` for a custom field (`render/columns.ts`); before each render `syncColumns` makes the view state follow the plan's columns (a new custom field's column at the end, the effort after the duration). The column filters are view state as well (`S.colFilters`, saved in `Project.view.filters`; `viewer/filter.ts`, shared with the viewer). The custom fields themselves are document content: the manager (`editor/fields-panel.ts`, a side-panel mode) changes them through `mutate`, so they are undoable and make the plan unsaved. So are the iterations (`Project.iterations`; the panel and its generator: `editor/iterations-panel.ts`). The header grows by one row (`ITER_ROW`) per iteration level the plan has (`headH`, `render/view.ts`), between the date tiers and the marker pills; the PI and Sprint columns are computed (`iterationOfTask`, `core/iterations.ts`), hidden by default (`HIDDEN_BY_DEFAULT`) and drawn only while shown, like the custom fields. The header SVG is a picture for assistive technology (aria-hidden, inside the grid's table), so the bands are reached from the keyboard through a visually hidden toolbar of buttons outside it (`#itNav`, `viewer/iterations.ts`) whose focus outlines the band.
 
@@ -103,53 +103,16 @@ Core functions take what they work on as parameters: the project, its index, the
 
 ## The file format
 
-`core/format.ts`: `readProject(textOrObject, { today, newId })` and `writeProject(project)`. Format 3 is current; version 1 and 2 files and autosaves are still read.
+The format is specified in [FORMAT.md](FORMAT.md); its JSON Schemas are in [`schema/`](../schema/README.md). This section is about the code.
 
-Format 3 adds to format 2, every field optional with a default that gives the format 2 plan (`MIGRATIONS[2]` only removes what a format 2 reader ignored under these names):
-
-- `settings.progress` (boolean, default true: progress is followed; false hides it everywhere and keeps the values) and `settings.effort` (`none`, `points` or `days`, default `none`);
-- per task, `effort` (a number >= 0 or null: not estimated; written null for summaries, whose effort is the sum of their leaves) and `custom` (values by custom field id: a number for a number field, a string otherwise; values of unknown fields are dropped);
-- `fields`: custom fields `{id, name, type: text | number | list, options}` (options for lists only);
-- `iterations`: `{id, name, level: pi | sprint, start, end}`, dates included; a sprint belongs to the increment that contains its start. Unknown properties (a later `capacity`) are ignored;
-- in `view`: `columns` (`[{key, hidden?, width?}]` in display order, a built-in key or `field:<id>`; columns not listed follow in default order; a repeated key and the columns of unknown fields are dropped) and `filters` (`{columnKey: values[]}`). Like folding and pinning, they are view state: not in the canonical form, not undone.
-
-An example, as the editor writes it:
-
-<!-- prettier-ignore -->
-```json
-{
-  "format": "gantt-planner",
-  "version": 3,
-  "name": "Agile",
-  "start": "2026-01-05",
-  "description": "",
-  "settings": {"workingDays": false, "autoPush": true, "showToday": true, "progress": false, "effort": "points"},
-  "fields": [
-    {"id": "team", "name": "Team", "type": "list", "options": ["Web", "API"]}
-  ],
-  "iterations": [
-    {"id": "pi1", "name": "PI 1", "level": "pi", "start": "2026-01-05", "end": "2026-03-27"},
-    {"id": "s1", "name": "Sprint 1", "level": "sprint", "start": "2026-01-05", "end": "2026-01-16"}
-  ],
-  "tasks": [
-    {"id": "a", "name": "Story A", "kind": "task", "parent": null, "owner": "", "start": "2026-01-05", "end": "2026-01-09", "progress": 0, "effort": 3, "color": null, "notes": "", "custom": {"team": "Web"}}
-  ],
-  "dependencies": [],
-  "markers": [],
-  "view": {
-    "collapsed": [],
-    "pinned": [],
-    "columns": [{"key": "owner", "hidden": true}, {"key": "field:team", "width": 120}],
-    "filters": {"field:team": ["Web"]}
-  }
-}
-```
-
-- **Reading**: parse, version checks, then `MIGRATIONS[v]` step by step up to the current version, then one strict validation of the current version, which builds the project. A newer version is refused with a clear message; unknown fields are ignored. Errors are `FormatError` with `code` and `params` (its `message` is for developers: the code and the parameters); `errorText(t, err)` gives the UI text, in French unchanged from the original app for every version 1 error.
-- **Writing** is deterministic, for diffs and version control: fixed key order, one task, dependency, marker, custom field or iteration per line in document order, custom values in the order of the fields, filters by key, no volatile field, LF, final newline. Summary rows (groups, tasks with children) are written with null dates and effort and progress 0, since they are derived: moving a task changes one line. Folding, pinning, columns and filters are in a `view` block, not on the tasks. Columns are written only when they differ from the default (order, hidden, width).
-- **Schema**: `src/core/gantt.schema.json` (JSON Schema 2020-12) describes format 3 and is copied to `dist/` by the build. `tests/unit/core/format.test.ts` checks that schema and loader agree on the corpus in `tests/fixtures/format/`: `valid/` and `v2-to-v3/` (both accept), `invalid/` (both refuse), `invalid-semantic/` (the schema accepts, the loader refuses: unique ids, parents, cycles, date order, custom value types). `v1/` holds real files saved by the original app, `v1-to-v2/` what release 1.0.0 saved for them (real format 2 files), `v2-to-v3/` what this version saves for both (see `tests/fixtures/README.md`).
-- **Autosave** (`io/autosave.ts`): key `gantt.autosave.v3`. The keys of earlier releases, `gantt.autosave.v2` (1.0.x, format 2) then `gantt.autosave.v1` (the original app), are read only when there is no v3 entry, and never written: those releases cannot read format 3, and they share `localStorage` when opened from `file://`; each finds its own autosave as it left it. The timeline range is saved with the view (`ui.vs`, `ui.ve`); an autosave without it (format 1) gets the plan's range.
-- **Changing the format**: bump `FORMAT_VERSION` (`core/project.ts`), add `MIGRATIONS[old]`, update the reader, the writer and the schema, add fixtures (a real file of the old version, and its expected conversion in a `vN-to-vM/` folder).
+- **`core/format.ts`**: `readProject(textOrObject, { today, newId, onUnknown? })` and `writeProject(project, { generator? })`. Format 4 is current (`FORMAT_VERSION`, `core/project.ts`; `FORMAT_MINOR`); formats 1 to 3 and their autosaves are still read.
+- **Reading**: parse, version checks, then `MIGRATIONS[v]` step by step up to the current version, then one strict validation of the current version (`readCurrent`), which builds the project. Errors are `FormatError` with `code` and `params` (its `message` is for developers); `errorText(t, err)` gives the UI text, in French unchanged from the original app for every version 1 error.
+- **Members this version does not know** are collected per object (`KNOWN` lists the members of each kind of object) and kept on the model object as `extra` (`Extra`, `core/model.ts`: root, settings, field, iteration, task, dependency, marker, view, column). Code that rebuilds one of these objects must carry `extra` along (`duplicateTasks` copies it; `viewColumns` keeps it with its column). Undo snapshots are JSON, so they keep it. `onUnknown` reports their paths (gantt-validate's warnings). The migration from format 3 drops them from older files, keeping `x-` extensions.
+- **Additions within format 4**: `FEATURES` in `core/format.ts`, one line per addition (its name, the minor revision that defines it, whether files that use it list it in `requires`, and whether a plan uses it); `minorOf` and the `requires` written follow from it, and `KNOWN_FEATURES` is what a file may require. The viewer and the editor show a notice (`viewer/notice.ts`, `#notice` in the shell, from `resetView`) when a plan's minor is above `FORMAT_MINOR`.
+- **Writing** is the canonical form of FORMAT.md. The editor passes its own `generator` (`GENERATOR`, `io/context.ts`); gantt-validate passes none, so the file's is kept. An empty project name is stored as `""` and shown through `planName` (`viewer/ui.ts`): title, document title, file names, exports, toasts.
+- **Schema and corpus**: `tests/unit/core/format.test.ts` checks that each schema in `schema/` and the loader agree on the corpus in `tests/fixtures/format/` (each file against the schema of its own version): `valid/` (both accept), `invalid/` (both refuse), `invalid-semantic/` (the schema accepts, the loader refuses). `v1/` and `v3/` hold real files saved by earlier releases, `v1-to-v2/` what release 1.0.0 saved, `v2-to-v3/` what 1.1.0 saved, `v3-to-v4/` what this version saves (see `tests/fixtures/README.md`). The build copies `schema/gantt-planner-4.schema.json` to `dist/gantt.schema.json`.
+- **Autosave** (`io/autosave.ts`): key `gantt.autosave.v4`. The keys of earlier releases, `gantt.autosave.v3` (1.1, format 3), `gantt.autosave.v2` (1.0, format 2) then `gantt.autosave.v1` (the original app), are read, newest first, only when there is no v4 entry, and never written: those releases cannot read format 4, and they share `localStorage` when opened from `file://`; each finds its own autosave as it left it. The timeline range is saved with the view (`ui.vs`, `ui.ve`); an autosave without it (format 1) gets the plan's range.
+- **Changing the format**: see CONTRIBUTING.md. An addition is a minor revision (a line in `FEATURES`, the reader, the writer, the schema's description, FORMAT.md); a new major version should never be needed.
 
 ## Changing code
 

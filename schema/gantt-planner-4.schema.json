@@ -1,13 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Gantry plan file (format id gantt-planner), version 3",
-  "description": "A .gantt.json file as written by the app (format 3). Rules a schema cannot express are checked by the app when it opens the file: task ids are unique, and so are custom field ids and iteration ids; a parent is the id of a task that is not a milestone, the hierarchy and the dependencies have no cycle, a dependency joins two existing tasks, start and end are both set or both null, end >= start (also for iterations); a custom value has the type of its field. Unknown fields are allowed and ignored; so are custom values, columns and filters of unknown custom fields. Absent optional fields take the default given here.",
+  "$id": "https://raw.githubusercontent.com/quentinbaradat/gantry/main/schema/gantt-planner-4.schema.json",
+  "title": "Gantry plan file (format id gantt-planner), version 4",
+  "description": "A .gantt.json file, format 4 (specification: docs/FORMAT.md in the Gantry repository). A reader opens every version 4 file whatever its minor, keeps the members it does not know and writes them back, and refuses a file whose requires lists a name it does not know; members named x-… are extensions, never interpreted. Rules a schema cannot express are checked by the reader: task, custom field and iteration ids are unique; a parent is the id of a task that is not a milestone, the hierarchy and the dependencies have no cycle, a dependency joins two existing tasks, start and end are both set or both null, end >= start (also for iterations and marker ranges); a custom value has the type of its field. Absent optional members take the default given here.",
   "type": "object",
   "required": ["format", "version", "tasks"],
   "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The URL of this schema, written first by Gantry. Readers do not check or fetch it: any string is accepted, and it is rewritten on save."
+    },
     "format": { "const": "gantt-planner" },
-    "version": { "const": 3 },
-    "name": { "type": "string", "default": "Sans titre" },
+    "version": { "const": 4, "description": "The major version: a reader refuses a file of a later one." },
+    "minor": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "The minor revision: additions within version 4 that a reader may ignore. A reader never refuses a file because of it."
+    },
+    "requires": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true,
+      "default": [],
+      "description": "Additions a reader must know to open the file (format 4.0 defines none): a reader refuses a file that lists a name it does not know."
+    },
+    "generator": {
+      "type": "object",
+      "description": "The program that wrote the file, for information; never interpreted.",
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "name": { "type": "string", "default": "", "description": "The project name; empty: untitled." },
     "start": {
       "$ref": "#/$defs/date",
       "description": "Start of the project. Absent: the day the file is opened."
@@ -177,7 +200,7 @@
       "required": ["date"],
       "properties": {
         "id": { "type": "string" },
-        "label": { "type": "string", "default": "Repère" },
+        "label": { "type": "string", "default": "", "description": "Empty: no label." },
         "date": { "$ref": "#/$defs/date" },
         "end": { "$ref": "#/$defs/nullableDate" },
         "color": { "$ref": "#/$defs/color", "default": "#4F6BC8" },

@@ -6,7 +6,7 @@ import { errorText } from '../i18n';
 import { reindex, renderAll, resetView } from '../viewer/draw';
 import { scrollToProject } from '../viewer/navigation';
 import { closePanel } from '../viewer/panel';
-import { download, fileBaseName, flushFocus, toast } from '../viewer/ui';
+import { download, fileBaseName, flushFocus, planName, toast } from '../viewer/ui';
 import { flushAutosave, scheduleAutosave } from './autosave';
 import type { IoCtx } from './context';
 import { canon, deserialize, isDirty, serialize } from './context';
@@ -63,7 +63,7 @@ export async function saveProject(c: IoCtx, as: boolean): Promise<boolean> {
 /** Before replacing the document: offers to save unsaved changes. Resolves false to stay. */
 export async function guardDirty(c: IoCtx): Promise<boolean> {
   if (!isDirty(c)) return true;
-  const v = await c.modal(c.t.unsavedTitle, c.t.unsavedBody(esc(c.P.name)), [
+  const v = await c.modal(c.t.unsavedTitle, c.t.unsavedBody(esc(planName(c))), [
     { label: c.t.cancel, value: 'cancel' },
     { label: c.t.discard, value: 'discard', cls: 'outline danger' },
     { label: c.t.save, value: 'save', cls: 'primary' },
@@ -113,7 +113,7 @@ async function openText(
     return false;
   }
   loadDoc(c, doc, file);
-  toast(c, c.t.opened(doc.name));
+  toast(c, c.t.opened(planName(c)));
   return true;
 }
 

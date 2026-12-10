@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/quentinbaradat/gantry/main/schema/gantt-planner-4.schema.json",
+  "format": "gantt-planner",
+  "version": 4,
+  "minor": 7,
+  "generator": {"name": "Gantry", "version": "9.0.0"},
+  "name": "From a later revision",
+  "start": "2026-01-05",
+  "description": "",
+  "settings": {"workingDays": false, "autoPush": true, "showToday": true, "progress": true, "effort": "none"},
+  "fields": [],
+  "iterations": [
+    {"id": "s1", "name": "Sprint 1", "level": "sprint", "start": "2026-01-05", "end": "2026-01-16", "capacity": 30}
+  ],
+  "tasks": [
+    {"id": "a", "name": "Design", "kind": "task", "parent": null, "owner": "Ann", "start": "2026-01-05", "end": "2026-01-09", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}, "iteration": "s1"}
+  ],
+  "dependencies": [],
+  "markers": [],
+  "view": {
+    "collapsed": [],
+    "pinned": [],
+    "columns": [],
+    "filters": {}
+  },
+  "resources": [{"id": "r1", "name": "Ann"}]
+}

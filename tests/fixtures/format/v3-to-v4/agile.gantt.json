@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/quentinbaradat/gantry/main/schema/gantt-planner-4.schema.json",
+  "format": "gantt-planner",
+  "version": 4,
+  "minor": 0,
+  "name": "Agile",
+  "start": "2026-01-05",
+  "description": "",
+  "settings": {"workingDays": false, "autoPush": true, "showToday": true, "progress": false, "effort": "points"},
+  "fields": [
+    {"id": "team", "name": "Équipe", "type": "list", "options": ["Web", "API"]},
+    {"id": "risk", "name": "Risque", "type": "number"},
+    {"id": "ref", "name": "Ticket", "type": "text"}
+  ],
+  "iterations": [
+    {"id": "pi1", "name": "PI 1", "level": "pi", "start": "2026-01-05", "end": "2026-03-27"},
+    {"id": "s1", "name": "Sprint 1", "level": "sprint", "start": "2026-01-05", "end": "2026-01-16"},
+    {"id": "s2", "name": "", "level": "sprint", "start": "2026-01-19", "end": "2026-01-30"}
+  ],
+  "tasks": [
+    {"id": "g", "name": "Epic", "kind": "group", "parent": null, "owner": "", "start": null, "end": null, "progress": 0, "effort": null, "color": null, "notes": "", "custom": {"team": "Web"}},
+    {"id": "a", "name": "Story A", "kind": "task", "parent": "g", "owner": "", "start": "2026-01-05", "end": "2026-01-09", "progress": 0, "effort": 3, "color": null, "notes": "", "custom": {"team": "Web", "risk": 2.5, "ref": "T-1"}},
+    {"id": "b", "name": "Story B", "kind": "task", "parent": "g", "owner": "", "start": "2026-01-12", "end": "2026-01-16", "progress": 0, "effort": 0.5, "color": null, "notes": "", "custom": {}},
+    {"id": "c", "name": "Story C", "kind": "task", "parent": null, "owner": "", "start": null, "end": null, "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}}
+  ],
+  "dependencies": [],
+  "markers": [],
+  "view": {
+    "collapsed": [],
+    "pinned": [],
+    "columns": [{"key": "owner", "hidden": true}, {"key": "field:team", "width": 120}, {"key": "dur"}, {"key": "effort"}],
+    "filters": {"field:team": ["Web"], "owner": [], "start": ["2026-01-05", 3]}
+  }
+}

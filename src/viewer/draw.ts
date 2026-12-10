@@ -17,6 +17,8 @@ import { COL_KEYS, OVER_ROWS, ROW, Xr, chartW, colWidth, headH, projectView, zoo
 import { colLeft, syncColumns } from './columns';
 import type { Ctx } from './context';
 import { syncTaskPanel, fillPanel } from './panel';
+import { planName } from './ui';
+import { showNotice } from './notice';
 import { textOf } from '../i18n';
 
 export const vpW = (c: Ctx): number => Math.max(120, c.els.sc.clientWidth - c.S.gw);
@@ -194,8 +196,10 @@ export function onScroll(c: Ctx): void {
 }
 
 /** A new document's timeline range (before its first render: see ViewRange). */
+/** A plan was loaded: the timeline range around it, and the newer-revision notice. */
 export function resetView(c: Ctx): void {
   Object.assign(c.V, projectView(c.P));
+  showNotice(c);
 }
 
 /** Grows the timeline range around the project; never shrinks it under the user. Returns the days added on the left. */
@@ -340,7 +344,7 @@ export function refreshSelection(c: Ctx): void {
 }
 
 export function updateToolbar(c: Ctx): void {
-  c.els.projNameText.textContent = c.P.name || c.t.untitled;
+  c.els.projNameText.textContent = planName(c);
   const mode = zoomMode(c.S.ppd);
   for (const b of c.host.querySelectorAll<HTMLElement>('#zoomSeg button'))
     b.classList.toggle('on', b.dataset.z === mode);

@@ -65,17 +65,13 @@ Each folder under `src/` is a layer. A layer imports only from the layers below 
 
 ### Changing the file format
 
-The format is a public contract: files are kept in repositories, and the viewer on a site may be older than the editor that saved a file.
+The format is a public contract: files are kept in repositories, and the viewer on a site may be older than the editor that saved a file. Its specification is [docs/FORMAT.md](docs/FORMAT.md), which says how it may change ([Versioning and compatibility](docs/FORMAT.md#versioning-and-compatibility)). Format 4 is meant to be the last major version: an addition is a minor revision.
 
-1. In `src/core/format.ts`, raise `FORMAT_VERSION` (`src/core/project.ts`) and add a migration step from the previous version. Reading migrates step by step; writing always writes the current version.
-2. Update the JSON Schema, `src/core/gantt.schema.json` (shipped as `dist/gantt.schema.json`).
-3. Add fixtures under `tests/fixtures/format/`:
-   - valid and invalid files of the new version;
-   - a file of the previous version with its expected migration;
-
-   and cover them in `tests/unit/core/format.test.ts`.
-
-4. Say in `CHANGELOG.md` which versions can open the new files. An older viewer refuses a newer file with a message that names its format and the viewer's version.
+1. Add the feature to `FEATURES` in `src/core/format.ts` (one line: its name, the minor revision, whether a file that uses it must list it in `requires`, and how to tell that a plan uses it). If the revision is new, raise `FORMAT_MINOR`. A new value for a known member is always required.
+2. Read and write the new member: add it to `KNOWN` (so that it is no longer an unknown member), validate it in `readCurrent`, write it in `writeProject` after the members that were there before. Its absence must mean what the earlier revision meant. Check the names in FORMAT.md's [Reserved names](docs/FORMAT.md#reserved-names), and that the file stays valid after an older editor, which keeps the member without understanding it, edits, duplicates or deletes the objects around it.
+3. Describe it in `schema/gantt-planner-4.schema.json` (the same schema serves every minor revision) and in `docs/FORMAT.md`.
+4. Add fixtures under `tests/fixtures/format/` (valid and invalid files that use it) and cover them in `tests/unit/core/format.test.ts`.
+5. Say in `CHANGELOG.md` what an older version does with the new files: it opens them with a notice and keeps the addition, or, for a required one, refuses them and names it.
 
 ## Tests
 

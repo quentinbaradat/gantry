@@ -21,5 +21,6 @@ integrations/mkdocs/example/site/
 integrations/mkdocs/example/docs/assets/
 integrations/mkdocs/overrides/
 integrations/mkdocs/example/docs/plans/
-# Plan files of the embed tests, broken ones on purpose.
+# Plan files of the embed tests, broken ones on purpose; the others as the editor writes them.
 tests/embed/plans/
+tests/embed/*.gantt.json

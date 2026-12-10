@@ -30,6 +30,7 @@ const call = (f: (...a: never[]) => unknown, path: string): unknown => {
     fieldDurationUnit: [true],
     windowTitle: ['P'],
     errNewer: [3, 2, '1.0.0'],
+    errFeatures: ['calendar', '1.2.0'],
     errNotFound: ['u'],
     errHttp: ['u', 500],
     errNetwork: ['u'],
@@ -123,6 +124,7 @@ describe('language tables', () => {
             kind: 'k',
             value: 'v',
             field: 'f',
+            features: 'calendar',
           },
         });
         expect(s.trim(), `${t.lang}: ${code}`).not.toBe('');

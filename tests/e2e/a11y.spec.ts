@@ -356,7 +356,7 @@ test('Accessibility: the editor by keyboard (menus, dialogs, panels)', async ({ 
   await page.waitForTimeout(50);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector('#modalBack')!).display === 'flex'), '? opens the help');
   ok((await page.locator('#modal .keys kbd').count()) > 20, 'the help lists the shortcuts');
-  ok(/^Gantry \d+\.\d+\.\d+.* · format de fichier 3 · licence MIT$/.test((await page.locator('#modal .hint').textContent()) ?? ''), 'and the version (package.json) and file format', await page.locator('#modal .hint').textContent());
+  ok(/^Gantry \d+\.\d+\.\d+.* · format de fichier 4 · licence MIT$/.test((await page.locator('#modal .hint').textContent()) ?? ''), 'and the version (package.json) and file format', await page.locator('#modal .hint').textContent());
   await page.keyboard.press('Escape');
   eq(await active(), 'scroller', 'Escape closes it; the focus returns');
   // the task panel: a row from the chart, Enter, fields named by their labels, Escape back

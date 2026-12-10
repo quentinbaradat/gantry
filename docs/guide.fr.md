@@ -97,10 +97,12 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
   - dans Chrome et Edge, le fichier est écrit là où vous le choisissez ;
   - dans les autres navigateurs, il est téléchargé.
 
-  Les plannings sont des fichiers `.gantt.json` (format 3, décrit par `gantt.schema.json`).
+  Les plannings sont des fichiers `.gantt.json` (format 4, spécifié dans [FORMAT.md](FORMAT.md), en anglais, et décrit par `gantt.schema.json`).
 
 - **Ouvrir** (Ctrl+O), ou déposez un fichier `.json` sur la page.
-- Les fichiers des versions précédentes (formats 1 et 2) s'ouvrent et sont enregistrés au format 3. Les versions précédentes de l'application n'ouvrent pas les fichiers au format 3 : elles indiquent que le fichier est plus récent que ce qu'elles prennent en charge.
+- Les fichiers des versions précédentes (formats 1 à 3) s'ouvrent et sont enregistrés au format 4. Les versions précédentes de l'application n'ouvrent pas les fichiers au format 4 : elles indiquent que le fichier est plus récent que ce qu'elles prennent en charge.
+- Un planning enregistré par une version plus récente de Gantry s'ouvre. S'il contient des éléments que cette version ne connaît pas, un message sous la barre d'outils le signale : ils sont conservés à l'enregistrement, mais pas affichés. Un planning qui a besoin d'une fonction que cette version ne sait pas afficher est refusé, et le message invite à mettre Gantry à jour.
+- Un planning sans nom s'affiche « Sans titre » ; le fichier ne garde pas de nom, il se lit donc de la même façon dans toutes les langues.
 
 ## Exports et impression
 

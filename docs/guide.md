@@ -97,10 +97,12 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
   - in Chrome and Edge, the file is written where you choose;
   - in the other browsers, it is downloaded.
 
-  Plans are `.gantt.json` files (format 3, described by `gantt.schema.json`).
+  Plans are `.gantt.json` files (format 4, specified in [FORMAT.md](FORMAT.md) and described by `gantt.schema.json`).
 
 - **Open** (Ctrl+O), or drop a `.json` file on the page.
-- Files from earlier versions (formats 1 and 2) open and are saved in format 3. Earlier versions of the app cannot open format 3 files: they say the file is newer than they support.
+- Files from earlier versions (formats 1 to 3) open and are saved in format 4. Earlier versions of the app cannot open format 4 files: they say the file is newer than they support.
+- A plan saved by a later version of Gantry opens. If it holds things this version does not know, a notice under the toolbar says so: they are kept when you save, but not shown. A plan that needs something this version cannot show is refused, and the message says to update Gantry.
+- A plan without a name is shown as "Untitled"; the file keeps no name, so it reads the same in every language.
 
 ## Exports and printing
 

@@ -44,16 +44,16 @@ The viewer takes its height from the plan, fits narrow columns and follows the s
 
 The file names are generic (`gantt-*`, the `GanttViewer` global, the `--gantt-*` CSS tokens), so a page that uses them does not depend on the product name. A release has:
 
-| File                          | What                               |
-| ----------------------------- | ---------------------------------- |
-| `gantt.html`                  | the editor                         |
-| `gantt-viewer.js`             | the read-only viewer and embed     |
-| `gantt-viewer.html`           | the viewer as a standalone page    |
-| `gantt-validate.mjs`          | the plan-file checker (Node 22)    |
-| `gantt.schema.json`           | the JSON Schema of the file format |
-| `gantry-mkdocs-<version>.zip` | the MkDocs glue and page template  |
-| `LICENSE`                     | the licence                        |
-| `SHA256SUMS.txt`              | checksums                          |
+| File                          | What                                                                 |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `gantt.html`                  | the editor                                                           |
+| `gantt-viewer.js`             | the read-only viewer and embed                                       |
+| `gantt-viewer.html`           | the viewer as a standalone page                                      |
+| `gantt-validate.mjs`          | the plan-file checker (Node 22)                                      |
+| `gantt.schema.json`           | the JSON Schema of the file format ([specification](docs/FORMAT.md)) |
+| `gantry-mkdocs-<version>.zip` | the MkDocs glue and page template                                    |
+| `LICENSE`                     | the licence                                                          |
+| `SHA256SUMS.txt`              | checksums                                                            |
 
 ## Build and test
 
@@ -72,6 +72,7 @@ npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 
 - Version 1.1.0. The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
 - Plans are saved in format 3 since 1.1.0 (1.0.0 saves format 2). Format 1 and 2 files still open. Version 1.0 cannot open format 3 files: a wiki that shows plans saved by 1.1 needs the 1.1 viewer.
+- The next version, 1.2.0 (in progress, see the changelog), saves format 4, specified in [docs/FORMAT.md](docs/FORMAT.md) and meant to be the last breaking one: later versions add to it, and keep what they do not know. Versions 1.0 and 1.1 cannot open format 4 files: update a wiki's viewer before publishing plans saved by 1.2.
 - Tested:
   - in current Chrome, Edge, Firefox and WebKit, on Windows;
   - the MkDocs integration with MkDocs 1.6 and Material 9.8.

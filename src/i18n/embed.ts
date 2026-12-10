@@ -16,6 +16,8 @@ const fr = {
     `Adresse refusée (seuls http, https et les chemins relatifs sont acceptés) : ${url}`,
   errNewer: (version: number, supported: number, release: string) =>
     `Ce planning a été enregistré au format ${version} par une version plus récente de l’éditeur ; ce visualiseur (version ${release}) ne lit que le format ${supported} et antérieurs. Le visualiseur du site doit être mis à jour.`,
+  errFeatures: (features: string, release: string) =>
+    `Ce planning utilise des fonctions que ce visualiseur (version ${release}) ne connaît pas : ${features}. Le visualiseur du site doit être mis à jour.`,
 };
 
 export type EmbedText = typeof fr;
@@ -33,5 +35,7 @@ export const EMBED_TEXT: Record<Lang, EmbedText> = {
     errRefused: (url: string) => `Address refused (only http, https and relative paths are accepted): ${url}`,
     errNewer: (version: number, supported: number, release: string) =>
       `This plan was saved in format ${version} by a newer version of the editor; this viewer (version ${release}) reads format ${supported} and older. The site's viewer needs to be updated.`,
+    errFeatures: (features: string, release: string) =>
+      `This plan uses features this viewer (version ${release}) does not know: ${features}. The site's viewer needs to be updated.`,
   },
 };

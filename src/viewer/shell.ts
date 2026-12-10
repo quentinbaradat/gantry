@@ -37,6 +37,7 @@ export const FILTER_BUTTON =
 export function shellHTML(ch: Chrome): string {
   return `<div id="app">
 ${ch.bars}
+  <div id="notice" class="notice" role="status"></div>
   <div id="filterBar" role="region" data-i18n-aria="filterBar" hidden></div>
   <div id="main">
     <div id="viewport">

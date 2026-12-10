@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/quentinbaradat/gantry/main/schema/gantt-planner-4.schema.json",
+  "format": "gantt-planner",
+  "version": 4,
+  "minor": 0,
+  "generator": {"name": "Some tool", "version": "2.3", "build": 17},
+  "name": "Members kept",
+  "start": "2026-01-05",
+  "description": "",
+  "settings": {"workingDays": false, "autoPush": true, "showToday": true, "progress": true, "effort": "points", "weekStart": "monday", "x-locale": "fr-FR"},
+  "fields": [
+    {"id": "team", "name": "Team", "type": "list", "options": ["Web", "API"], "colour": "#336699", "x-source": "jira"}
+  ],
+  "iterations": [
+    {"id": "s1", "name": "Sprint 1", "level": "sprint", "start": "2026-01-05", "end": "2026-01-16", "goal": "Login", "x-board": 12}
+  ],
+  "tasks": [
+    {"id": "g", "name": "Epic", "kind": "group", "parent": null, "owner": "", "start": null, "end": null, "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}, "x-epic": "E-1"},
+    {"id": "a", "name": "Story A", "kind": "task", "parent": "g", "owner": "Ann", "start": "2026-01-05", "end": "2026-01-09", "progress": 20, "effort": 3, "color": null, "notes": "", "custom": {"team": "Web"}, "owenr": "Bob", "x-jira": {"key": "T-1", "links": [1, 2, {"a": null, "b": true}]}},
+    {"id": "b", "name": "Story B", "kind": "task", "parent": "g", "owner": "", "start": "2026-01-12", "end": "2026-01-16", "progress": 0, "effort": 5, "color": null, "notes": "", "custom": {}}
+  ],
+  "dependencies": [
+    {"id": "d1", "from": "a", "to": "b", "lag": 2, "x-why": "API first"}
+  ],
+  "markers": [
+    {"id": "k", "label": "", "date": "2026-01-07", "end": null, "color": "#4F6BC8", "style": "solid", "icon": "flag", "x-owner": "PMO"}
+  ],
+  "view": {
+    "collapsed": [],
+    "pinned": [],
+    "columns": [{"key": "owner", "hidden": true, "sort": "asc"}, {"key": "effort", "x-total": "sum"}],
+    "filters": {},
+    "layout": "compact",
+    "x-zoom": 3.5
+  },
+  "calendar": {"holidays": ["2026-01-01"]},
+  "x-tool": {"id": 42, "name": "importer"}
+}

@@ -10,7 +10,7 @@ import type { Task } from '../core/model';
 import { childrenOf, getTask, isSummary, projectExtent, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { clamp } from '../core/text';
-import { download, fileBaseName, toast } from '../viewer/ui';
+import { download, fileBaseName, planName, toast } from '../viewer/ui';
 import type { IoCtx } from './context';
 
 const xesc = (s: unknown) =>
@@ -488,7 +488,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   const cell = (o: XStyle = {}) => st(Object.assign({ bB: ['thin', LINE] }, o));
   const title = (sh: XSheet, sub: string) => {
     sh.row(0, { ht: 30 });
-    sh.set(0, sh.t0 || 0, P.name || X.project, sTitle);
+    sh.set(0, sh.t0 || 0, planName(c), sTitle);
     sh.set(1, sh.t0 || 0, sub, sSub);
   };
   const stamp = X.exported(T.date(today));

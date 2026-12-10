@@ -47,6 +47,7 @@ export const MESSAGE_CODES = [
   'invalidView',
   'invalidFields',
   'invalidIterations',
+  'unknownFeatures',
 ] as const;
 
 export type MessageCode = (typeof MESSAGE_CODES)[number];

@@ -218,7 +218,7 @@ for (const name of Object.keys(VARIANTS)) {
         .soft(errs[0]!.text, 'missing file')
         .toMatch(/File not found: .*plans\/does-not-exist\.gantt\.json/);
       expect.soft(errs[1]!.text, 'invalid plan').toMatch(/dependency loop/);
-      expect.soft(errs[2]!.text, 'newer format').toMatch(/format 4.*viewer needs to be updated/s);
+      expect.soft(errs[2]!.text, 'newer format').toMatch(/format 5.*viewer needs to be updated/s);
       expect.soft(o.errors, 'errors page: nothing thrown at the page').toEqual([]);
       await o.close();
     });

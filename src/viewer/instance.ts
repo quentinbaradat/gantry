@@ -20,6 +20,7 @@ import { closePanel, installDetailsPanel, openPanel } from './panel';
 import { installPointer } from './pointer';
 import { installFilter } from './filter';
 import { drawIterations, installIterations } from './iterations';
+import { installNotice } from './notice';
 import { type Chrome, applyStrings, shellHTML } from './shell';
 import STYLES from './styles.css?inline';
 import { applyIcons } from './ui';
@@ -238,6 +239,7 @@ export function createBase(
   installDetailsPanel(c);
   installFilter(c);
   installIterations(c);
+  installNotice(c);
   c.hooks.headerDrawn = () => drawIterations(c);
   bindNavigationBar(c);
   applyIcons(c, host);

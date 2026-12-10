@@ -5,6 +5,7 @@
 import { todayN } from '../core/dates';
 import { readProject, writeProject } from '../core/format';
 import { canonical } from '../core/history';
+import { VERSION } from '../core/version';
 import type { NewId } from '../core/ids';
 import type { Project } from '../core/model';
 import type { ViewState } from '../render/view';
@@ -58,10 +59,12 @@ export const createDocState = (): DocState => ({
 
 export const canon = (c: IoCtx): string => canonical(c.P);
 export const isDirty = (c: IoCtx): boolean => c.S.savedCanon !== canon(c);
+/** What the editor writes as the file's `generator`. */
+export const GENERATOR = { name: 'Gantry', version: VERSION };
 /** The file text; the grid columns (order, hidden, widths) are written from the view state. */
 export const serialize = (c: IoCtx): string => {
   storeColumns(c);
-  return writeProject(c.P);
+  return writeProject(c.P, { generator: GENERATOR });
 };
 /** Strict validation: throws a FormatError (code + params; src/i18n `errorText` gives the text). */
 export const deserialize = (c: IoCtx, input: unknown): Project =>

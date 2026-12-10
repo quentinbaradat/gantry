@@ -15,7 +15,7 @@ What ships (`npm run build`, in `dist/`):
 - `gantt-viewer.js`: the viewer, one minified classic script (about 100 kB, 35 kB gzipped), its CSS inside. `window.GanttViewer`.
 - `gantt-viewer.html`: the standalone page for iframes and for opening a file from disk.
 - `gantt-validate.mjs`: a command that checks plan files, for CI (Node 22 or later, no dependency).
-- `gantt.schema.json`: the JSON Schema of the file format.
+- `gantt.schema.json`: the JSON Schema of the file format (format 4, specified in [FORMAT.md](FORMAT.md)).
 
 For MkDocs, `integrations/mkdocs/` adds `gantt-mkdocs.js` (the glue, readable, not bundled) and `overrides/planning.html` (a full-page template).
 
@@ -34,7 +34,7 @@ A plan can also be written in the page, for sites that cannot serve JSON files:
 ```html
 <div class="gantt-view">
   <script type="application/json">
-    { "format": "gantt-planner", "version": 2, "name": "Release", "start": "2026-03-02", "tasks": [ … ] }
+    { "format": "gantt-planner", "version": 4, "name": "Release", "start": "2026-03-02", "tasks": [ … ] }
   </script>
 </div>
 ```
@@ -55,7 +55,8 @@ A plan can also be written in the page, for sites that cannot serve JSON files:
 - **Filters**: the **Filters** button by the search box filters by owner, PI, sprint and custom column, as in the editor (the filters in force as chips above the list, "x of y" in the status bar). The viewer starts with the plan's saved filters, or with `data-filter`'s; the reader may change them. Without the toolbar (`data-toolbar="false"`), there is no control and no chips: the filters apply as given.
 - **Narrow columns**: below 720 px the toolbar wraps onto more rows, so every action stays on screen down to 320 px. The task-name column is sized to the longest name, up to about a third of the width. The grid takes at most 60% of the width (and leaves the chart 220 px), and the other shown columns give way when they do not fit, in this order: the custom columns (the last first), sprint, PI, effort, duration, number, end, owner, start (a column the plan hides stays hidden at any width). The layout follows a change of width until the reader resizes a column. Printing and the PNG export show the plan's columns, also those a narrow viewer leaves out.
 - **Progress**: a plan saved with progress not followed (the editor's project properties) shows no progress: plain bars, no progress in the details or the tooltips.
-- **Errors**, in the page's language, in place of the plan: file not found, network error (or another server refusing with CORS), HTTP error, not JSON, not a valid plan (with the loader's reason: a dependency loop, a missing parent…), a plan saved by a newer version ("the site's viewer needs to be updated"), an address refused (see [Security](#security)). The same text goes to the console as a warning. Nothing is thrown at the page.
+- **Errors**, in the page's language, in place of the plan: file not found, network error (or another server refusing with CORS), HTTP error, not JSON, not a valid plan (with the loader's reason: a dependency loop, a missing parent…), a plan saved by a newer version, or one that requires features this viewer does not know ("the site's viewer needs to be updated"), an address refused (see [Security](#security)). The same text goes to the console as a warning. Nothing is thrown at the page.
+- **A plan from a newer minor revision** of format 4 (saved by a later Gantry) opens, with a notice under the toolbar: "This plan was saved by a newer version of Gantry. What this version does not know is kept, but not shown." It is a status message (screen readers announce it; it does not take the focus), with a button to dismiss it.
 - **Full screen**: the button at the right of the toolbar (Fullscreen API; where the browser refuses it, the viewer covers the window instead). Escape leaves it.
 - **Printing**: each viewer prints its whole plan, light whatever the theme, as images split by rows to fit the page width, not the part scrolled into view.
 - **Keyboard and assistive technology**: the viewer is a region named after the plan; the task list is a table; the chart area is focusable (Tab reaches it after the toolbar): Up and Down select a row, Left and Right fold a group, Enter opens the details, P pins, Escape closes the innermost thing. Keys go to a viewer only while it has the focus: the page's shortcuts (a search on `/` or `s`, Backspace, arrows) work as before. Loading errors are announced. See [ACCESSIBILITY.md](ACCESSIBILITY.md).
@@ -108,8 +109,10 @@ GanttViewer.unmountAll(root); // those under root (default: all)
 GanttViewer.unmountDetached(); // those whose element left the page
 GanttViewer.handleOf(el); // the handle of a mounted element, or null
 GanttViewer.mountedHandles();
-GanttViewer.formatVersion; // the newest file format this viewer reads (2)
-GanttViewer.version; // this viewer's release version ('1.1.0')
+GanttViewer.formatVersion; // the newest file format (major version) this viewer reads (4)
+GanttViewer.formatMinor; // the minor revision of that format it knows in full (0)
+GanttViewer.formatFeatures; // the names a plan's `requires` may list (none in format 4.0), frozen
+GanttViewer.version; // this viewer's release version ('1.2.0')
 ```
 
 Mounting an element twice returns the same handle and adds nothing. After `destroy()` or `unmountAll()`, the element is as it was (its inline plan included) and can be mounted again. `GanttViewer.createViewer(container, options)` is the lower-level chart without loading, states or shadow root (see the README).
@@ -239,14 +242,14 @@ node scripts/serve.mjs 8000 /=integrations/mkdocs/example/site
 
 ## Authoring workflow
 
-1. Open the plan file in the editor (`gantt.html`, from disk), edit, save over the same file (Ctrl+S). The editor writes format 3 in canonical form: one task per line, stable key order, so a change is a small diff.
+1. Open the plan file in the editor (`gantt.html`, from disk), edit, save over the same file (Ctrl+S). The editor writes format 4 in canonical form: one task per line, stable key order, so a change is a small diff.
 2. Check it, and commit:
 
    ```sh
    node gantt-validate.mjs 'docs/plans/**/*.gantt.json'
    ```
 
-   It uses the viewer's own loader, so it also catches what the schema cannot (dependency loops, unknown tasks, a parent that is a milestone, dates in the wrong order). Each failure names its file and reason; the exit code is 1. Options: `--format` rewrites valid files in canonical form (format 1 and 2 files become format 3), `--check` fails when a valid file is not canonical, `--lang fr`, `--quiet`. Globs: `*`, `?`, and `**` across folders (quote them so the shell leaves them).
+   It uses the viewer's own loader, so it also catches what the schema cannot (dependency loops, unknown tasks, a parent that is a milestone, dates in the wrong order). Each failure names its file and reason; the exit code is 1. It warns about members the format does not define (a typo such as `tasks[3].owenr`; names starting with `x-` are extensions and pass), without failing; a plan from a later minor revision gets a note instead. Options: `--format` rewrites valid files in canonical form (format 1 to 3 files become format 4; the file's `generator` is kept, members it does not know too), `--check` fails when a valid file is not canonical, `--strict` fails on unknown members, `--lang fr`, `--quiet` (failures and warnings only). Globs: `*`, `?`, and `**` across folders (quote them so the shell leaves them).
 
 3. In CI (GitHub Actions; the command is what `tests/e2e/embed.spec.ts` and the repository's own `mkdocs` job run, the workflow itself was not run here):
 
@@ -260,8 +263,9 @@ node scripts/serve.mjs 8000 /=integrations/mkdocs/example/site
 
 ## Version compatibility
 
-- The viewer reads every older format (format 1, from the original single-file app, is migrated on the fly) and refuses a newer one with "the site's viewer needs to be updated", naming its own version. `GanttViewer.formatVersion` is the newest it reads.
-- So update the site's `gantt-viewer.js` when the editor's format changes, before plans saved by the new editor are published. `gantt-validate.mjs` from the same build refuses the newer files in CI.
+- The viewer reads every older format (format 1, from the original single-file app, is migrated on the fly) and refuses a newer major version with "the site's viewer needs to be updated", naming its own version. `GanttViewer.formatVersion` is the newest it reads.
+- **Upgrading to 1.2: the viewer first.** Gantry 1.2 saves format 4, which the 1.0 and 1.1 viewers refuse. Update the site's `gantt-viewer.js` (and `gantt-validate.mjs` in CI) to 1.2 before plans saved by the 1.2 editor are published.
+- **This is the last time.** Format 4 is meant to be the last major version ([FORMAT.md](FORMAT.md#versioning-and-compatibility)): later editors add to it in minor revisions. The 1.2 viewer opens plans of any later revision of format 4, shows what it knows, and says so with a notice. Only a plan that uses an addition listed in its `requires` (one an older viewer could not show correctly) is refused, with the names of what is missing; `GanttViewer.formatFeatures` lists what this viewer knows.
 - The `data-*` options and the `GanttViewer` API above are what the embed promises; `viewer.debug` is not.
 
 ## Content-Security-Policy

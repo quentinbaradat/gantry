@@ -2,6 +2,33 @@
 
 All notable changes, from the user's point of view. Versions follow [Semantic Versioning](https://semver.org/); the version is in `package.json`.
 
+## 1.2.0 (unreleased)
+
+A stable file format: format 4, specified, and meant to be the last one that older versions refuse.
+
+**Before you upgrade a shared plan**: files saved by 1.2 are in format 4. Versions 1.0 and 1.1 of the editor, the viewer and `gantt-validate` cannot open them (they say the file is newer). Plans published on a wiki or documentation site need the 1.2 viewer (`gantt-viewer.js`) first and, if you check plans in CI, the 1.2 `gantt-validate`. Files of formats 1 to 3 open in 1.2. This should be the last time the viewer must be updated before the editor: later versions add to format 4, and the 1.2 viewer opens their plans.
+
+### Files
+
+- **Plans are saved in format 4**, specified in [docs/FORMAT.md](docs/FORMAT.md): every member, its default and meaning, the rules the reader checks, the derived values, the canonical form, and how the format may change.
+- **Later versions add, older ones keep.** A file states its `minor` revision of format 4; a plan saved by a later version opens, with a notice that what this version does not know is kept but not shown (editor and viewer, in French and English). Members a version does not know are kept, at every level, through edits, undo, duplication, autosave and save. A plan that needs something a version cannot show lists it in `requires`, and that version refuses the file, naming it: "This plan uses features this version does not know: … Update Gantry."
+- **Extensions**: members whose names start with `x-` are for other tools; Gantry keeps them and never reads them.
+- Files start with `$schema` (the address of the format's JSON Schema, for editors that complete and check JSON) and name the program that wrote them (`generator`, its name and version; no date or author, so that saving the same plan gives the same file).
+- **A plan without a name is no longer called "Sans titre" in the file**: the name is empty, and shown as "Untitled" or "Sans titre" in the UI language (title, exports, file names). The same goes for a marker without a label, which is drawn without one. Plans of earlier formats keep the name and labels they had.
+- Members that formats 1 to 3 did not define are dropped when such a file is opened, except `x-` ones.
+- The JSON Schemas of formats 2, 3 and 4 are published in `schema/`; `gantt.schema.json` in a release is format 4's.
+- The autosave moved to a new key, so that versions 1.0 and 1.1, opened in the same browser, find their own autosave as they left it.
+
+### Embedding and the command line
+
+- `GanttViewer.formatMinor` and `GanttViewer.formatFeatures`, next to `formatVersion`: the revision of format 4 the viewer knows, and the additions a plan may require of it.
+- A plan that requires something the viewer does not know shows "the site's viewer needs to be updated", naming what is missing.
+- `gantt-validate` warns about members the format does not define, with their path (`tasks[3].owenr`), without failing; `--strict` makes them errors. A plan of a later minor revision gets a note instead. `--format` keeps the file's `generator` and its unknown members.
+
+### Fixes
+
+- Duplicating a task no longer shares its custom values with the original: editing the copy's value changed the original's too (since 1.1.0).
+
 ## 1.1.0 (2026-12-10)
 
 Agile planning: effort, custom columns, filters, and iterations (planning increments and sprints).

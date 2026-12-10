@@ -1,5 +1,6 @@
 // Builds dist/gantt.html: one self-contained page (inline CSS and JS, no request),
-// and dist/gantt.schema.json: the JSON Schema of the file format.
+// and dist/gantt.schema.json: the JSON Schema of the current file format, copied from
+// schema/gantt-planner-4.schema.json (schema/ holds one schema per format version, the only copy).
 // `npm run dev` serves the same page from src/ with reloads on change.
 import { defineConfig } from 'vite';
 import { define, licenseLine } from './scripts/vite/version.ts';
@@ -16,7 +17,7 @@ export default defineConfig({
   publicDir: false,
   plugins: [
     singleFile('gantt.html', licenseLine('gantt.html')),
-    shipFile(path('./src/core/gantt.schema.json'), 'gantt.schema.json'),
+    shipFile(path('./schema/gantt-planner-4.schema.json'), 'gantt.schema.json'),
   ],
   server: { open: '/app/index.html' },
   // No dependencies to pre-bundle.

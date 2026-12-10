@@ -13,6 +13,7 @@ import { canon } from '../io/context';
 import { guardDirty, loadDoc, openProject } from '../io/file';
 import { renderAll, resetView, reindex } from '../viewer/draw';
 import { applyPlanColumns } from '../viewer/columns';
+import { planName } from '../viewer/ui';
 import type { EditorCtx } from './context';
 import { addItem } from './model';
 
@@ -43,7 +44,7 @@ const isEmptyPlan = (c: EditorCtx): boolean =>
 /** "Load the example": asks first when the plan is not empty (or has unsaved changes). */
 export async function loadExample(c: EditorCtx): Promise<void> {
   if (!isEmptyPlan(c)) {
-    const v = await c.modal(c.t.exampleTitle, c.t.exampleBody(esc(c.P.name || c.t.untitled)), [
+    const v = await c.modal(c.t.exampleTitle, c.t.exampleBody(esc(planName(c))), [
       { label: c.t.cancel, value: 'cancel' },
       { label: c.t.exampleReplace, value: 'replace', cls: 'primary' },
     ]);

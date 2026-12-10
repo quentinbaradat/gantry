@@ -56,6 +56,7 @@ const messages: Record<MessageCode, (p: Params) => string> = {
   invalidRange: (p) => `Invalid range: ${where(p.where)}.`,
   invalidView: () => 'The "view" block is invalid.',
   invalidFields: () => 'The "fields" list is invalid.',
+  unknownFeatures: (p) => `This plan uses features this version does not know: ${p.features}. Update Gantry.`,
   invalidIterations: () => 'The "iterations" list is invalid.',
 };
 
@@ -87,6 +88,9 @@ export const en: ViewStrings = {
   daysLong: (n, working) => `${n} ${working ? 'working day' : 'day'}${pl(n ?? 0)}`,
   percent: (n) => `${n}%`,
   untitled: 'Untitled',
+  newerMinor:
+    'This plan was saved by a newer version of Gantry. What this version does not know is kept, but not shown.',
+  noticeDismiss: 'Dismiss this message',
   marker: 'Marker',
   today: 'Today',
   fileBase: 'project',
