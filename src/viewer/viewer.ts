@@ -282,10 +282,23 @@ export function createViewer(container: Element | ShadowRoot, options: ViewerOpt
   }
   if (options.onViewChange) {
     const cb = options.onViewChange;
-    c.hooks.viewChanged = () => cb();
+    // Only the reader's use of this viewer is a view change to report. The code scrolls and
+    // redraws too: building the view (its scroll event arrives after this point), fitting the
+    // height, a new width, the host's setTheme(), the system theme. So nothing is reported
+    // until the reader has pressed, wheeled, touched or typed in the viewer.
+    let acted = false;
+    const act = () => {
+      acted = true;
+    };
+    for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown'])
+      host.addEventListener(type, act, { capture: true, passive: true, signal: c.life.signal });
+    c.hooks.viewChanged = () => {
+      if (acted) cb();
+    };
     // scrolling is a view change too, once it settles
     let timer = 0;
     els.sc.addEventListener('scroll', () => {
+      if (!acted) return;
       c.life.clearTimeout(timer);
       timer = c.life.setTimeout(cb, 300);
     });

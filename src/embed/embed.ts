@@ -125,21 +125,18 @@ function embedSheet(): CSSStyleSheet | null {
   return sheet;
 }
 
-const storageKey = (url: string) => 'gantt-viewer:view:' + url;
-function readView(url: string | null): Partial<ViewPrefs> | null {
-  if (!url) return null;
+function readView(key: string): Partial<ViewPrefs> | null {
   try {
-    const s = sessionStorage.getItem(storageKey(url));
+    const s = sessionStorage.getItem(key);
     const v: unknown = s ? JSON.parse(s) : null;
     return v && typeof v === 'object' ? (v as Partial<ViewPrefs>) : null;
   } catch {
     return null; // storage unavailable (privacy settings, sandboxed frame): no memory
   }
 }
-function writeView(url: string | null, v: ViewPrefs): void {
-  if (!url) return;
+function writeView(key: string, v: ViewPrefs): void {
   try {
-    sessionStorage.setItem(storageKey(url), JSON.stringify(v));
+    sessionStorage.setItem(key, JSON.stringify(v));
   } catch {
     /* storage unavailable or full */
   }
@@ -293,7 +290,24 @@ class Mounted implements MountHandle {
     const host = document.createElement('div');
     host.style.height = '100%';
     const o = this.opts;
-    const remember = o.remember && this.url;
+    // The view a reader left is remembered per embed: the page (its path), the plan's URL, the
+    // element's id if it has one, and the options that shape the first view. Two embeds of one
+    // plan keep their own; a changed option starts afresh; a reader coming back to the page
+    // (a reload, Material's instant navigation) finds theirs. docs/EMBEDDING.md, View memory.
+    const key =
+      o.remember && this.url
+        ? 'gantt-viewer:view:' +
+          JSON.stringify([
+            location.pathname,
+            this.url,
+            this.element.id || null,
+            o.zoom,
+            o.collapsed,
+            o.grid,
+            o.gridWidth ?? null,
+            o.columns ?? null,
+          ])
+        : null;
     // in place first: the viewer measures its container while it builds (a FormatError
     // thrown here replaces it with the error message)
     this.box.replaceChildren(host);
@@ -310,9 +324,9 @@ class Mounted implements MountHandle {
       collapsed: o.collapsed,
       ...(o.download && this.url ? { downloadUrl: this.url } : {}),
       onFullscreen: () => this.toggleFullscreen(),
-      view: remember ? readView(this.url) : null,
+      view: key ? readView(key) : null,
       onViewChange: () => {
-        if (remember && this.viewer) writeView(this.url, this.viewer.viewPrefs());
+        if (key && this.viewer) writeView(key, this.viewer.viewPrefs());
         this.fit();
       },
     });

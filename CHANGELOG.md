@@ -45,6 +45,7 @@ The first release built from sources, and the first under the name Gantry and th
 - In the viewer you can scroll, zoom, filter, fold, pin rows, see a task's details, export a PNG and go full screen. Nothing can be edited.
 - Its toolbar wraps in a narrow column instead of cutting off. Its task-name column is sized to the names, and lower-priority columns (duration, number, end, owner) give way first when space runs out. `data-columns` chooses the columns.
 - It follows the host page's light or dark theme and its colours (`--gantt-*` tokens). In MkDocs, site colours that would be too faint to read are corrected (other pages can ask for it with `--gantt-min-contrast`).
+- It remembers the reader's zoom, folding and scroll for the browser session, separately for each embed, and only after the reader has changed something (`data-remember="false"` turns it off).
 - See [docs/EMBEDDING.md](docs/EMBEDDING.md).
 
 ### Validation (new)

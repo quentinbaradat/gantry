@@ -444,7 +444,9 @@ test('Embed: view memory in sessionStorage, and without storage', async ({ brows
   await page.evaluate(() => { const s = document.getElementById('a')!.shadowRoot!.querySelector('#scroller')!; s.scrollLeft = 333; });
   await page.waitForTimeout(500);
   const stored = await page.evaluate(() => Object.keys(sessionStorage));
-  eq(stored, [`gantt-viewer:view:${ORIGIN}${PLANS}/v1-sample.gantt.json`], 'one entry, keyed by the file URL; nothing for data-remember=false');
+  // changed when the view memory became per embed: the key was the plan URL only, shared by
+  // every embed of the plan
+  eq(stored, ['gantt-viewer:view:' + JSON.stringify(['/tests/embed/blank.html', `${ORIGIN}${PLANS}/v1-sample.gantt.json`, 'a', 'week', 'file', true, null, null])], 'one entry, keyed by the page, the file URL, the element id and the view options; nothing for data-remember=false');
   await page.reload();
   await mountHTML(page, html);
   await page.waitForTimeout(200);
@@ -463,6 +465,53 @@ test('Embed: view memory in sessionStorage, and without storage', async ({ brows
   eq(st, ['ready', 'ready'], 'without storage the viewers still show');
   eq(t.errors, [], 'and nothing is thrown');
   await t.close();
+});
+
+test('Embed: the remembered view belongs to one embed, and only the reader writes it', async ({ browser }) => {
+  const { ok, eq } = checks();
+  const { page, errors, close } = await open(browser);
+  const view = (id: string) => inShadow<{ ppd: number; rows: number }>(page, id, `({ ppd: GanttViewer.handleOf(el).viewer.debug.state.ppd, rows: GanttViewer.handleOf(el).viewer.debug.state.rows.length })`);
+  const keys = () => page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('gantt-viewer:')));
+  const src = `${PLANS}/v1-sample.gantt.json`;
+  // the same plan three times: the defaults, month and all folded, quarter and all folded
+  const html = `<div style="width:900px" id="box"><div class="gantt-view" data-src="${src}" id="x"></div>
+    <div class="gantt-view" data-src="${src}" data-zoom="month" data-collapsed="all" id="y"></div>
+    <div class="gantt-view" data-src="${src}" data-zoom="quarter" data-collapsed="all" data-max-height="300px"></div></div>`;
+  await mountHTML(page, html);
+  const own = { x: await view('x'), y: await view('y') };
+  eq([own.x.ppd, own.y.ppd, own.y.rows], [16, 4.4, 4], 'each embed starts from its own options');
+  // what the code does on its own: mounting (its scroll), fitting the height, a new width, setTheme()
+  await page.waitForTimeout(700);
+  await page.evaluate(() => { document.getElementById('box')!.style.width = '640px'; GanttViewer.handleOf(document.getElementById('x')!)!.setTheme('dark'); });
+  await page.waitForTimeout(700);
+  eq(await keys(), [], 'nothing is stored without a reader action: mounting, waiting, a new width, setTheme()');
+  // the reader folds everything in x and scrolls it
+  await page.locator('#x #bCollapse').click();
+  await page.locator('#x #scroller').hover();
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(700);
+  eq((await keys()).length, 1, 'a reader action stores the view of that embed only');
+  // a later embed of the same plan with other options keeps its own first view
+  await page.evaluate((p) => {
+    const el = document.createElement('div');
+    el.setAttribute('data-src', p);
+    el.setAttribute('data-zoom', 'quarter');
+    el.setAttribute('data-collapsed', 'none');
+    el.id = 'z';
+    document.getElementById('box')!.append(el);
+    return GanttViewer.mount(el).ready;
+  }, src);
+  const z = await view('z');
+  ok(z.ppd === 1.7 && z.rows > 4, 'an embed mounted after another one was used: its own options, not that view', z);
+  eq(await view('y'), own.y, 'and the other embeds are unchanged');
+  // after a reload: x finds the reader's view, y and the others their options
+  await page.reload();
+  await mountHTML(page, html);
+  const x2 = await view('x');
+  ok(x2.rows === 4 && x2.ppd === 16, 'after a reload, the embed the reader used finds its view (all folded)', x2);
+  eq(await view('y'), own.y, 'and only that embed: the others start from their options');
+  eq(errors, [], 'no page error');
+  await close();
 });
 
 test('Embed: printing shows the whole plan, light, in slices', async ({ browser }) => {

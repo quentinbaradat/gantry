@@ -54,7 +54,11 @@ A plan can also be written in the page, for sites that cannot serve JSON files:
 - **Full screen**: the button at the right of the toolbar (Fullscreen API; where the browser refuses it, the viewer covers the window instead). Escape leaves it.
 - **Printing**: each viewer prints its whole plan, light whatever the theme, as images split by rows to fit the page width, not the part scrolled into view.
 - **Keyboard and assistive technology**: the viewer is a region named after the plan; the task list is a table; the chart area is focusable (Tab reaches it after the toolbar): Up and Down select a row, Left and Right fold a group, Enter opens the details, P pins, Escape closes the innermost thing. Keys go to a viewer only while it has the focus: the page's shortcuts (a search on `/` or `s`, Backspace, arrows) work as before. Loading errors are announced. See [ACCESSIBILITY.md](ACCESSIBILITY.md).
-- **View memory**: zoom, column widths, splitter, folded groups and scroll position are kept per plan URL in `sessionStorage` (`gantt-viewer:view:<url>`) for the browser tab's life. Nothing else is stored; where storage is refused, nothing is remembered and nothing fails.
+- **View memory**: when a reader changes the view (zoom, folded groups, pinned rows, column widths, splitter, scroll position), the viewer keeps it in `sessionStorage` for the browser tab's life, and shows it again when the reader comes back to the page (a reload, or Material's instant navigation).
+  - It is kept per embed. The key (`gantt-viewer:view:[…]`) is made of the page's path, the plan's URL, the element's `id` if it has one, and the options that shape the first view: `zoom`, `collapsed`, `grid`, `gridWidth` and `columns`. Two embeds of one plan with different options never share a view. Two identical embeds on one page share one, unless they have different ids.
+  - The remembered view beats the embed's own options: that is its purpose. Changing one of those options makes a new key, so the embed starts afresh from its options.
+  - Only the reader writes it. Nothing is stored until the reader presses, wheels, touches or types in that viewer. Mounting, fitting the height, a new width, the system theme and the page's calls (`setTheme()`, `setLanguage()`, `reload()`) store nothing.
+  - Nothing else is stored. Where storage is refused, nothing is remembered and nothing fails.
 
 ### Options
 
