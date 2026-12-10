@@ -5,6 +5,7 @@ import { getTask } from '../core/project-index';
 import { VERSION } from '../core/version';
 import type { ModalButton } from '../io/context';
 import { exportCSV } from '../io/csv';
+import { exportMSPDI } from '../io/mspdi-file';
 import { exportXLSX } from '../io/xlsx';
 import { exportPNG } from '../viewer/export-png';
 import { applyIcons, placeAt } from '../viewer/ui';
@@ -192,7 +193,7 @@ export function openExportMenu(c: EditorCtx, anchor: Element): void {
   const m = document.createElement('div');
   m.className = 'menu';
   m.setAttribute('role', 'menu');
-  m.innerHTML = `<button role="menuitem" data-a="png" data-ic="image">${c.t.exportPng}</button><button role="menuitem" data-a="xlsx" data-ic="sheet">${c.t.exportXlsx}</button><button role="menuitem" data-a="csv" data-ic="table">${c.t.exportCsv}</button><button role="menuitem" data-a="print" data-ic="print">${c.t.print}</button>`;
+  m.innerHTML = `<button role="menuitem" data-a="png" data-ic="image">${c.t.exportPng}</button><button role="menuitem" data-a="xlsx" data-ic="sheet">${c.t.exportXlsx}</button><button role="menuitem" data-a="csv" data-ic="table">${c.t.exportCsv}</button><button role="menuitem" data-a="mspdi" data-ic="code">${c.t.mspExport}</button><button role="menuitem" data-a="print" data-ic="print">${c.t.print}</button>`;
   applyIcons(c, m);
   m.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;
@@ -200,6 +201,7 @@ export function openExportMenu(c: EditorCtx, anchor: Element): void {
     if (a === 'png') void exportPNG(c);
     if (a === 'xlsx') void exportXLSX(c);
     if (a === 'csv') exportCSV(c);
+    if (a === 'mspdi') exportMSPDI(c);
     if (a === 'print') window.print();
   });
   const r = anchor.getBoundingClientRect();

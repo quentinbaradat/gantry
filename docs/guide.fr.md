@@ -99,7 +99,7 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 
   Les plannings sont des fichiers `.gantt.json` (format 4, spécifié dans [FORMAT.md](FORMAT.md), en anglais, et décrit par `gantt.schema.json`).
 
-- **Ouvrir** (Ctrl+O), ou déposez un fichier `.json` sur la page.
+- **Ouvrir** (Ctrl+O), ou déposez un fichier `.json` sur la page. Les fichiers XML de Microsoft Project s'ouvrent aussi : voir [Fichiers Microsoft Project](#fichiers-microsoft-project-xml).
 - Les fichiers des versions précédentes (formats 1 à 3) s'ouvrent et sont enregistrés au format 4. Les versions précédentes de l'application n'ouvrent pas les fichiers au format 4 : elles indiquent que le fichier est plus récent que ce qu'elles prennent en charge.
 - Un planning enregistré par une version plus récente de Gantry s'ouvre. S'il contient des éléments que cette version ne connaît pas, un message sous la barre d'outils le signale : ils sont conservés à l'enregistrement, mais pas affichés. Un planning qui a besoin d'une fonction que cette version ne sait pas afficher est refusé, et le message invite à mettre Gantry à jour.
 - Un planning sans nom s'affiche « Sans titre » ; le fichier ne garde pas de nom, il se lit donc de la même façon dans toutes les langues.
@@ -111,9 +111,29 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 - **Image PNG du planning** ;
 - **Classeur Excel** (synthèse, planning, tâches, jalons, dépendances ; avec des itérations, la synthèse a un tableau des itérations et le planning une ligne des PI et une ligne des sprints au-dessus des dates) ;
 - **Liste des tâches (CSV)** ;
+- **Microsoft Project (XML)** : voir plus bas ;
 - **Imprimer / PDF**. L'impression utilise toujours le thème clair.
 
 Les fichiers enregistrés et exportés portent le nom du planning. WebKit sous Linux remplace les espaces du nom d'un fichier téléchargé par des tirets bas (constaté dans le navigateur de test ; GNOME Web fait probablement de même).
+
+## Fichiers Microsoft Project (XML)
+
+Gantry lit et écrit le format XML de Microsoft Project (MSPDI) : les fichiers `.xml` que Project enregistre avec **Enregistrer sous › Format XML**, et que ProjectLibre, GanttProject et d'autres outils de planification importent et exportent. Il ne lit pas les fichiers `.mpp` : enregistrez-les d'abord en XML dans Project. Les fichiers exportés par Gantry suivent le schéma publié par Microsoft pour ce format ; ils n'ont pas été ouverts dans Microsoft Project lui-même pendant les tests.
+
+**Export** : **Exporter › Microsoft Project (XML)** télécharge `<nom du planning>.xml`.
+
+- **Transmis** : les lignes dans l'ordre avec leur hiérarchie (niveaux et numéros hiérarchiques), les noms, les dates de début et de fin, les durées, les jalons et les tâches récapitulatives, l'avancement (quand le planning le suit), les notes, les dépendances (fin-début, sans décalage), les responsables (une ressource par texte de responsable distinct, affectée à ses tâches), l'effort (les jours-homme comme travail des tâches ; les story points comme champ personnalisé Nombre nommé « Story points »), et les colonnes personnalisées comme champs personnalisés Texte et Nombre au nom de la colonne (une colonne liste devient du texte). Project a 30 champs texte et 20 champs nombre : les colonnes au-delà sont laissées de côté, et l'export dit combien.
+- **Calendrier** : du lundi au vendredi quand le planning compte les jours ouvrés, sept jours sur sept sinon, de 8 h à 17 h avec une heure de pause (8 heures par jour).
+- **Garder vos dates** : un outil qui calcule le planning (Project, ProjectLibre) placerait chaque tâche au plus tôt. Chaque tâche datée a donc la contrainte « Début au plus tôt le » sa date de début : l'outil la garde à sa date tant que ses liens le permettent. Un lien que Gantry montre en rouge y décale son successeur plus tard. Les tâches sont « à durée fixe » : affecter une ressource ne change pas une durée.
+- Une tâche sans dates est écrite sans dates ; l'autre outil décide où la placer.
+- **Non exportés** : les repères, les itérations, les couleurs, la vue (colonnes, repli, lignes épinglées, filtres), et les réglages de décalage automatique et de ligne du jour.
+
+**Import** : ouvrez (Ctrl+O) ou déposez un fichier `.xml`. Gantry reconnaît un fichier Microsoft Project à son contenu, quel que soit son nom ; un autre fichier XML est refusé avec un message, de même qu'un fichier qui déclare un DOCTYPE (Project n'en écrit jamais). Le fichier devient un **nouveau planning, pas encore enregistré**, au nom du projet : **Enregistrer** écrit un fichier `.gantt.json`, et le fichier XML n'est jamais modifié. Un compte rendu liste ensuite ce qui a été importé, et ce qui ne l'a pas été et pourquoi.
+
+- **Transmis** : les tâches dans l'ordre du fichier avec leur hiérarchie (une tâche qui a des sous-tâches devient un groupe), les noms, les jours de début et de fin, les jalons, le pourcentage achevé, les notes (le texte enrichi devient du texte simple), les noms des ressources affectées à une tâche (comme responsable, séparés par des virgules), le travail comme effort en jours-homme sur les tâches sans sous-tâches (avec les heures par jour du fichier), un champ Nombre nommé « Story points » comme effort en points quand il n'y a pas de travail, les champs personnalisés Texte et Nombre qui ont des valeurs (nommés par leur alias), et les jours ouvrés quand le week-end du calendrier est le samedi et le dimanche.
+- **Dates** : Gantry planifie en jours entiers. Une tâche se termine le jour de sa fin, ou la veille quand elle finit à minuit ou au début de la journée de travail (8 h sauf si le fichier dit autrement). Un jalon est placé sur son jour de début, même si le fichier lui donne une durée.
+- **Liens** : un lien n'est gardé que s'il est fin-début et que les dates le respectent déjà selon la règle de Gantry (le successeur commence après le dernier jour du prédécesseur ; le même jour quand l'un des deux est un jalon). Les autres types de liens (début-début, fin-fin, début-fin), les avances, les liens vers des tâches récapitulatives ou des tâches sans dates, et les liens que les dates ne respectent pas (des tâches de moins d'un jour, par exemple) sont abandonnés, et comptés dans le compte rendu. Un décalage positif est abandonné et son lien gardé. L'import ne déplace donc jamais une tâche, ni à l'ouverture ni à votre modification suivante avec le décalage automatique.
+- **Non importés** : les exceptions du calendrier (jours fériés) et toute autre semaine de travail, les calendriers des tâches, les contraintes (les dates sont gardées), les échéances, les planifications initiales, les coûts, le détail des ressources, les autres champs personnalisés (indicateurs, dates, coûts, durées, codes hiérarchiques), et la tâche récapitulative du projet.
 
 ## Copies en lecture seule
 

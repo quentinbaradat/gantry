@@ -13,8 +13,9 @@ What it does:
 - **Files**:
   - undo and redo;
   - save and open `.gantt.json` files, written directly in Chrome and Edge, downloaded elsewhere;
+  - import and export Microsoft Project XML files (MSPDI), for Project, ProjectLibre, GanttProject and other tools;
   - autosave in the browser.
-- **Exports**: PNG, Excel (.xlsx), CSV, print and PDF.
+- **Exports**: PNG, Excel (.xlsx), CSV, Microsoft Project (XML), print and PDF.
 - **Interface**: French or English, light or dark (following the system by default).
 - **Read-only viewer**: one script for other pages. It scrolls, zooms, searches and filters, folds, shows a task's details and exports a PNG. It takes the host page's colours through CSS tokens and adapts to narrow columns.
 - **Validation**: a command-line checker for plan files in CI.
@@ -70,9 +71,9 @@ npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 
 ## Status
 
-- Version 1.1.0. The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
-- Plans are saved in format 3 since 1.1.0 (1.0.0 saves format 2). Format 1 and 2 files still open. Version 1.0 cannot open format 3 files: a wiki that shows plans saved by 1.1 needs the 1.1 viewer.
-- The next version, 1.2.0 (in progress, see the changelog), saves format 4, specified in [docs/FORMAT.md](docs/FORMAT.md) and meant to be the last breaking one: later versions add to it, and keep what they do not know. Versions 1.0 and 1.1 cannot open format 4 files: update a wiki's viewer before publishing plans saved by 1.2.
+- Version 1.2.0. The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
+- Plans are saved in format 4 since 1.2.0, specified in [docs/FORMAT.md](docs/FORMAT.md) and meant to be the last breaking one: later versions add to it, and keep what they do not know. Files of formats 1 to 3 (1.0, 1.1 and the original app) still open. Versions 1.0 and 1.1 cannot open format 4 files: update a wiki's viewer before publishing plans saved by 1.2.
+- Microsoft Project XML: the exported files are valid against Microsoft's published schema (Project 2007, `mspdi_pj12.xsd`), and the import was tried on files written by Microsoft Project and by other tools. No exported file has been opened in Microsoft Project, ProjectLibre or GanttProject yet.
 - Tested:
   - in current Chrome, Edge, Firefox and WebKit, on Windows;
   - the MkDocs integration with MkDocs 1.6 and Material 9.8.

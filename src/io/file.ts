@@ -10,6 +10,8 @@ import { download, fileBaseName, flushFocus, planName, toast } from '../viewer/u
 import { flushAutosave, scheduleAutosave } from './autosave';
 import type { IoCtx } from './context';
 import { canon, deserialize, isDirty, serialize } from './context';
+import { looksLikeXml } from './mspdi';
+import { MspdiError, readMSPDI, reportHTML } from './mspdi-file';
 
 /** The File System Access API, where the browser has it (not in TypeScript's DOM types). */
 interface FilePickers {
@@ -18,6 +20,11 @@ interface FilePickers {
 }
 const pickers = (): FilePickers => window as FilePickers;
 const jsonTypes = (c: IoCtx) => [{ description: c.t.fileType, accept: { 'application/json': ['.json'] } }];
+/** Open accepts plans and Microsoft Project XML files (recognised by their content). */
+const openTypes = (c: IoCtx) => [
+  ...jsonTypes(c),
+  { description: c.t.mspFileType, accept: { 'application/xml': ['.xml'], 'text/xml': ['.xml'] } },
+];
 const isAbort = (err: unknown) => err instanceof Error && err.name === 'AbortError';
 
 function markSaved(c: IoCtx): void {
@@ -100,11 +107,38 @@ export function loadDoc(
   scheduleAutosave(c);
 }
 
+/**
+ * A Microsoft Project XML file: becomes a new plan, not saved yet (Save asks where to write
+ * a .gantt.json; the XML file is never written), then the import report.
+ */
+async function importXml(c: IoCtx, text: string, fileName: string): Promise<boolean> {
+  let doc: Project, html: string;
+  try {
+    const r = readMSPDI(text, c.newId, fileName);
+    doc = deserialize(c, r.doc);
+    html = reportHTML(c.t, r.report);
+  } catch (err) {
+    const msg =
+      err instanceof MspdiError
+        ? { notXml: c.t.mspNotXml, doctype: c.t.mspDoctype, notProject: c.t.mspNotProject }[err.code]
+        : errorText(c.t, err);
+    await c.modal(c.t.openFailed, esc(msg), [{ label: c.t.close, value: 1, cls: 'primary' }]);
+    return false;
+  }
+  loadDoc(c, doc);
+  // unsaved: the plan exists nowhere yet
+  c.S.savedCanon = null;
+  c.hooks.docState?.();
+  await c.modal(c.t.mspTitle, html, [{ label: c.t.close, value: 1, cls: 'primary' }]);
+  return true;
+}
+
 async function openText(
   c: IoCtx,
   text: string,
   file: { fileName?: string; handle?: FileSystemFileHandle },
 ): Promise<boolean> {
+  if (looksLikeXml(text)) return importXml(c, text, file.fileName ?? '');
   let doc: Project;
   try {
     doc = deserialize(c, text);
@@ -124,7 +158,7 @@ export async function openProject(c: IoCtx): Promise<void> {
   const fs = pickers();
   if (fs.showOpenFilePicker) {
     try {
-      const [h] = await fs.showOpenFilePicker({ types: jsonTypes(c) });
+      const [h] = await fs.showOpenFilePicker({ types: openTypes(c) });
       const f = await h!.getFile();
       await openText(c, await f.text(), { fileName: f.name, handle: h });
     } catch (err) {
@@ -135,7 +169,7 @@ export async function openProject(c: IoCtx): Promise<void> {
   fileInput(c).click();
 }
 
-/** The file input (fallback picker) and a .json file dropped on the page. */
+/** The file input (fallback picker) and a file dropped on the page. */
 export function installFileInput(c: IoCtx): void {
   const input = fileInput(c),
     zone = c.host.querySelector<HTMLElement>('#dropZone')!;

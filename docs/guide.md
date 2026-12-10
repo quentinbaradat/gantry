@@ -99,7 +99,7 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 
   Plans are `.gantt.json` files (format 4, specified in [FORMAT.md](FORMAT.md) and described by `gantt.schema.json`).
 
-- **Open** (Ctrl+O), or drop a `.json` file on the page.
+- **Open** (Ctrl+O), or drop a `.json` file on the page. Microsoft Project XML files open too: see [Microsoft Project files](#microsoft-project-files-xml).
 - Files from earlier versions (formats 1 to 3) open and are saved in format 4. Earlier versions of the app cannot open format 4 files: they say the file is newer than they support.
 - A plan saved by a later version of Gantry opens. If it holds things this version does not know, a notice under the toolbar says so: they are kept when you save, but not shown. A plan that needs something this version cannot show is refused, and the message says to update Gantry.
 - A plan without a name is shown as "Untitled"; the file keeps no name, so it reads the same in every language.
@@ -111,9 +111,29 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 - **PNG image of the plan**;
 - **Excel workbook** (summary, schedule, tasks, milestones, dependencies; with iterations, the summary has an Iterations table and the schedule a PI row and a sprint row above the dates);
 - **Task list (CSV)**;
+- **Microsoft Project (XML)**: see below;
 - **Print / PDF**. Printing always uses the light theme.
 
 Saved and exported files are named after the plan. WebKit on Linux replaces the spaces in a downloaded file's name with underscores (seen in the test browser; GNOME Web is likely to do the same).
+
+## Microsoft Project files (XML)
+
+Gantry reads and writes Microsoft Project's XML format (MSPDI): the `.xml` files that Project saves with **Save As › XML Format**, and that ProjectLibre, GanttProject and other planning tools import and export. It does not read `.mpp` files: save them as XML in Project first. Gantry's exported files follow Microsoft's published schema for this format; they have not been opened in Microsoft Project itself during testing.
+
+**Export**: **Export › Microsoft Project (XML)** downloads `<plan name>.xml`.
+
+- **Carried**: the rows in order with their hierarchy (outline levels and numbers), names, start and finish dates, durations, milestones and summary tasks, progress (when the plan follows it), notes, the dependencies (finish-to-start, without lag), the owners (one resource per distinct owner text, assigned to its tasks), the effort (person-days as the tasks' work; story points as a Number custom field named "Story points"), and the custom columns as Text and Number custom fields named after the column (a list column becomes text). Project has 30 text and 20 number fields: columns beyond them are left out, and the export says how many.
+- **Calendar**: Monday to Friday when the plan counts working days, seven days a week otherwise, from 8:00 to 17:00 with an hour's break (8 hours a day).
+- **Keeping your dates**: a tool that schedules (Project, ProjectLibre) would move every task to its earliest possible date. So each dated task has the constraint "Start no earlier than" its start date: the tool keeps it on its date as long as its links allow it. A link that Gantry shows in red moves its successor later there. Tasks are "fixed duration", so assigning a resource does not change a duration.
+- A task without dates is written without dates; the other tool decides where it goes.
+- **Not exported**: markers, iterations, colours, the view (columns, folding, pinned rows, filters), and the auto-shift and today line settings.
+
+**Import**: open (Ctrl+O) or drop an `.xml` file. Gantry recognises a Microsoft Project file by its content, whatever its name; another XML file is refused with a message, and so is a file that declares a DOCTYPE (Project never writes one). The file becomes a **new plan, not saved yet**, named after the project: **Save** writes a `.gantt.json` file, and the XML file is never changed. A report then lists what was imported, and what was not and why.
+
+- **Carried**: the tasks in the file's order with their hierarchy (a task with subtasks becomes a group), names, the start and finish days, milestones, percent complete, notes (rich text becomes plain text), the names of the resources assigned to a task (as its owner, separated by commas), work as effort in person-days on tasks without subtasks (with the file's hours per day), a Number field named "Story points" as effort in points when there is no work, the Text and Number custom fields that have values (named by their alias), and working days when the calendar's weekend is Saturday and Sunday.
+- **Dates**: Gantry plans in whole days. A task ends on its finish day, or the day before when it finishes at midnight or at the start of the working day (8:00 unless the file says otherwise). A milestone is placed on its start day, even if the file gives it a duration.
+- **Links**: a link is kept only when it is finish-to-start and the dates already satisfy it by Gantry's rule (the successor starts after the predecessor's last day; the same day when either is a milestone). Other link types (start-to-start, finish-to-finish, start-to-finish), leads, links to summary tasks or to tasks without dates, and links the dates do not satisfy (tasks shorter than a day, for example) are dropped, and counted in the report. A positive lag is dropped and its link kept. So importing never moves a task, then or at your next edit with auto-shift on.
+- **Not imported**: the calendar's exceptions (holidays) and any other working week, task calendars, constraints (the dates are kept), deadlines, baselines, costs, resource details, other custom fields (flags, dates, costs, durations, outline codes), and the project summary task.
 
 ## Read-only copies
 

@@ -49,7 +49,7 @@ export const enEdit: EditStrings = {
   emptyEditor: '<strong>Your plan is empty</strong>Draw a bar on the timeline, or start here:',
   hintEditor:
     'Drag on the timeline: create  ·  Shift+drag on empty space: lasso  ·  Alt: snap to weeks  ·  Shift: snap to edges  ·  Ctrl+drag a bar: reorder  ·  Esc: cancel',
-  dropFile: 'Drop the .json file to open it',
+  dropFile: 'Drop the .json or Microsoft Project .xml file to open it',
 
   gripTitle: 'Drag to reorder',
   addRow: 'Add a task',
@@ -201,6 +201,51 @@ export const enEdit: EditStrings = {
   openFailed: 'Could not open this file',
   opened: (name) => `Project opened: ${name}`,
   fileType: 'Gantry plan',
+  /* --- Microsoft Project (XML) --- */
+  mspExport: 'Microsoft Project (XML)',
+  mspFileType: 'Microsoft Project XML file',
+  mspExported: 'Microsoft Project file exported',
+  mspExportedLeftOut: (n) =>
+    `Microsoft Project file exported; ${n} custom column${pl(n)} left out (Project has 30 text and 20 number fields)`,
+  mspNotXml: 'This file is not well-formed XML.',
+  mspDoctype: 'This XML file declares a DOCTYPE, which Microsoft Project files never do: it is not opened.',
+  mspNotProject: 'This XML file is not a Microsoft Project file (MSPDI XML).',
+  mspTitle: 'Microsoft Project file imported',
+  mspImported: 'Imported:',
+  mspCount: {
+    tasks: (n) => `${n} task${pl(n)}`,
+    groups: (n) => `${n} group${pl(n)}`,
+    milestones: (n) => `${n} milestone${pl(n)}`,
+    links: (n) => `${n} link${pl(n)}`,
+    owners: (n) => `${n} owner${pl(n)}`,
+    fields: (n) => `${n} custom column${pl(n)}`,
+  },
+  mspEffortDays: 'Work became effort in person-days.',
+  mspEffortPoints: 'The "Story points" field became effort in story points.',
+  mspNotImported: 'Not imported:',
+  mspDropped: {
+    linkType: (n) => `${n} link${pl(n)} of another type than finish-to-start`,
+    linkLead: (n) => `${n} link${pl(n)} with a lead (negative lag)`,
+    linkSummary: (n) => `${n} link${pl(n)} on a summary task`,
+    linkUndated: (n) => `${n} link${pl(n)} on a task without dates`,
+    linkDates: (n) => `${n} link${pl(n)} that the dates do not satisfy (importing never moves a task)`,
+    linkCycle: (n) => `${n} link${pl(n)} that would close a loop`,
+    linkOther: (n) => `${n} link${pl(n)} to a task that is not in the file, or in another project`,
+    lagIgnored: (n) => `${n} link lag${pl(n)} ignored (the links are kept)`,
+    holidays: (n) =>
+      `${n} calendar exception${pl(n)} (holidays, time off): durations may differ from the source`,
+    otherWeek:
+      "The calendar's working week is neither Monday to Friday nor seven days: durations may differ from the source",
+    constraints: (n) => `${n} date constraint${pl(n)}: the dates are kept, the constraints are not`,
+    milestonesWithDuration: (n) =>
+      `${n} milestone${pl(n)} with a duration, placed on ${n === 1 ? 'its' : 'their'} start day`,
+    fieldsOther: (n) =>
+      `${n} custom field${pl(n)} other than Text and Number fields (flags, dates, costs, durations…)`,
+    rtfNotes: (n) => `${n} note${pl(n)} in rich text, imported as plain text`,
+  },
+  mspAlways: 'Never imported: costs, baselines, deadlines, task calendars and resource details.',
+  mspUnsaved:
+    'This is a new plan, not saved yet: Save writes a .gantt.json file and leaves the XML file as it is.',
   helpTitle: 'Help and shortcuts',
   helpVersion: (v: string, format: number) => `Gantry ${v} · file format ${format} · MIT licence`,
   helpRows: [

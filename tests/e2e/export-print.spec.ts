@@ -23,7 +23,7 @@ test('Export & print', async ({ browser }, info) => {
   await page.waitForTimeout(400);
   eq(dlCount, 1, 'XLSX: one click gives exactly one download');
   await page.click('#bExport'); await page.waitForTimeout(40);
-  eq(await page.evaluate(() => [...document.querySelectorAll('.menu [data-a]')].map((b) => (b as HTMLElement).dataset.a)), ['png', 'xlsx', 'csv', 'print'], 'export menu lists each entry once');
+  eq(await page.evaluate(() => [...document.querySelectorAll('.menu [data-a]')].map((b) => (b as HTMLElement).dataset.a)), ['png', 'xlsx', 'csv', 'mspdi', 'print'], 'export menu lists each entry once');
   await page.keyboard.press('Escape'); await page.mouse.click(900, 500); await page.waitForTimeout(40);
   ok(downloadNames('Refonte du portail client.xlsx').includes(x.name), 'XLSX exported from the menu', x.name);
   eq([...x.z.keys()].filter((n) => n.includes('sheet')).length, 5, 'XLSX has 5 sheets');

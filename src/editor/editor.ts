@@ -19,6 +19,8 @@ import { canon, createDocState, deserialize, isDirty, serialize } from '../io/co
 import { guardDirty, installFileInput, loadDoc, openProject, saveProject } from '../io/file';
 import { installPrint } from '../io/print';
 import { type XlsxWorkbook, buildXLSX, exportXLSX } from '../io/xlsx';
+import { type MspdiExport, buildMSPDI } from '../io/mspdi';
+import { type MspdiImport, readMSPDI } from '../io/mspdi-file';
 import { exportPNG } from '../viewer/export-png';
 import { type Instance, createBase, setLanguage } from '../viewer/instance';
 import { maxPins, onScroll, reindex, renderAll, resetView, vpH, vpW } from '../viewer/draw';
@@ -104,6 +106,8 @@ export interface EditorDebug {
   exportPNG(): Promise<HTMLCanvasElement | null>;
   exportXLSX(): Promise<void>;
   buildXLSX(): XlsxWorkbook;
+  buildMSPDI(): MspdiExport;
+  readMSPDI(text: string, fileName?: string): MspdiImport;
   buildExportSVG(ppd: number): { svg: string; W: number; H: number };
   /** Opens the example project now, without asking (the tests start from it). */
   loadSample(): void;
@@ -218,6 +222,8 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
     exportPNG: () => exportPNG(c),
     exportXLSX: () => exportXLSX(c),
     buildXLSX: () => buildXLSX(c),
+    buildMSPDI: () => buildMSPDI(c.P, c.idx),
+    readMSPDI: (text, fileName) => readMSPDI(text, c.newId, fileName),
     buildExportSVG: (ppd) => buildExportSVG(c, ppd),
     loadSample: () => loadSample(c),
     startedEmpty,

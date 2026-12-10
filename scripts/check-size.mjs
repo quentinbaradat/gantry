@@ -74,9 +74,17 @@ const ROOT = join(import.meta.dirname, '..');
  * - gantt.html +13 kB (not minified) over the 1.1.0 release: the same shared code, the
  *   editor's generator, the empty name shown through planName; it had about 13 kB of margin
  *   left, now used up, so raised by the usual 3%.
+ *
+ * Raised for 1.2.0, step 2, Microsoft Project XML (measured: gantt.html 456,482; the other
+ * files unchanged, the viewer has none of it):
+ * - gantt.html +33 kB (not minified): the MSPDI export (io/mspdi.ts: the document builder,
+ *   field ids, calendar) and import (io/mspdi-file.ts: DOMParser reading, dates, links
+ *   checked against the scheduling rule, owners, effort, custom fields, an RTF-to-text
+ *   reader, the report), the open path's XML branch, the menu entry and icon, the report's
+ *   CSS, and the export, refusal and report strings in both languages.
  */
 const BUDGETS = {
-  'dist/gantt.html': 436_000,
+  'dist/gantt.html': 470_000,
   'dist/gantt-viewer.js': 143_000,
   'dist/gantt-viewer.html': 146_000,
   'dist/gantt-validate.mjs': 59_000,

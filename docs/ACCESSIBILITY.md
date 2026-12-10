@@ -94,6 +94,8 @@ Everything above, plus the following.
 
 **Dialogs**: the focus stays inside a dialog (Tab cycles), and Escape closes it and returns the focus. A dialog body that scrolls (the help) takes the focus, so that it can be scrolled.
 
+**Microsoft Project import report**: after an import, a dialog lists what was imported and what was not (a paragraph and a list, in the UI language). The focus goes to its Close button; Escape or Enter closes it. A long report scrolls and takes the focus as the help does. It is checked with axe in French and English (`tests/e2e/mspdi.spec.ts`).
+
 **Panels**
 
 - Every field is named by its label.

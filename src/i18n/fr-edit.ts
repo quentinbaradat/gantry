@@ -51,7 +51,7 @@ export const frEdit = {
   emptyEditor: '<strong>Votre planning est vide</strong>Dessinez une barre sur la frise, ou commencez ici :',
   hintEditor:
     'Glisser sur la frise : créer  ·  Maj+glisser dans le vide : lasso  ·  Alt : aligner sur la semaine  ·  Maj : aimanter aux bords  ·  Ctrl+glisser une barre : réordonner  ·  Échap : annuler',
-  dropFile: "Déposez le fichier .json pour l'ouvrir",
+  dropFile: 'Déposez le fichier .json ou .xml (Microsoft Project) pour l’ouvrir',
 
   gripTitle: 'Glisser pour réordonner',
   addRow: 'Ajouter une tâche',
@@ -210,6 +210,58 @@ export const frEdit = {
   openFailed: "Impossible d'ouvrir ce fichier",
   opened: (name: string) => `Projet ouvert : ${name}`,
   fileType: 'Planning Gantry',
+  /* --- Microsoft Project (XML) --- */
+  mspExport: 'Microsoft Project (XML)',
+  mspFileType: 'Fichier XML Microsoft Project',
+  mspExported: 'Fichier Microsoft Project exporté',
+  mspExportedLeftOut: (n: number) =>
+    `Fichier Microsoft Project exporté ; ${n} colonne${n > 1 ? 's' : ''} personnalisée${n > 1 ? 's' : ''} non exportée${n > 1 ? 's' : ''} (Project a 30 champs texte et 20 champs nombre)`,
+  mspNotXml: "Ce fichier n'est pas un document XML valide.",
+  mspDoctype:
+    'Ce fichier XML déclare un DOCTYPE, ce qu’un fichier Microsoft Project ne contient jamais : il n’est pas ouvert.',
+  mspNotProject: "Ce fichier XML n'est pas un fichier Microsoft Project (XML MSPDI).",
+  mspTitle: 'Fichier Microsoft Project importé',
+  mspImported: 'Importé :',
+  mspCount: {
+    tasks: (n: number) => `${n} tâche${n > 1 ? 's' : ''}`,
+    groups: (n: number) => `${n} groupe${n > 1 ? 's' : ''}`,
+    milestones: (n: number) => `${n} jalon${n > 1 ? 's' : ''}`,
+    links: (n: number) => `${n} lien${n > 1 ? 's' : ''}`,
+    owners: (n: number) => `${n} responsable${n > 1 ? 's' : ''}`,
+    fields: (n: number) => `${n} colonne${n > 1 ? 's' : ''} personnalisée${n > 1 ? 's' : ''}`,
+  },
+  mspEffortDays: 'Le travail est devenu l’effort en jours-homme.',
+  mspEffortPoints: 'Le champ « Story points » est devenu l’effort en story points.',
+  mspNotImported: 'Non importé :',
+  mspDropped: {
+    linkType: (n: number) => `${n} lien${n > 1 ? 's' : ''} d’un autre type que fin-début`,
+    linkLead: (n: number) => `${n} lien${n > 1 ? 's' : ''} avec avance (décalage négatif)`,
+    linkSummary: (n: number) => `${n} lien${n > 1 ? 's' : ''} sur une tâche récapitulative`,
+    linkUndated: (n: number) => `${n} lien${n > 1 ? 's' : ''} sur une tâche sans dates`,
+    linkDates: (n: number) =>
+      `${n} lien${n > 1 ? 's' : ''} que les dates ne respectent pas (l’import ne déplace jamais une tâche)`,
+    linkCycle: (n: number) => `${n} lien${n > 1 ? 's' : ''} qui fermerai${n > 1 ? 'en' : ''}t une boucle`,
+    linkOther: (n: number) =>
+      `${n} lien${n > 1 ? 's' : ''} vers une tâche absente du fichier ou d’un autre projet`,
+    lagIgnored: (n: number) =>
+      `${n} décalage${n > 1 ? 's' : ''} de lien ignoré${n > 1 ? 's' : ''} (les liens sont gardés)`,
+    holidays: (n: number) =>
+      `${n} exception${n > 1 ? 's' : ''} du calendrier (jours fériés, congés) : les durées peuvent différer de la source`,
+    otherWeek:
+      'La semaine de travail du calendrier n’est ni du lundi au vendredi ni de sept jours : les durées peuvent différer de la source',
+    constraints: (n: number) =>
+      `${n} contrainte${n > 1 ? 's' : ''} de date : les dates sont gardées, pas les contraintes`,
+    milestonesWithDuration: (n: number) =>
+      `${n} jalon${n > 1 ? 's' : ''} avec une durée, placé${n > 1 ? 's' : ''} sur ${n > 1 ? 'leur' : 'son'} jour de début`,
+    fieldsOther: (n: number) =>
+      `${n} champ${n > 1 ? 's' : ''} personnalisé${n > 1 ? 's' : ''} autre${n > 1 ? 's' : ''} que les champs Texte et Nombre (indicateurs, dates, coûts, durées…)`,
+    rtfNotes: (n: number) =>
+      `${n} note${n > 1 ? 's' : ''} en texte enrichi, importée${n > 1 ? 's' : ''} en texte simple`,
+  },
+  mspAlways:
+    'Ne sont jamais importés : les coûts, les planifications initiales, les échéances, les calendriers des tâches et le détail des ressources.',
+  mspUnsaved:
+    'C’est un nouveau planning, pas encore enregistré : Enregistrer écrit un fichier .gantt.json et laisse le fichier XML tel quel.',
   /* --- Help --- */
   helpTitle: 'Aide et raccourcis',
   helpVersion: (v: string, format: number) => `Gantry ${v} · format de fichier ${format} · licence MIT`,

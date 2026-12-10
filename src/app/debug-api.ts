@@ -26,6 +26,8 @@ import type { ProjectExtent } from '../core/project-index';
 import type { ViewRange } from '../render/view';
 import type { EditorDebug, EditorInstance } from '../editor/editor';
 import type { XlsxWorkbook } from '../io/xlsx';
+import type { MspdiExport } from '../io/mspdi';
+import type { MspdiImport } from '../io/mspdi-file';
 
 export interface GanttDebugApi {
   /** The open project (live: replaced on New / Open). */
@@ -52,6 +54,10 @@ export interface GanttDebugApi {
   exportPNG(): Promise<HTMLCanvasElement | null>;
   exportXLSX(): Promise<void>;
   buildXLSX(): XlsxWorkbook;
+  /** The plan as a Microsoft Project XML document (what the export menu downloads). */
+  buildMSPDI(): MspdiExport;
+  /** Reads a Microsoft Project XML text, without opening it: the plan object and the import report. */
+  readMSPDI(text: string, fileName?: string): MspdiImport;
   buildExportSVG(ppd: number): { svg: string; W: number; H: number };
   /** A new task with defaults, for building test projects. */
   mkTask(o?: Partial<Task>): Task;
@@ -108,6 +114,8 @@ export function createDebugApi(inst: EditorInstance): GanttDebugApi {
     exportPNG: () => d.exportPNG(),
     exportXLSX: () => d.exportXLSX(),
     buildXLSX: () => d.buildXLSX(),
+    buildMSPDI: () => d.buildMSPDI(),
+    readMSPDI: (text, fileName) => d.readMSPDI(text, fileName),
     buildExportSVG: (ppd) => d.buildExportSVG(ppd),
     mkTask: (o) => d.mkTask(o),
     colorOf: (t) => d.colorOf(t),

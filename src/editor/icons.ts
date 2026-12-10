@@ -25,6 +25,7 @@ export const EDITOR_ICONS: Record<string, string> = {
   table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
   sheet: 'M4 4h16v16H4zM4 9h16M9 9v11M12 13h5M12 16.5h3',
   print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
+  code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
   back: 'M15 6l-6 6 6 6',
   sample: 'M4 6h9M8 12h12M6 18h8',
   columns: 'M4 5h16v14H4zM10 5v14M15 5v14',

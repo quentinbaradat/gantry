@@ -19,6 +19,12 @@ A stable file format: format 4, specified, and meant to be the last one that old
 - The JSON Schemas of formats 2, 3 and 4 are published in `schema/`; `gantt.schema.json` in a release is format 4's.
 - The autosave moved to a new key, so that versions 1.0 and 1.1, opened in the same browser, find their own autosave as they left it.
 
+### Microsoft Project (XML)
+
+- **Export to Microsoft Project XML** (MSPDI), from the Export menu: `<plan name>.xml`, for Microsoft Project, ProjectLibre, GanttProject and the other tools that read it. It carries the rows and their hierarchy, dates and durations, milestones, progress, notes, dependencies, owners (as resources and assignments), effort (person-days as work, story points as a custom field) and custom columns (Project's 30 Text and 20 Number fields; the export says when columns are left out). Each dated task gets "Start no earlier than" its start, so that a tool that schedules keeps the dates. Markers, iterations, colours and the view are not exported.
+- **Import of Microsoft Project XML files**: Open, the file picker and a drop accept `.xml` files, recognised by their content. The file becomes a new plan, not saved yet (Save writes a `.gantt.json`; the XML file is never changed), and a report lists what was imported and what was not, and why. Tasks, hierarchy, days, milestones, percent complete, notes (rich text as plain text), assigned resources as owners, work as effort in person-days, Text and Number custom fields, and the working week come across. A link is kept only when it is finish-to-start and the dates already satisfy it, so importing never moves a task; other link types, leads, holidays, constraints, costs and baselines are not imported. Another XML file, or one that declares a DOCTYPE, is refused with a message.
+- The user guide has a section on what is and is not carried each way.
+
 ### Embedding and the command line
 
 - `GanttViewer.formatMinor` and `GanttViewer.formatFeatures`, next to `formatVersion`: the revision of format 4 the viewer knows, and the additions a plan may require of it.

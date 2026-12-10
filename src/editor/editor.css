@@ -188,6 +188,16 @@
   overflow: auto;
   line-height: 1.5;
 }
+.gantt #modal .report p,
+.gantt #modal .report ul {
+  margin: 0 0 8px;
+}
+.gantt #modal .report ul {
+  padding-left: 20px;
+}
+.gantt #modal .report li {
+  margin-bottom: 3px;
+}
 .gantt #modalFoot {
   display: flex;
   justify-content: flex-end;

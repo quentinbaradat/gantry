@@ -55,7 +55,7 @@ export const EDITOR_CHROME: Chrome = {
   overlays: `<div id="float"></div><div id="tip"></div><div id="dragChip"></div><div id="toasts" aria-live="polite"></div>
 <div id="modalBack"><div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalFoot"></div></div></div>
 <div id="dropZone" data-i18n="dropFile"></div>
-<input id="fileInput" type="file" accept=".json,application/json" hidden>
+<input id="fileInput" type="file" accept=".json,.xml,application/json,application/xml,text/xml" hidden>
 <div id="printRoot"></div>`,
   hint: 'hintEditor',
 };
