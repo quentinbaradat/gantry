@@ -70,7 +70,7 @@ npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 
 ## Status
 
-- Version 1.1.0 (not yet released; 1.0.0 is). The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
+- Version 1.1.0. The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
 - Plans are saved in format 3 since 1.1.0 (1.0.0 saves format 2). Format 1 and 2 files still open. Version 1.0 cannot open format 3 files: a wiki that shows plans saved by 1.1 needs the 1.1 viewer.
 - Tested:
   - in current Chrome, Edge, Firefox and WebKit, on Windows;
