@@ -48,15 +48,9 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      # a failed download or package fetch is retried twice, so that it does not fail a release
-      - name: Install the browser (three attempts)
-        run: |
-          for i in 1 2 3; do
-            npx playwright install --with-deps ${{ matrix.install }} && exit 0
-            echo "::warning::playwright install failed (attempt $i of 3)"
-            sleep 20
-          done
-          exit 1
+      # retried, and a failure is reported as an annotation: see scripts/ci-install-browsers.sh
+      - name: Install the browser (retried)
+        run: bash scripts/ci-install-browsers.sh ${{ matrix.install }}
       # The whole suite for one project, so that the parity reporter sees every section of
       # that project and PARITY_STRICT=1 fails the job if a check is missing or renamed (a
       # run of part of the suite is reported as partial and never fails on parity).
@@ -94,14 +88,8 @@ jobs:
         with:
           python-version: '3.13'
       - run: npm ci
-      - name: Install the browsers (three attempts)
-        run: |
-          for i in 1 2 3; do
-            npx playwright install --with-deps && exit 0
-            echo "::warning::playwright install failed (attempt $i of 3)"
-            sleep 20
-          done
-          exit 1
+      - name: Install the browsers (retried)
+        run: bash scripts/ci-install-browsers.sh
       - run: python -m pip install -r integrations/mkdocs/example/requirements.txt
       - run: npm run build
       - name: Build the example site variants
