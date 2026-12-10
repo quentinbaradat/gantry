@@ -2,7 +2,7 @@
 
 All notable changes, from the user's point of view. Versions follow [Semantic Versioning](https://semver.org/); the version is in `package.json`.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-11)
 
 A stable file format: format 4, specified, and meant to be the last one that older versions refuse.
 
