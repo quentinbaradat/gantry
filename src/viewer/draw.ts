@@ -10,6 +10,7 @@ import { buildPins, buildRows, gridMarkup, rowHTML } from '../render/grid';
 import { layoutPills, markersMarkup, pillsMarkup } from '../render/markers';
 import { bgMarkup, headerMarkup } from '../render/timeline';
 import { COL_KEYS, OVER_ROWS, ROW, Xr, chartW, headH, projectView, zoomMode } from '../render/view';
+import { colLeft } from './columns';
 import type { Ctx } from './context';
 import { syncTaskPanel, fillPanel } from './panel';
 import { textOf } from '../i18n';
@@ -201,17 +202,24 @@ function ensureView(c: Ctx): number {
 }
 
 export function applyCols(c: Ctx): void {
-  const w = c.S.colW,
-    hidden = c.S.hiddenCols,
+  const { S } = c,
+    w = S.colW,
+    hidden = S.hiddenCols,
     st = c.host.style;
   st.setProperty(
     '--cols',
-    COL_KEYS.filter((k) => !hidden.has(k))
+    S.colOrder
+      .filter((k) => !hidden.has(k))
       .map((k) => (k === 'name' ? `minmax(${w.name}px,1fr)` : `${w[k]}px`))
       .join(' '),
   );
-  st.setProperty('--c-wbs', (hidden.has('wbs') ? 0 : w.wbs) + 'px');
+  // where the task names start (the "add a task" row lines up with them)
+  st.setProperty('--c-wbs', colLeft(S, 'name') + 'px');
   for (const k of COL_KEYS) if (k !== 'name') c.host.classList.toggle('nocol-' + k, hidden.has(k));
+  // the header cells in display order (the rows are drawn in it: render/grid.ts)
+  const head = c.els.colHead;
+  if ([...head.children].some((el, i) => !el.classList.contains('hc-' + S.colOrder[i])))
+    for (const k of S.colOrder) head.appendChild(head.querySelector('.hc-' + k)!);
 }
 
 export function applySizes(c: Ctx): void {

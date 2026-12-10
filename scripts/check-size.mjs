@@ -31,12 +31,22 @@ const ROOT = join(import.meta.dirname, '..');
  * - gantt.html +10 kB (not minified): the same shared code, plus the menus' keyboard, the
  *   help's new rows and version line in both languages.
  * - gantt-validate.mjs is smaller: the embed's texts left the shared table.
+ * Raised for 1.1.0, step 1 (measured: gantt.html 337,136, gantt-viewer.js 113,393,
+ * gantt-viewer.html 116,219, gantt-validate.mjs 41,984):
+ * - gantt-validate.mjs +7 kB (not minified): format 3 in core (reading and checking custom
+ *   fields, iterations, effort, custom values, columns and filters; the migration; the writer's
+ *   new lines) and its messages in both languages.
+ * - gantt-viewer.js +5 kB: the same format code (the viewer reads plans with it), the plan's
+ *   column order and hidden columns (viewer/columns.ts, the header reordering), progress off.
+ * - gantt.html +27 kB (not minified): the same shared code, plus the column chooser, the
+ *   empty start and the example, progress off in the panels, the help and the exports (CSV,
+ *   and the workbook's columns, figures and legends), their strings in both languages, the CSS.
  */
 const BUDGETS = {
-  'dist/gantt.html': 319_000,
-  'dist/gantt-viewer.js': 112_000,
-  'dist/gantt-viewer.html': 115_000,
-  'dist/gantt-validate.mjs': 37_000,
+  'dist/gantt.html': 347_000,
+  'dist/gantt-viewer.js': 117_000,
+  'dist/gantt-viewer.html': 120_000,
+  'dist/gantt-validate.mjs': 43_500,
 };
 
 let failed = false;

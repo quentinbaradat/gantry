@@ -1,4 +1,5 @@
 /** Opening and saving project files (File System Access when available, download otherwise). */
+import { applyPlanColumns } from '../viewer/columns';
 import type { Project } from '../core/model';
 import { esc } from '../core/text';
 import { errorText } from '../i18n';
@@ -79,6 +80,7 @@ export function loadDoc(
 ): void {
   const { S } = c;
   c.P = doc;
+  applyPlanColumns(c);
   S.undo = [];
   S.redo = [];
   S.sel.clear();

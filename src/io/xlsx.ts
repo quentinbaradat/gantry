@@ -345,10 +345,30 @@ export function XlsxBook(): XlsxWorkbook {
   };
 }
 
-/** The workbook: summary, schedule (Gantt drawn with cells), tasks, milestones and markers, dependencies. */
+/**
+ * Leaves columns out of a sheet: what is set in them is dropped and the columns after them
+ * move left (cells, merges, data bars). Widths are filtered by the caller (`cols`).
+ */
+function dropColumns(sh: XSheet, gone: readonly number[]): void {
+  if (!gone.length) return;
+  const { set, merge, bar } = sh,
+    to = (c: number) => c - gone.filter((g) => g < c).length;
+  sh.set = (r, c, v, s) => (gone.includes(c) ? sh : set(r, to(c), v, s));
+  sh.merge = (r1, c1, r2, c2) => (gone.includes(c1) && c1 === c2 ? sh : merge(r1, to(c1), r2, to(c2)));
+  sh.bar = (c, r1, r2, color) => {
+    if (!gone.includes(c)) bar(to(c), r1, r2, color);
+  };
+}
+
+/**
+ * The workbook: summary, schedule (Gantt drawn with cells), tasks, milestones and markers,
+ * dependencies. Every data column is there, whatever the grid shows; progress (its columns,
+ * figures, data bars, and the done / remaining shading) only when the plan follows it.
+ */
 export function buildXLSX(c: IoCtx): XlsxWorkbook {
   const { P, idx, t: T } = c,
     X = T.xlsx;
+  const prog = P.settings.progress;
   const kidsOf = (id: string | null) => childrenOf(idx, id);
   const colorOf = (t: Task) => taskColor(idx, t);
   const sum_ = (t: Task) => isSummary(idx, t);
@@ -387,19 +407,23 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
   const leaves = list.filter((t): t is Dated => isLeaf(t) && dated(t)),
     miles = list.filter((t): t is Dated => isMs(t) && dated(t));
   type Status = '' | 'stDone' | 'stReached' | 'stLate' | 'stRunning' | 'stUpcoming' | 'stPast';
+  // without progress, nothing is done or late: past, running or upcoming, from the dates
+  const done = (t: Task) => prog && t.progress >= 100;
   const status = (t: Task): Status =>
     t.start == null
       ? ''
       : isMs(t)
-        ? t.progress >= 100
+        ? done(t)
           ? 'stReached'
           : t.start < today
             ? 'stPast'
             : 'stUpcoming'
-        : t.progress >= 100
+        : done(t)
           ? 'stDone'
           : t.end! < today
-            ? 'stLate'
+            ? prog
+              ? 'stLate'
+              : 'stPast'
             : t.start <= today
               ? 'stRunning'
               : 'stUpcoming';
@@ -469,17 +493,18 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     });
     r += 2;
   }
-  const kpis: [string, CellValue, XStyle][] = [
-    [X.kpiProgress, wAvg(leaves), { fmt: '0%' }],
+  const kpis: ([string, CellValue, XStyle] | null)[] = [
+    prog ? [X.kpiProgress, wAvg(leaves), { fmt: '0%' }] : null,
     [X.kpiStart, ext.hasTasks ? dv(ext.taskMin) : '—', { fmt: DATE }],
     [X.kpiEnd, ext.hasTasks ? dv(ext.taskMax) : '—', { fmt: DATE }],
     [X.kpiDuration(P.settings.workingDays), ext.hasTasks ? days(ext.taskMin, ext.taskMax) : '—', {}],
     [X.kpiTasks, leaves.length, {}],
     [X.kpiMilestones, miles.length, {}],
-    [X.kpiLate, late(leaves), late(leaves) ? { color: RED } : {}],
+    prog ? [X.kpiLate, late(leaves), late(leaves) ? { color: RED } : {}] : null,
   ];
-  kpis.forEach(([lab, val, o], i) => {
-    const side: XStyle = i < kpis.length - 1 ? { bR: ['medium', WHITE] } : {};
+  const kpiCells = kpis.filter((x) => x != null);
+  kpiCells.forEach(([lab, val, o], i) => {
+    const side: XStyle = i < kpiCells.length - 1 ? { bR: ['medium', WHITE] } : {};
     y.set(
       r,
       1 + i,
@@ -509,9 +534,20 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     sh.row(row, { ht: 20 });
     labels.forEach((l, i) => sh.set(row, c0 + i, l, left[i] === 'L' ? sHL : sH));
   };
+  /** A table row from column c0: cells left out (null) take no column. */
+  const cells = (sh: XSheet, row: number, c0: number, list: ([CellValue, number] | null)[]) =>
+    list.filter((x) => x != null).forEach(([v, s], i) => sh.set(row, c0 + i, v, s));
+  /** Keeps the items at the progress places `at` only when progress is followed. */
+  const progOnly = <T>(list: T[], at: number[]): (T | null)[] =>
+    list.map((x, i) => (prog || !at.includes(i) ? x : null));
   section(y, r, 1, 7, X.phases);
   r++;
-  header(y, r, 1, X.phaseHeads(durLabel));
+  header(
+    y,
+    r,
+    1,
+    progOnly(X.phaseHeads(durLabel), [4, 6]).filter((x) => x != null),
+  );
   r++;
   let b0 = r;
   for (const t of kidsOf(null)) {
@@ -522,21 +558,36 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
           : [],
       n = late(sub);
     y.set(r, 0, null, st({ fill: colorOf(t) }));
-    y.set(r, 1, t.name, cell({ b: true, h: 'left', indent: 1 }));
-    y.set(r, 2, dv(t.start), cell({ fmt: DATE, h: 'center' }));
-    y.set(r, 3, dv(t.end), cell({ fmt: DATE, h: 'center' }));
-    y.set(r, 4, t.start == null || isMs(t) ? null : days(t.start, t.end!), cell({ h: 'center' }));
-    y.set(r, 5, isMs(t) ? null : t.progress / 100, cell({ fmt: '0%', h: 'right' }));
-    y.set(r, 6, sub.length, cell({ h: 'center' }));
-    y.set(r, 7, n || null, cell({ h: 'center', b: true, color: RED }));
+    cells(
+      y,
+      r,
+      1,
+      progOnly<[CellValue, number]>(
+        [
+          [t.name, cell({ b: true, h: 'left', indent: 1 })],
+          [dv(t.start), cell({ fmt: DATE, h: 'center' })],
+          [dv(t.end), cell({ fmt: DATE, h: 'center' })],
+          [t.start == null || isMs(t) ? null : days(t.start, t.end!), cell({ h: 'center' })],
+          [isMs(t) ? null : t.progress / 100, cell({ fmt: '0%', h: 'right' })],
+          [sub.length, cell({ h: 'center' })],
+          [n || null, cell({ h: 'center', b: true, color: RED })],
+        ],
+        [4, 6],
+      ),
+    );
     y.row(r, { ht: 18 });
     r++;
   }
-  y.bar(5, b0, r - 1, BAR);
+  if (prog) y.bar(5, b0, r - 1, BAR);
   r++;
   section(y, r, 1, 7, X.byOwner);
   r++;
-  header(y, r, 1, X.ownerHeads);
+  header(
+    y,
+    r,
+    1,
+    progOnly(X.ownerHeads, [3, 4, 5]).filter((x) => x != null),
+  );
   r++;
   const owners = new Map<string, Dated[]>();
   for (const t of leaves) {
@@ -550,24 +601,25 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     (a, b) => Number(a[0][0] === '(') - Number(b[0][0] === '(') || a[0].localeCompare(b[0], X.collation),
   )) {
     const n = late(ts),
-      next = Math.min(...ts.filter((t) => t.progress < 100).map((t) => t.end));
-    y.set(
+      // the next end among the tasks not done (without progress: not over)
+      next = Math.min(...ts.filter((t) => (prog ? t.progress < 100 : t.end >= today)).map((t) => t.end));
+    cells(
+      y,
       r,
       1,
-      name,
-      cell({ h: 'left', indent: 1, i: name[0] === '(', color: name[0] === '(' ? MUTED : INK }),
+      progOnly<[CellValue, number]>(
+        [
+          [name, cell({ h: 'left', indent: 1, i: name[0] === '(', color: name[0] === '(' ? MUTED : INK })],
+          [ts.length, cell({ h: 'center' })],
+          [ts.reduce((s, t) => s + days(t.start, t.end), 0), cell({ h: 'center' })],
+          [ts.filter((t) => t.progress >= 100).length, cell({ h: 'center' })],
+          [wAvg(ts), cell({ fmt: '0%', h: 'right' })],
+          [n || null, cell({ h: 'center', b: true, color: RED })],
+          [isFinite(next) ? dv(next) : null, cell({ fmt: DATE, h: 'center' })],
+        ],
+        [3, 4, 5],
+      ),
     );
-    y.set(r, 2, ts.length, cell({ h: 'center' }));
-    y.set(
-      r,
-      3,
-      ts.reduce((s, t) => s + days(t.start, t.end), 0),
-      cell({ h: 'center' }),
-    );
-    y.set(r, 4, ts.filter((t) => t.progress >= 100).length, cell({ h: 'center' }));
-    y.set(r, 5, wAvg(ts), cell({ fmt: '0%', h: 'right' }));
-    y.set(r, 6, n || null, cell({ h: 'center', b: true, color: RED }));
-    y.set(r, 7, isFinite(next) ? dv(next) : null, cell({ fmt: DATE, h: 'center' }));
     y.row(r, { ht: 18 });
     r++;
   }
@@ -575,10 +627,10 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     y.set(r, 1, X.noDatedTasks, cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
     r++;
   }
-  y.bar(5, b0, r - 1, BAR);
+  if (prog) y.bar(5, b0, r - 1, BAR);
   r++;
   const nextMs = miles
-    .filter((t) => t.start >= today && t.progress < 100)
+    .filter((t) => t.start >= today && !done(t))
     .sort((a, b) => a.start - b.start)
     .slice(0, 8);
   if (nextMs.length) {
@@ -638,16 +690,19 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       0,
       U - 1,
     );
+  // without progress, the progress column (6) is left out: the timeline starts one column earlier
+  const NLx = prog ? NL : NL - 1;
   const g = wb.sheet(X.sheetPlanning, {
     tab: '#2E9E8F',
-    freeze: { c: NL, r: R0 },
-    titles: `$A:$${xcol(NL - 1)},$4:$6`,
+    freeze: { c: NLx, r: R0 },
+    titles: `$A:$${xcol(NLx - 1)},$4:$6`,
     zoom: 90,
   });
-  g.cols = [7, 34, 14, 11, 11, 7, 9];
+  if (!prog) dropColumns(g, [6]);
+  g.cols = prog ? [7, 34, 14, 11, 11, 7, 9] : [7, 34, 14, 11, 11, 7];
   for (let u = 0; u < U; u++) g.cols.push(mode === 'day' ? 2.9 : mode === 'week' ? 4.4 : 6.2);
   title(g, X.planningTitle(mode, T.date(ext.min), T.date(ext.max), stamp));
-  g.set(2, 1, X.legend, st({ sz: 8, color: MUTED, i: true }));
+  g.set(2, 1, prog ? X.legend : X.legendNoProgress, st({ sz: 8, color: MUTED, i: true }));
   X.planningHeads(P.settings.workingDays).forEach((l, k) => {
     for (let q = 3; q < 6; q++)
       g.set(
@@ -790,7 +845,7 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       row,
       5,
       isMs(t) ? null : durationOf(P.settings, t, t.start, t.end),
-      cell(Object.assign({ h: 'center' }, base)),
+      cell(Object.assign({ h: 'center' }, base, prog ? {} : { bR: ['thin', '#C9D0DA'] as Border })),
     );
     g.set(
       row,
@@ -805,8 +860,12 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       edge: XStyle = { bT: ['medium', WHITE], bB: ['medium', WHITE] },
       sDone = st(Object.assign({ fill: full }, edge)),
       sRest = st(Object.assign({ fill: mix(full, WHITE, sum ? 0.5 : 0.62) }, edge));
-    const doneEnd =
-      t.start == null ? 0 : t.start + Math.round(((t.end! - t.start + 1) * t.progress) / 100) - 1;
+    // without progress, the whole bar has the task's colour
+    const doneEnd = !prog
+      ? Infinity
+      : t.start == null
+        ? 0
+        : t.start + Math.round(((t.end! - t.start + 1) * t.progress) / 100) - 1;
     for (let u = 0; u < U; u++) {
       const un = units[u]!;
       if (u < a || u > b || off) g.set(row, NL + u, null, emptyS[u]!);
@@ -833,11 +892,12 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
     }
   });
   if (!list.length) g.set(R0, 1, X.noTasks, cell({ i: true, color: MUTED, indent: 1, h: 'left' }));
-  g.bar(6, R0, R0 + list.length - 1, BAR);
+  if (prog) g.bar(6, R0, R0 + list.length - 1, BAR);
 
   /* ---------- Tâches ---------- */
   const k = wb.sheet(X.sheetTasks, { tab: '#D2933A', freeze: { c: 2, r: 4 }, titles: '$4:$4' });
-  k.cols = [8, 46, 15, 18, 12, 12, 13, 13, 12, 15, 60];
+  if (!prog) dropColumns(k, [7]);
+  k.cols = prog ? [8, 46, 15, 18, 12, 12, 13, 13, 12, 15, 60] : [8, 46, 15, 18, 12, 12, 13, 12, 15, 60];
   title(k, X.tasksTitle(stamp));
   header(k, 3, 0, X.taskHeads(durLabel), 'LLLL-----LL');
   list.forEach((t, i) => {
@@ -889,8 +949,8 @@ export function buildXLSX(c: IoCtx): XlsxWorkbook {
       cell(Object.assign({ h: 'left', wrap: true, color: MUTED }, base, { b: undefined })),
     );
   });
-  k.filter = `A4:K${4 + Math.max(1, list.length)}`;
-  k.bar(7, 4, 3 + list.length, BAR);
+  k.filter = `A4:${prog ? 'K' : 'J'}${4 + Math.max(1, list.length)}`;
+  if (prog) k.bar(7, 4, 3 + list.length, BAR);
 
   /* ---------- Jalons et repères ---------- */
   const j = wb.sheet(X.sheetMilestones, { tab: '#8A6BBF', portrait: true });

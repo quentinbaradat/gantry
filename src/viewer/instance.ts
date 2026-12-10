@@ -81,6 +81,7 @@ function lookup(c: { host: HTMLElement }): Els {
     pinWrap: q('pinWrap'),
     gridRows: q('gridRows'),
     corner: q('corner'),
+    colHead: q('colHead'),
     split: q('split'),
     empty: q('empty'),
     lyBg: q('lyBg'),

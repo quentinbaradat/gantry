@@ -10,6 +10,8 @@ const where = (w: unknown): string => {
   if (kind === 'task') return `task ${n}`;
   if (kind === 'marker') return `marker ${n}`;
   if (kind === 'dependency') return `dependency ${n}`;
+  if (kind === 'field') return `custom field ${n}`;
+  if (kind === 'iteration') return `iteration ${n}`;
   if (kind === 'projectStart') return 'project start';
   if (kind === 'project') return 'project';
   return String(w);
@@ -51,6 +53,8 @@ const messages: Record<MessageCode, (p: Params) => string> = {
   invalidMarkers: () => 'The "markers" list is invalid.',
   invalidRange: (p) => `Invalid range: ${where(p.where)}.`,
   invalidView: () => 'The "view" block is invalid.',
+  invalidFields: () => 'The "fields" list is invalid.',
+  invalidIterations: () => 'The "iterations" list is invalid.',
 };
 
 export const en: ViewStrings = {

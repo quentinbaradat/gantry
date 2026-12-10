@@ -1,0 +1,22 @@
+{
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Corpus",
+  "start": "2026-01-05",
+  "tasks": [
+    {
+      "id": "a",
+      "name": "A",
+      "custom": {
+        "x": 3
+      }
+    }
+  ],
+  "fields": [
+    {
+      "id": "x",
+      "name": "X",
+      "type": "text"
+    }
+  ]
+}

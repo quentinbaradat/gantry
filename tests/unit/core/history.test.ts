@@ -22,6 +22,16 @@ describe('canonical', () => {
     p.tasks[0]!.name = 'x';
     expect(canonical(p)).not.toBe(c);
   });
+
+  it('ignores the saved columns and filters (view state), not the settings', () => {
+    const p = project([{ id: 'a' }]);
+    const c = canonical(p);
+    p.view.columns.push({ key: 'owner', hidden: true });
+    p.view.filters.owner = ['x'];
+    expect(canonical(p)).toBe(c);
+    p.settings.progress = false;
+    expect(canonical(p)).not.toBe(c);
+  });
 });
 
 describe('undo / redo stacks', () => {
@@ -69,5 +79,15 @@ describe('undo / redo stacks', () => {
       ['a', true, true],
       ['b', false, false],
     ]);
+  });
+
+  it('restore keeps the current columns and filters', () => {
+    const p = project([{ id: 'a' }]);
+    const old = snapshot(p);
+    p.view.columns.push({ key: 'dur', hidden: true });
+    p.tasks[0]!.name = 'changed';
+    const q = restore(p, old);
+    expect(q.tasks[0]!.name).toBe('Nouvelle tâche'); // the edit is undone
+    expect(q.view.columns).toEqual([{ key: 'dur', hidden: true }]); // the view is not
   });
 });

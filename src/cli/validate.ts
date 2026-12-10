@@ -4,7 +4,7 @@
  * Built into dist/gantt-validate.mjs (vite.cli.config.ts), one file, no dependency.
  *
  *   node gantt-validate.mjs [options] <file or glob>...
- *     --format   rewrite each valid file in canonical form (format 1 files become format 2)
+ *     --format   rewrite each valid file in canonical form (older formats become the current one)
  *     --check    fail when a valid file is not in canonical form (CI)
  *     --lang fr  messages in French (default English)
  *     --quiet    print failures only
@@ -24,7 +24,7 @@ import { type Lang, errorText, isLang, strings } from '../i18n';
 const USAGE = `gantt-validate, from Gantry ${VERSION} (MIT licence)
 Usage: gantt-validate [--format | --check] [--lang en|fr] [--quiet] <file or glob>...
 Validates plan files (.gantt.json) with the viewer's own loader (file format ${CURRENT_VERSION}).
-  --format   rewrite each valid file in canonical form (format 1 files become format ${CURRENT_VERSION})
+  --format   rewrite each valid file in canonical form (format 1 and 2 files become format ${CURRENT_VERSION})
   --check    fail when a valid file is not in canonical form
   --lang     message language: en (default) or fr
   --quiet    print failures only

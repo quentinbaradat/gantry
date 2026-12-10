@@ -1,6 +1,6 @@
 {
   "format": "gantt-planner",
-  "version": 2,
+  "version": 3,
   "name": 12,
   "start": "2026-01-05",
   "tasks": [

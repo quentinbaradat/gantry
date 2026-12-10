@@ -5,7 +5,7 @@ import type { NewId } from './ids';
 import type { Project, Task } from './model';
 
 /** Current file format version (see format.ts); also stored in the projects held in memory. */
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 /** Names given to new items, in the UI language (src/i18n `defaultNames`). */
 export interface DefaultNames {
@@ -22,10 +22,13 @@ export function blankProject(today: DayNumber, name: string): Project {
     name,
     start: today,
     description: '',
-    settings: { workingDays: false, autoPush: true, showToday: true },
+    settings: { workingDays: false, autoPush: true, showToday: true, progress: true, effort: 'none' },
     tasks: [],
     deps: [],
     markers: [],
+    fields: [],
+    iterations: [],
+    view: { columns: [], filters: {} },
   };
 }
 
@@ -41,8 +44,10 @@ export function makeTask(newId: NewId, o: Partial<Task> = {}): Task {
       start: null,
       end: null,
       progress: 0,
+      effort: null,
       color: null,
       notes: '',
+      custom: {},
       collapsed: false,
       pinned: false,
     } satisfies Task,
@@ -60,7 +65,7 @@ export interface SampleText {
   markers: Record<string, string>;
 }
 
-/** The demo project shown on first start; dates are relative to today so that today is on screen. */
+/** The demo project ("Load the example"); dates are relative to today so that today is on screen. */
 export function sampleProject(today: DayNumber, newId: NewId, text: SampleText): Project {
   const b = monday(today) - 14;
   const p = blankProject(today, text.name);

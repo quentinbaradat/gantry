@@ -62,8 +62,18 @@ export const TIER2 = 24;
 /** Pixels per day of each zoom button. */
 export const ZOOMS = { day: 36, week: 16, month: 4.4, quarter: 1.7 } as const;
 export type ZoomMode = keyof typeof ZOOMS;
+/** The built-in grid columns, in their default order. */
 export const COL_KEYS = ['wbs', 'name', 'owner', 'start', 'end', 'dur'] as const;
 export type ColKey = (typeof COL_KEYS)[number];
+/** Default column widths (px); `name` is a minimum (it takes the free space). */
+export const DEFAULT_COL_W: Readonly<Record<ColKey, number>> = {
+  wbs: 62,
+  name: 150,
+  owner: 104,
+  start: 86,
+  end: 86,
+  dur: 58,
+};
 
 export interface Row {
   t: Task;
@@ -112,8 +122,12 @@ export interface ViewState {
   pinHidden: number;
   /** Column widths; `name` is a minimum (it takes the free space). */
   colW: Record<ColKey, number>;
-  /** Grid columns not shown (the viewer's columns option and narrow layout; never `name`). */
+  /** Grid columns in display order (all of them, shown or not). */
+  colOrder: ColKey[];
+  /** Grid columns not shown (the plan's choice, the viewer's columns option and narrow layout; never `name`). */
   hiddenCols: Set<ColKey>;
+  /** Among hiddenCols, those the viewer hides only for lack of room (exports still show them). */
+  narrowCols: Set<ColKey>;
   panel: PanelState;
   /** Header lane of each marker pill. */
   lanes: Map<string, number>;
@@ -139,8 +153,10 @@ export const createViewState = (): ViewState => ({
   pinRows: [],
   pinIndex: new Map(),
   pinHidden: 0,
-  colW: { wbs: 62, name: 150, owner: 104, start: 86, end: 86, dur: 58 },
+  colW: { ...DEFAULT_COL_W },
+  colOrder: [...COL_KEYS],
   hiddenCols: new Set(),
+  narrowCols: new Set(),
   panel: { mode: null, id: null },
   lanes: new Map(),
   laneCount: 0,
@@ -189,8 +205,8 @@ export interface RenderCtx {
  * assembly carries none of it. Each function wraps or completes what render drew.
  */
 export interface EditMarkup {
-  /** A task bar w pixels wide, progress at p pixels: hit zones and handles around `body`. */
-  task(w: number, p: number, body: string): string;
+  /** A task bar w pixels wide, progress at p pixels (null: progress is not followed): hit zones and handles around `body`. */
+  task(w: number, p: number | null, body: string): string;
   milestone(body: string): string;
   summary(w: number, body: string): string;
   /** Hit zones of a marker line at x, or of a band from x to x2. */
@@ -217,3 +233,5 @@ export const barY = (r: RenderCtx, t: Task): number =>
 export const headH = (r: RenderCtx): number =>
   TIER1 + TIER2 + 1 + (r.S.laneCount ? r.S.laneCount * 19 + 5 : 0);
 export const chartW = (r: RenderCtx): number => Math.ceil((r.V.end - r.V.start) * r.S.ppd);
+/** Progress is followed in this plan (settings.progress): shown, edited, exported. */
+export const showsProgress = (r: { P: Project }): boolean => r.P.settings.progress;

@@ -9,6 +9,7 @@ import { PALETTE } from '../../../src/core/colors';
 import type { Project } from '../../../src/core/model';
 import { message } from '../../../src/i18n';
 import { fr } from '../../../src/i18n/fr';
+import { en } from '../../../src/i18n/en';
 import { MON, counterIds, project } from './helpers';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -37,14 +38,18 @@ describe('reading version 1 files saved by the original app', () => {
       expect(p.name).toBe(file.name);
       expect(p.start).toBe(day(file.start));
       expect(p.description).toBe(file.description);
-      expect(p.settings).toEqual(file.settings);
+      // what format 3 added has its defaults: progress followed, no effort, no custom values
+      expect(p.settings).toEqual({ ...file.settings, progress: true, effort: 'none' });
       expect(p.tasks).toEqual(
         file.tasks.map((t: Record<string, unknown>) => ({
           ...t,
           start: day(t.start as string),
           end: day(t.end as string),
+          effort: null,
+          custom: {},
         })),
       );
+      expect([p.fields, p.iterations, p.view]).toEqual([[], [], { columns: [], filters: {} }]);
       expect(p.deps).toEqual(file.dependencies);
       expect(p.markers).toEqual(
         file.markers.map((m: Record<string, unknown>) => ({
@@ -80,7 +85,13 @@ describe('reading version 1 files saved by the original app', () => {
     );
     expect(p.name).toBe('Sans titre');
     expect(p.start).toBe(MON); // no start: today
-    expect(p.settings).toEqual({ workingDays: true, autoPush: true, showToday: true });
+    expect(p.settings).toEqual({
+      workingDays: true,
+      autoPush: true,
+      showToday: true,
+      progress: true,
+      effort: 'none',
+    });
     expect(p.tasks[0]).toMatchObject({
       kind: 'task',
       owner: '42',
@@ -101,7 +112,7 @@ describe('reading version 1 files saved by the original app', () => {
       ['{"nope":1}', "Champ « version » manquant : ce fichier n'est pas un projet Gantt."],
       [
         '{"version":99,"tasks":[]}',
-        'Ce fichier utilise la version 99 du format, plus récente que celle prise en charge (2).',
+        'Ce fichier utilise la version 99 du format, plus récente que celle prise en charge (3).',
       ],
       ['{"version":0,"tasks":[]}', 'Version de format invalide : 0.'],
       ['{"version":1.5,"tasks":[]}', 'Version de format invalide : 1.5.'],
@@ -178,7 +189,7 @@ describe('reading version 1 files saved by the original app', () => {
       read('{"version":99,"tasks":[]}');
       expect.unreachable();
     } catch (e) {
-      expect(e).toMatchObject({ code: 'newerVersion', params: { version: 99, supported: 2 } });
+      expect(e).toMatchObject({ code: 'newerVersion', params: { version: 99, supported: 3 } });
     }
   });
 
@@ -194,14 +205,15 @@ describe('reading version 1 files saved by the original app', () => {
   });
 });
 
-describe('writing (format 2)', () => {
+describe('writing (format 3)', () => {
   const sample = () => read(text('v1', 'sample.gantt.json'));
 
-  it('a version 1 file re-saves as the expected version 2 file', () => {
-    for (const name of ['sample', 'working-days'])
-      expect(writeProject(read(text('v1', `${name}.gantt.json`)))).toBe(
-        text('v1-to-v2', `${name}.gantt.json`),
-      );
+  it('a version 1 file, and the version 2 file release 1.0.0 saved for it, re-save as the expected version 3 file', () => {
+    for (const name of ['sample', 'working-days']) {
+      const want = text('v2-to-v3', `${name}.gantt.json`);
+      expect(writeProject(read(text('v1', `${name}.gantt.json`)))).toBe(want);
+      expect(writeProject(read(text('v1-to-v2', `${name}.gantt.json`)))).toBe(want);
+    }
   });
 
   it('load -> save is idempotent and loses nothing', () => {
@@ -254,13 +266,17 @@ describe('writing (format 2)', () => {
         'start',
         'end',
         'progress',
+        'effort',
         'color',
         'notes',
+        'custom',
       ]);
-    expect(lines.slice(-6)).toEqual([
+    expect(lines.slice(-8)).toEqual([
       '  "view": {',
       '    "collapsed": ["g3"],',
-      '    "pinned": ["t21", "t312"]',
+      '    "pinned": ["t21", "t312"],',
+      '    "columns": [],',
+      '    "filters": {}',
       '  }',
       '}',
       '',
@@ -289,7 +305,7 @@ describe('writing (format 2)', () => {
     t.end! += 3;
     t.name = 'Atelier « ventes »\nsur deux lignes';
     p.tasks.find((x) => x.id === 't12')!.start = 0; // a derived value: not written
-    expect(diff(before, writeProject(p))).toEqual({ changed: 1, sizes: [56, 56] });
+    expect(diff(before, writeProject(p))).toEqual({ changed: 1, sizes: [60, 60] });
   });
 
   it('folding, pinning, renaming the project or editing a marker change one line', () => {
@@ -331,7 +347,7 @@ describe('writing (format 2)', () => {
   });
 });
 
-describe('reading version 2', () => {
+describe('reading the corpus (version 3)', () => {
   it('reads view lists and ignores unknown ids', () => {
     const p = read(text('valid', 'defaults-and-unknown-fields.gantt.json'));
     expect(p.tasks.map((t) => [t.id, t.collapsed])).toEqual([
@@ -354,7 +370,13 @@ describe('reading version 2', () => {
     expect(p.deps.map((d) => d.id)).toEqual(['d1', 'd2']);
     expect(p.markers.map((m) => m.id)).toEqual(['mk1', 'k', 'mk2']);
     expect(p.markers[0]).toMatchObject({ label: 'Repère', color: PALETTE[0], style: 'solid', end: null });
-    expect(p.settings).toEqual({ workingDays: true, autoPush: true, showToday: true });
+    expect(p.settings).toEqual({
+      workingDays: true,
+      autoPush: true,
+      showToday: true,
+      progress: true,
+      effort: 'none',
+    });
     expect(p.tasks[2]!.end).toBe(p.tasks[2]!.start); // milestone
   });
 
@@ -368,7 +390,7 @@ describe('reading version 2', () => {
     expect(refusal(text('invalid', 'format-other.gantt.json'))).toBe(
       "Ce fichier n'est pas un projet Gantt (format « other-app »).",
     );
-    expect(refusal(text('invalid', 'version-newer.gantt.json'))).toMatch(/version 3 du format, plus récente/);
+    expect(refusal(text('invalid', 'version-newer.gantt.json'))).toMatch(/version 4 du format, plus récente/);
     expect(refusal(text('invalid', 'view-pinned-not-list.gantt.json'))).toBe(
       'Le bloc « view » est invalide.',
     );
@@ -401,12 +423,12 @@ describe('gantt.schema.json agrees with the loader', () => {
   const loads = (s: string) => refusal(s) === null;
 
   it('the corpus is not empty', () => {
-    expect(files('valid').length + files('v1-to-v2').length).toBeGreaterThanOrEqual(5);
+    expect(files('valid').length + files('v2-to-v3').length).toBeGreaterThanOrEqual(5);
     expect(files('invalid').length).toBeGreaterThanOrEqual(30);
     expect(files('invalid-semantic').length).toBeGreaterThanOrEqual(10);
   });
 
-  for (const [dir, f] of [...files('valid'), ...files('v1-to-v2')])
+  for (const [dir, f] of [...files('valid'), ...files('v2-to-v3')])
     it(`accepted by both: ${dir}/${f}`, () => {
       const s = text(dir, f);
       expect(validate(JSON.parse(s)), JSON.stringify(validate.errors)).toBe(true);
@@ -432,7 +454,151 @@ describe('gantt.schema.json agrees with the loader', () => {
       expect(validate(JSON.parse(writeProject(read(text(dir, f)))))).toBe(true);
   });
 
-  it('the raw version 1 files are not version 2 files (the schema is for version 2 only)', () => {
+  it('the raw version 1 and 2 files are not version 3 files (the schema is for version 3 only)', () => {
     expect(validate(JSON.parse(text('v1', 'sample.gantt.json')))).toBe(false);
+    expect(validate(JSON.parse(text('v1-to-v2', 'sample.gantt.json')))).toBe(false);
+  });
+});
+
+describe('format 3: settings, effort, custom fields, iterations, columns and filters', () => {
+  const agile = () => read(text('valid', 'v3-agile.gantt.json'));
+
+  it('reads every new field, with its defaults', () => {
+    const p = agile();
+    expect(p.settings).toMatchObject({ progress: false, effort: 'points' });
+    expect(p.fields).toEqual([
+      { id: 'team', name: 'Équipe', type: 'list', options: ['Web', 'API'] },
+      { id: 'risk', name: 'Risque', type: 'number', options: [] },
+      { id: 'ref', name: 'Ticket', type: 'text', options: [] }, // options belong to lists only
+    ]);
+    expect(p.iterations).toEqual([
+      { id: 'pi1', name: 'PI 1', level: 'pi', start: parseIso('2026-01-05'), end: parseIso('2026-03-27') },
+      {
+        id: 's1',
+        name: 'Sprint 1',
+        level: 'sprint',
+        start: parseIso('2026-01-05'),
+        end: parseIso('2026-01-16'),
+      },
+      { id: 's2', name: '', level: 'sprint', start: parseIso('2026-01-19'), end: parseIso('2026-01-30') },
+    ]);
+    const t = (id: string) => p.tasks.find((x) => x.id === id)!;
+    expect([t('a').effort, t('b').effort, t('c').effort]).toEqual([3, 0.5, null]);
+    // values of unknown fields are dropped, null is empty
+    expect([t('a').custom, t('b').custom, t('g').custom]).toEqual([
+      { team: 'Web', risk: 2.5, ref: 'T-1' },
+      {},
+      { team: 'Web' },
+    ]);
+    // a repeated column and the columns and filters of unknown fields are dropped
+    expect(p.view).toEqual({
+      columns: [
+        { key: 'owner', hidden: true },
+        { key: 'field:team', width: 120 },
+        { key: 'dur' },
+        { key: 'effort' },
+      ],
+      filters: { 'field:team': ['Web'], owner: [], start: ['2026-01-05', 3] },
+    });
+  });
+
+  it('a version 3 file round-trips without loss, deterministically', () => {
+    const once = writeProject(agile());
+    const q = read(once);
+    expect(writeProject(q)).toBe(once);
+    expect(read(once)).toEqual(q);
+    const p = agile();
+    // only the derived values of summaries are not written (the group's effort here)
+    p.tasks.find((x) => x.id === 'g')!.effort = null;
+    expect(q).toEqual(p);
+    expect(once).toContain(
+      '"settings": {"workingDays": false, "autoPush": true, "showToday": true, "progress": false, "effort": "points"}',
+    );
+    expect(once).toContain(
+      '    {"id": "team", "name": "Équipe", "type": "list", "options": ["Web", "API"]},\n',
+    );
+    expect(once).toContain(
+      '    {"id": "pi1", "name": "PI 1", "level": "pi", "start": "2026-01-05", "end": "2026-03-27"},\n',
+    );
+    expect(once).toContain(
+      '"effort": 3, "color": null, "notes": "", "custom": {"team": "Web", "risk": 2.5, "ref": "T-1"}}',
+    );
+    expect(once).toContain(
+      '    "columns": [{"key": "owner", "hidden": true}, {"key": "field:team", "width": 120}, {"key": "dur"}, {"key": "effort"}],\n',
+    );
+    expect(once).toContain(
+      '    "filters": {"field:team": ["Web"], "owner": [], "start": ["2026-01-05", 3]}\n',
+    );
+  });
+
+  it('custom values are written in the order of the fields, whatever the order in memory', () => {
+    const p = agile();
+    p.tasks.find((x) => x.id === 'a')!.custom = { ref: 'T-1', risk: 2.5, team: 'Web' };
+    expect(writeProject(p)).toBe(writeProject(agile()));
+  });
+
+  it('a version 2 file opens as before: what version 2 ignored under the new names stays ignored', () => {
+    const p = read(
+      JSON.stringify({
+        format: 'gantt-planner',
+        version: 2,
+        settings: { progress: 'no', effort: 'hours' },
+        fields: 'junk',
+        iterations: 3,
+        tasks: [{ id: 'a', name: 'A', effort: 'x', custom: [1] }],
+        view: { collapsed: ['a'], columns: 7, filters: [] },
+      }),
+    );
+    expect(p.settings).toMatchObject({ progress: true, effort: 'none' });
+    expect([p.fields, p.iterations, p.view]).toEqual([[], [], { columns: [], filters: {} }]);
+    expect(p.tasks[0]).toMatchObject({ effort: null, custom: {}, collapsed: true });
+  });
+
+  it('refuses what is wrong in the new fields, in French and in English', () => {
+    const v3 = (o: object) => JSON.stringify({ format: 'gantt-planner', version: 3, tasks: [], ...o });
+    const both = (input: string) => {
+      try {
+        read(input);
+        return null;
+      } catch (e) {
+        return [message(fr, e as FormatError), message(en, e as FormatError)];
+      }
+    };
+    expect(both(v3({ fields: {} }))).toEqual([
+      'La liste « fields » est invalide.',
+      'The "fields" list is invalid.',
+    ]);
+    expect(both(v3({ iterations: {} }))).toEqual([
+      'La liste « iterations » est invalide.',
+      'The "iterations" list is invalid.',
+    ]);
+    expect(both(v3({ fields: [{ id: 'x', name: 'X', type: 'date' }] }))).toEqual([
+      'Valeur invalide pour « type » : champ personnalisé n° 1.',
+      'Invalid value for "type": custom field 1.',
+    ]);
+    expect(both(v3({ iterations: [{ id: 's', start: '2026-01-09', end: '2026-01-05' }] }))).toEqual([
+      'Plage invalide : itération n° 1.',
+      'Invalid range: iteration 1.',
+    ]);
+    expect(both(v3({ tasks: [{ id: 'a', name: 'A', effort: -2 }] }))).toEqual([
+      'Valeur invalide pour « effort » : tâche n° 1.',
+      'Invalid value for "effort": task 1.',
+    ]);
+    expect(
+      both(
+        v3({
+          fields: [{ id: 'n', name: 'N', type: 'number' }],
+          tasks: [{ id: 'a', name: 'A', custom: { n: '3' } }],
+        }),
+      ),
+    ).toEqual(['Valeur invalide pour « custom.n » : tâche n° 1.', 'Invalid value for "custom.n": task 1.']);
+    expect(both(v3({ settings: { effort: 'hours' } }))).toEqual([
+      'Valeur invalide pour « effort » : projet.',
+      'Invalid value for "effort": project.',
+    ]);
+    expect(both(v3({ view: { columns: [{ key: 'Owner' }] } }))).toEqual([
+      'Le bloc « view » est invalide.',
+      'The "view" block is invalid.',
+    ]);
   });
 });

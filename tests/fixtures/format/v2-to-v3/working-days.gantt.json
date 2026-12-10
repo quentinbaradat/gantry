@@ -1,0 +1,59 @@
+{
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Jours ouvrés « test »",
+  "start": "2026-11-23",
+  "description": "Ligne 1\nLigne 2",
+  "settings": {"workingDays": true, "autoPush": false, "showToday": false, "progress": true, "effort": "none"},
+  "fields": [],
+  "iterations": [],
+  "tasks": [
+    {"id": "g1", "name": "Cadrage", "kind": "group", "parent": null, "owner": "Claire Morel", "start": null, "end": null, "progress": 0, "effort": null, "color": "#4F6BC8", "notes": "", "custom": {}},
+    {"id": "t11", "name": "Recueil des besoins", "kind": "task", "parent": "g1", "owner": "Claire Morel", "start": "2026-11-23", "end": "2026-11-29", "progress": 100, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t12", "name": "Ateliers métiers", "kind": "task", "parent": "g1", "owner": "Hugo Lefèvre", "start": null, "end": null, "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t121", "name": "Atelier ventes", "kind": "task", "parent": "t12", "owner": "Hugo Lefèvre", "start": "2026-11-30", "end": "2026-12-03", "progress": 100, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t122", "name": "Atelier logistique", "kind": "task", "parent": "t12", "owner": "Inès Roche", "start": "2026-12-04", "end": "2026-12-08", "progress": 60, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t13", "name": "Note de cadrage", "kind": "task", "parent": "g1", "owner": "Claire Morel", "start": "2026-12-09", "end": "2026-12-11", "progress": 40, "effort": null, "color": "#AA3355", "notes": "Note avec \"guillemets\", <balises> & accents : éàü", "custom": {}},
+    {"id": "m1", "name": "Cadrage validé", "kind": "milestone", "parent": "g1", "owner": "Claire Morel", "start": "2026-12-11", "end": "2026-12-11", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "g2", "name": "Conception", "kind": "group", "parent": null, "owner": "Nadia Benali", "start": null, "end": null, "progress": 0, "effort": null, "color": "#2E9E8F", "notes": "", "custom": {}},
+    {"id": "t21", "name": "Maquettes UX", "kind": "task", "parent": "g2", "owner": "Nadia Benali", "start": "2026-12-14", "end": "2026-12-25", "progress": 15, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t22", "name": "Architecture technique", "kind": "task", "parent": "g2", "owner": "Paul Girard", "start": "2026-12-14", "end": "2026-12-22", "progress": 20, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t23", "name": "Spécifications détaillées", "kind": "task", "parent": "g2", "owner": "Nadia Benali", "start": "2026-12-23", "end": "2027-01-01", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "g3", "name": "Réalisation", "kind": "group", "parent": null, "owner": "Paul Girard", "start": null, "end": null, "progress": 0, "effort": null, "color": "#D2933A", "notes": "", "custom": {}},
+    {"id": "t31", "name": "API", "kind": "task", "parent": "g3", "owner": "Paul Girard", "start": null, "end": null, "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t311", "name": "Authentification", "kind": "task", "parent": "t31", "owner": "Lucas Petit", "start": "2027-01-04", "end": "2027-01-13", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t312", "name": "Catalogue produits", "kind": "task", "parent": "t31", "owner": "Paul Girard", "start": "2027-01-14", "end": "2027-01-28", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t32", "name": "Interface web", "kind": "task", "parent": "g3", "owner": "Sarah Vidal", "start": "2027-01-07", "end": "2027-02-04", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t33", "name": "Intégration continue", "kind": "task", "parent": "g3", "owner": "Lucas Petit", "start": null, "end": null, "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "g4", "name": "Recette et déploiement", "kind": "group", "parent": null, "owner": "Claire Morel", "start": null, "end": null, "progress": 0, "effort": null, "color": "#C75F7E", "notes": "", "custom": {}},
+    {"id": "t41", "name": "Tests de bout en bout", "kind": "task", "parent": "g4", "owner": "Inès Roche", "start": "2027-02-05", "end": "2027-02-14", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t42", "name": "Recette client", "kind": "task", "parent": "g4", "owner": "Claire Morel", "start": "2027-02-15", "end": "2027-02-24", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "t43", "name": "Formation des équipes", "kind": "task", "parent": "g4", "owner": "Hugo Lefèvre", "start": "2027-02-19", "end": "2027-02-25", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}},
+    {"id": "m2", "name": "Mise en production", "kind": "milestone", "parent": "g4", "owner": "Paul Girard", "start": "2027-02-26", "end": "2027-02-26", "progress": 0, "effort": null, "color": null, "notes": "", "custom": {}}
+  ],
+  "dependencies": [
+    {"id": "dt11t121", "from": "t11", "to": "t121"},
+    {"id": "dt122t13", "from": "t122", "to": "t13"},
+    {"id": "dt13m1", "from": "t13", "to": "m1"},
+    {"id": "dm1t21", "from": "m1", "to": "t21"},
+    {"id": "dm1t22", "from": "m1", "to": "t22"},
+    {"id": "dt22t23", "from": "t22", "to": "t23"},
+    {"id": "dt23t311", "from": "t23", "to": "t311"},
+    {"id": "dt311t312", "from": "t311", "to": "t312"},
+    {"id": "dt312t33", "from": "t312", "to": "t33"},
+    {"id": "dt33t41", "from": "t33", "to": "t41"},
+    {"id": "dt41t42", "from": "t41", "to": "t42"},
+    {"id": "dt42m2", "from": "t42", "to": "m2"}
+  ],
+  "markers": [
+    {"id": "mk1", "label": "Kick-off", "date": "2026-11-23", "end": null, "color": "#8A6BBF", "style": "solid"},
+    {"id": "mk2", "label": "Revue client", "date": "2027-01-04", "end": null, "color": "#CF7148", "style": "dashed"},
+    {"id": "mk3", "label": "Congés équipe", "date": "2027-01-18", "end": "2027-01-24", "color": "#667489", "style": "dotted"}
+  ],
+  "view": {
+    "collapsed": ["g1"],
+    "pinned": ["t312"],
+    "columns": [],
+    "filters": {}
+  }
+}

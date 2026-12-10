@@ -4,7 +4,7 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 
 ## Start
 
-- Open `gantt.html` in Chrome, Edge, Firefox or Safari. The first time, it shows a demo project.
+- Open `gantt.html` in Chrome, Edge, Firefox or Safari. The first time, the plan is empty. Under the empty chart: **Add a first task**, **Open a file** (or drop one on the page), and **Load the example**, a demo project to try things on. The example is also in the help (?): it asks before replacing a plan that is not empty.
 - **New project** (toolbar) starts an empty one. **Project properties** (click the project name) sets its name, start date and description.
 - The interface follows the browser's language (French or English). The language list in the toolbar changes it.
 - The theme follows the system's light or dark setting. The moon button switches it, and the choice is kept.
@@ -19,6 +19,7 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 - **Details**: double-click a bar, or select it and press Enter. The panel on the right has every field:
   - name, type, owner, dates, duration, progress, colour, notes;
   - predecessors.
+- **Progress**: each task has a progress (0 to 100 %), shown in its bar. If you do not follow it, turn off **Follow task progress** in the project properties: progress then shows nowhere (bars, panel, tooltips, exports), and the values stay in the file for when you turn it back on.
 - **Groups**:
   - the **Group** button adds one;
   - Tab indents the selected rows under the row above, Shift+Tab outdents them;
@@ -59,8 +60,12 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
 
 - **Pin a row** (P, or the pin button in the row): it stays in a band at the top while the list scrolls.
 - **Columns**:
+  - the **Columns** button in the task name's header (or a right click on the header) shows or hides each column but the task name, and changes their order: drag a row, or use its up and down buttons (Alt+Up and Alt+Down on its checkbox). **Reset** shows every column in the default order;
   - drag a column's edge to resize it, or double-click the edge to fit the content;
   - drag the line between the list and the timeline to share the width.
+
+  The columns are saved with the plan (in the file and the autosave), as the folding is: they are not an edit to undo. A hidden column hides nothing in the data: CSV and Excel exports keep every column, and print and PNG show the columns the list shows.
+
 - **Zoom**:
   - Day, Week, Month and Quarter;
   - **Fit** shows the whole project, and **Today** scrolls to today;
@@ -75,10 +80,10 @@ How to use the Gantry editor, `gantt.html`. It is one file that opens in a brows
   - in Chrome and Edge, the file is written where you choose;
   - in the other browsers, it is downloaded.
 
-  Plans are `.gantt.json` files (format 2, described by `gantt.schema.json`).
+  Plans are `.gantt.json` files (format 3, described by `gantt.schema.json`).
 
 - **Open** (Ctrl+O), or drop a `.json` file on the page.
-- Files from earlier versions (format 1) open and are saved in format 2. Earlier versions of the app cannot open format 2 files.
+- Files from earlier versions (formats 1 and 2) open and are saved in format 3. Earlier versions of the app cannot open format 3 files: they say the file is newer than they support.
 
 ## Exports and printing
 

@@ -1,6 +1,6 @@
 {
   "format": "gantt-planner",
-  "version": 2,
+  "version": 3,
   "name": "Corpus",
   "start": null,
   "tasks": [

@@ -18,6 +18,10 @@ export interface Chrome {
   gridExtras: string;
   /** Text key of the empty-plan message. */
   empty: TextKey;
+  /** Controls under the empty-plan message (the editor's ways to start). */
+  emptyActs?: string;
+  /** Controls in the task name's column header (the editor's column chooser). */
+  nameHead?: string;
   /** Elements after #app: tooltip, toasts, and the assembly's own overlays. */
   overlays: string;
   /** Text key of the status bar hint. */
@@ -33,7 +37,7 @@ ${ch.bars}
     <div id="viewport">
       <div id="scroller">
         <div id="sheet" role="table" data-i18n-aria="gridLabel" aria-describedby="cornerInfo">
-          <div id="corner" role="rowgroup"><div id="cornerInfo" aria-hidden="true"></div><div class="cols" role="row" aria-rowindex="1"><div class="hc-wbs" role="columnheader"><span data-i18n="colWbs"></span><span class="col-rs" data-col="wbs" ${RS}></span></div><div class="hc-name" role="columnheader"><span data-i18n="colName"></span><span class="col-rs" data-col="name" ${RS}></span></div><div class="hc-owner" role="columnheader"><span data-i18n="colOwner"></span><span class="col-rs" data-col="owner" ${RS}></span></div><div class="hc-start" role="columnheader"><span data-i18n="colStart"></span><span class="col-rs" data-col="start" ${RS}></span></div><div class="hc-end" role="columnheader"><span data-i18n="colEnd"></span><span class="col-rs" data-col="end" ${RS}></span></div><div class="h-dur hc-dur" role="columnheader"><span data-i18n="colDur"></span><span class="col-rs" data-col="dur" ${RS}></span></div></div></div>
+          <div id="corner" role="rowgroup"><div id="cornerInfo" aria-hidden="true"></div><div class="cols" id="colHead" role="row" aria-rowindex="1"><div class="hc-wbs" role="columnheader"><span data-i18n="colWbs"></span><span class="col-rs" data-col="wbs" ${RS}></span></div><div class="hc-name" role="columnheader"><span data-i18n="colName"></span>${ch.nameHead ?? ''}<span class="col-rs" data-col="name" ${RS}></span></div><div class="hc-owner" role="columnheader"><span data-i18n="colOwner"></span><span class="col-rs" data-col="owner" ${RS}></span></div><div class="hc-start" role="columnheader"><span data-i18n="colStart"></span><span class="col-rs" data-col="start" ${RS}></span></div><div class="hc-end" role="columnheader"><span data-i18n="colEnd"></span><span class="col-rs" data-col="end" ${RS}></span></div><div class="h-dur hc-dur" role="columnheader"><span data-i18n="colDur"></span><span class="col-rs" data-col="dur" ${RS}></span></div></div></div>
           <div id="hdrWrap" aria-hidden="true"><svg id="hdr" xmlns="http://www.w3.org/2000/svg"><g id="hBg"></g><g id="hOv"></g><g id="hPills"></g></svg></div>
           <div id="pinGrid" aria-hidden="true"><div id="pinRows"></div></div>
           <div id="pinWrap" aria-hidden="true"><svg id="pinChart" xmlns="http://www.w3.org/2000/svg"><g id="pinBg"></g><g id="pinSel"></g><g id="pinMarkers"></g><g id="pinBars"></g><g id="pinOv"></g></svg></div>
@@ -47,7 +51,7 @@ ${ch.bars}
         </div>
       </div>
       <div id="split" data-i18n-title="split"></div>
-      <div id="empty" data-i18n-html="${ch.empty}"></div>
+      <div id="empty"><div data-i18n-html="${ch.empty}"></div>${ch.emptyActs ?? ''}</div>
     </div>
     <div id="panel" role="region" aria-labelledby="panelTitle"><div id="panelHead"><span id="panelTitle"></span><button class="xbtn" id="panelClose" data-i18n-title="close" data-i18n-aria="close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="panelBody"></div></div>
   </div>

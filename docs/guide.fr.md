@@ -4,7 +4,7 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 
 ## Démarrer
 
-- Ouvrez `gantt.html` dans Chrome, Edge, Firefox ou Safari. La première fois, un projet de démonstration s'affiche.
+- Ouvrez `gantt.html` dans Chrome, Edge, Firefox ou Safari. La première fois, le planning est vide. Sous la frise vide : **Ajouter une première tâche**, **Ouvrir un fichier** (ou déposez-le sur la page), et **Charger l'exemple**, un projet de démonstration pour essayer. L'exemple est aussi dans l'aide (?) : il demande confirmation avant de remplacer un planning qui n'est pas vide.
 - **Nouveau projet** (barre d'outils) part d'un projet vide. **Propriétés du projet** (cliquez sur le nom du projet) fixe son nom, sa date de début et sa description.
 - L'interface suit la langue du navigateur (français ou anglais). La liste des langues dans la barre d'outils la change.
 - Le thème suit le réglage clair ou sombre du système. Le bouton lune le change, et ce choix est conservé.
@@ -19,6 +19,7 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 - **Détails** : double-cliquez sur une barre, ou choisissez-la et appuyez sur Entrée. Le panneau de droite a tous les champs :
   - nom, type, responsable, dates, durée, avancement, couleur, notes ;
   - prédécesseurs.
+- **Avancement** : chaque tâche a un avancement (0 à 100 %), affiché dans sa barre. Si vous ne le suivez pas, décochez **Suivre l'avancement des tâches** dans les propriétés du projet : l'avancement ne s'affiche alors nulle part (barres, panneau, infobulles, exports), et les valeurs restent dans le fichier pour le jour où vous le réactivez.
 - **Groupes** :
   - le bouton **Groupe** en ajoute un ;
   - Tab indente les lignes choisies sous la ligne du dessus, Maj+Tab les désindente ;
@@ -59,8 +60,12 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
 
 - **Épingler une ligne** (P, ou le bouton épingle de la ligne) : elle reste dans une bande en haut pendant que la liste défile.
 - **Colonnes** :
+  - le bouton **Colonnes** dans l'en-tête du nom des tâches (ou un clic droit sur l'en-tête) affiche ou masque chaque colonne sauf le nom de la tâche, et change leur ordre : glissez une ligne, ou utilisez ses boutons monter et descendre (Alt+Haut et Alt+Bas sur sa case à cocher). **Rétablir** affiche toutes les colonnes dans l'ordre par défaut ;
   - glissez le bord d'une colonne pour la redimensionner, ou double-cliquez sur le bord pour l'ajuster au contenu ;
   - glissez la ligne entre la liste et la frise pour partager la largeur.
+
+  Les colonnes sont enregistrées avec le planning (dans le fichier et la sauvegarde automatique), comme le pliage : ce n'est pas une modification à annuler. Une colonne masquée ne retire rien des données : les exports CSV et Excel gardent toutes les colonnes, et l'impression et le PNG montrent les colonnes que la liste montre.
+
 - **Zoom** :
   - Jour, Semaine, Mois et Trimestre ;
   - **Ajuster** montre tout le projet, et **Aujourd'hui** va à aujourd'hui ;
@@ -75,10 +80,10 @@ Comment utiliser l'éditeur de Gantry, `gantt.html`. C'est un seul fichier qui s
   - dans Chrome et Edge, le fichier est écrit là où vous le choisissez ;
   - dans les autres navigateurs, il est téléchargé.
 
-  Les plannings sont des fichiers `.gantt.json` (format 2, décrit par `gantt.schema.json`).
+  Les plannings sont des fichiers `.gantt.json` (format 3, décrit par `gantt.schema.json`).
 
 - **Ouvrir** (Ctrl+O), ou déposez un fichier `.json` sur la page.
-- Les fichiers des versions précédentes (format 1) s'ouvrent et sont enregistrés au format 2. Les versions précédentes de l'application n'ouvrent pas les fichiers au format 2.
+- Les fichiers des versions précédentes (formats 1 et 2) s'ouvrent et sont enregistrés au format 3. Les versions précédentes de l'application n'ouvrent pas les fichiers au format 3 : elles indiquent que le fichier est plus récent que ce qu'elles prennent en charge.
 
 ## Exports et impression
 

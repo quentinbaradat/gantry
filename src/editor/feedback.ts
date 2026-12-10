@@ -198,7 +198,7 @@ export function paintBar(c: EditorCtx, id: string, s: number, e: number, prog?: 
     if (!ms) {
       const w = barW(c, s, e);
       if (+g.getAttribute('data-w')! !== w || prog != null) {
-        g.innerHTML = barInner(c, t, w, prog ?? t.progress);
+        g.innerHTML = barInner(c, t, w, prog ?? (c.P.settings.progress ? t.progress : 0));
         g.setAttribute('data-w', String(w));
         g.classList.toggle('short', !isSummary(c.idx, t) && w < 26);
       }

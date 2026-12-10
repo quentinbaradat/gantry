@@ -12,6 +12,7 @@ import type { Project } from '../core/model';
 import { isSummary, projectExtent } from '../core/project-index';
 import { clamp } from '../core/text';
 import { type Lang, browserLang, isLang, langFromTag } from '../i18n';
+import { readColumns } from './columns';
 import { buildExportSVG } from '../render/export-svg';
 import {
   COL_KEYS,
@@ -140,27 +141,39 @@ const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 export const COLUMN_DROP_ORDER: readonly ColKey[] = ['dur', 'wbs', 'end', 'owner', 'start'];
 
 /**
- * The viewer's default grid: the task names in full (up to about a third of the width),
- * then the other columns at their content width while the grid stays within 60% of the
- * container (and leaves the chart at least 220 px); what does not fit is hidden, in
- * COLUMN_DROP_ORDER. `columns` fixes the set instead; `gridWidth` the width.
+ * The viewer's default grid: the plan's columns (its saved view: order, hidden columns,
+ * widths), the task names in full (up to about a third of the width), then the other
+ * columns at their saved or content width while the grid stays within 60% of the container
+ * (and leaves the chart at least 220 px); what does not fit is hidden, in
+ * COLUMN_DROP_ORDER. `columns` fixes the set instead (in the plan's order); `gridWidth` the
+ * width.
  */
 function layoutColumns(c: Ctx, columns: readonly ColKey[] | undefined, gridWidth: number | undefined): void {
   const { S } = c;
   const W = c.host.clientWidth || innerWidth;
   const maxGrid = gridWidth ?? Math.max(160, Math.round(Math.min(W * 0.6, W - 220)));
+  const plan = readColumns(c.P.view.columns);
   const nat = {} as Record<ColKey, number>;
-  for (const k of COL_KEYS) nat[k] = Math.max(COL_MIN[k], colContentW(c, k, true));
-  nat.owner = Math.min(nat.owner, 180);
+  for (const k of COL_KEYS) {
+    const w = plan.widths[k];
+    nat[k] =
+      w != null ? clamp(Math.round(w), COL_MIN[k], 2400) : Math.max(COL_MIN[k], colContentW(c, k, true));
+  }
+  if (plan.widths.owner == null) nat.owner = Math.min(nat.owner, 180);
   const nameW = Math.min(nat.name, Math.max(160, Math.round(W * 0.38)));
-  let shown: ColKey[] = columns ? COL_KEYS.filter((k) => k === 'name' || columns.includes(k)) : [...COL_KEYS];
+  const chosen = plan.order.filter(
+    (k) => k === 'name' || (columns ? columns.includes(k) : !plan.hidden.has(k)),
+  );
+  let shown = chosen;
   const others = () => shown.reduce((a, k) => a + (k === 'name' ? 0 : nat[k]), 0);
   if (!columns)
     for (const k of COLUMN_DROP_ORDER) {
       if (others() + nameW + 1 <= maxGrid) break;
       shown = shown.filter((x) => x !== k);
     }
+  S.colOrder = plan.order;
   S.hiddenCols = new Set(COL_KEYS.filter((k) => !shown.includes(k)));
+  S.narrowCols = new Set(chosen.filter((k) => !shown.includes(k)));
   for (const k of shown) if (k !== 'name') S.colW[k] = nat[k];
   S.gw = gridWidth ?? Math.min(others() + nameW + 1, maxGrid);
   S.colW.name = Math.max(COL_MIN.name, S.gw - 1 - others());

@@ -3,6 +3,7 @@
  * link, marker, draw, lasso and reorder. Each keeps its data in its closure; the document
  * changes once, on drop, through mutate().
  */
+import { colLeft } from '../viewer/columns';
 import type { MoveTarget } from '../core/commands';
 import { monday, nearestMonday } from '../core/dates';
 import type { Task } from '../core/model';
@@ -61,7 +62,7 @@ export function startBarDrag(c: EditorCtx, id: string, z: string, e: PointerEven
   if (!t) return;
   if (z === 'dep') return startDepDrag(c, t, e);
   pressSelect(c, id, e);
-  if (z === 'prog') startProgressDrag(c, t, e);
+  if (z === 'prog' && c.P.settings.progress) startProgressDrag(c, t, e);
   else if (z === 'l' || z === 'r') startResize(c, t, z, e);
   else if ((e.ctrlKey || e.metaKey) && !fromPin)
     startReorder(c, id, e, c.els.chart, {
@@ -656,7 +657,7 @@ export function startReorder(
         else {
           line.style.display = 'block';
           line.style.top = lineRow * ROW - 1 + 'px';
-          line.style.left = S.colW.wbs + lvl * 16 + 'px';
+          line.style.left = colLeft(S, 'name') + lvl * 16 + 'px';
           band.style.display = 'none';
         }
         let l = els.lyOver.querySelector('.drop-l');

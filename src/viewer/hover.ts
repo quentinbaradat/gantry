@@ -26,7 +26,7 @@ function tipHTML(c: Ctx, t: Task): string {
     v === '' || v == null ? '' : `<tr><td>${k}</td><td>${esc(v)}</td></tr>`;
   const ms = t.kind === 'milestone',
     T = c.t;
-  return `<b>${esc(t.name)}</b><table>${ms ? row(T.tipDate, T.date(t.start)) : row(T.fieldStart, T.date(t.start)) + row(T.fieldEnd, T.date(t.end)) + row(T.fieldDuration, T.daysLong(durationOf(c.P.settings, t, t.start, t.end), c.P.settings.workingDays))}${ms ? '' : row(T.fieldProgress, T.percent(t.progress))}${row(T.fieldOwner, t.owner)}</table>`;
+  return `<b>${esc(t.name)}</b><table>${ms ? row(T.tipDate, T.date(t.start)) : row(T.fieldStart, T.date(t.start)) + row(T.fieldEnd, T.date(t.end)) + row(T.fieldDuration, T.daysLong(durationOf(c.P.settings, t, t.start, t.end), c.P.settings.workingDays))}${ms || !c.P.settings.progress ? '' : row(T.fieldProgress, T.percent(t.progress))}${row(T.fieldOwner, t.owner)}</table>`;
 }
 
 /** Places the tooltip next to the pointer (client coordinates), inside the instance. */

@@ -46,8 +46,7 @@ export const frEdit = {
   bPin: 'Épingler / détacher la ligne (P)',
   bPush: 'Décalage auto',
   bPushTitle: 'Décaler automatiquement les successeurs quand un prédécesseur bouge',
-  emptyEditor:
-    '<strong>Votre planning est vide</strong>Dessinez une barre sur la frise, ou cliquez sur « Ajouter une tâche ».',
+  emptyEditor: '<strong>Votre planning est vide</strong>Dessinez une barre sur la frise, ou commencez ici :',
   hintEditor:
     'Glisser sur la frise : créer  ·  Maj+glisser dans le vide : lasso  ·  Alt : aligner sur la semaine  ·  Maj : aimanter aux bords  ·  Ctrl+glisser une barre : réordonner  ·  Échap : annuler',
   dropFile: "Déposez le fichier .json pour l'ouvrir",
@@ -60,6 +59,7 @@ export const frEdit = {
   calendar: 'Calendrier',
   editToolbar: "Outils d'édition",
   summaryHint: "Les dates et l'avancement sont calculés à partir des sous-tâches.",
+  summaryHintNoProgress: 'Les dates sont calculées à partir des sous-tâches.',
   removePred: 'Retirer',
   addPred: '+ Ajouter un prédécesseur…',
   projectName: 'Nom du projet',
@@ -68,6 +68,26 @@ export const frEdit = {
   description: 'Description',
   workingDays: 'Durées en jours ouvrés (lundi à vendredi)',
   autoPush: 'Décaler automatiquement les successeurs',
+  followProgress: "Suivre l'avancement des tâches",
+  /* --- Empty start, example --- */
+  emptyAdd: 'Ajouter une première tâche',
+  emptyOpen: 'Ouvrir un fichier',
+  emptyDrop: 'ou déposez-le ici',
+  loadExample: "Charger l'exemple",
+  exampleTitle: "Charger l'exemple",
+  exampleBody: (nameHtml: string) =>
+    `Le projet <b>${nameHtml}</b> sera remplacé par le projet d'exemple. Les modifications non enregistrées seront perdues.`,
+  exampleReplace: 'Remplacer',
+  /* --- Column chooser --- */
+  bColumns: 'Colonnes',
+  columnsTitle: 'Choisir et ordonner les colonnes',
+  columnsHint: 'Glissez une ligne pour changer l’ordre.',
+  columnsReset: 'Rétablir',
+  columnsResetTitle: 'Toutes les colonnes, dans l’ordre par défaut',
+  columnUp: (name: string) => `Monter « ${name} »`,
+  columnDown: (name: string) => `Descendre « ${name} »`,
+  columnAlways: 'toujours affichée',
+  helpBarNoProgress: 'Déplacer (bords : début / fin, point : lien)',
   projectStats: (a: string, b: string, n: number, d: number) => `Du ${a} au ${b}, ${n} éléments, ${d} liens.`,
   markers: 'Repères',
   showToday: "Afficher la ligne « Aujourd'hui »",
@@ -203,6 +223,7 @@ export const frEdit = {
     planningTitle: (mode: 'day' | 'week' | 'month', a: string, b: string, stamp: string) =>
       `Planning ${mode === 'day' ? 'jour par jour' : mode === 'week' ? 'par semaine' : 'par mois'} · du ${a} au ${b} · ${stamp}`,
     legend: 'Couleur pleine : réalisé  ·  couleur claire : reste à faire  ·  ◆ jalon',
+    legendNoProgress: 'Cellules colorées : les dates de la tâche  ·  ◆ jalon',
     planningHeads: (working: boolean) => [
       'N°',
       'Tâche',

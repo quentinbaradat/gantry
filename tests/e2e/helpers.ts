@@ -58,9 +58,20 @@ export async function fresh(browser: Browser, opts: { tz?: string; init?: string
   collectConsole(page, test.info());
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(GANTT_URL); await page.waitForTimeout(200);
+  await startFromSample(page);
   await page.evaluate(() => { (document.querySelector('#zoomSeg [data-z=week]') as HTMLElement).click(); });
   await page.waitForTimeout(80);
   return { ctx, page, url: page.url() };
+}
+
+/**
+ * Since 1.1.0 the editor starts on an empty plan; the checks start from the example project,
+ * which "Load the example" opens. Loaded only when the editor started empty (an autosave or
+ * a given project is kept), and only in builds that have the empty start (GANTT_URL may be
+ * an earlier release, which opened the example on its own).
+ */
+export async function startFromSample(page: Page): Promise<void> {
+  await page.evaluate(() => { if (ganttApp.loadSample && ganttApp.startedEmpty) ganttApp.loadSample(); });
 }
 
 export const task = (page: Page, id: string) => page.evaluate((i) => { const t = ganttApp.project.tasks.find((x: any) => x.id === i); return t ? { start: t.start, end: t.end, progress: t.progress, parent: t.parent, kind: t.kind } : null; }, id) as Promise<any>;

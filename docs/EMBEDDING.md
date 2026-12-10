@@ -49,7 +49,9 @@ A plan can also be written in the page, for sites that cannot serve JSON files:
 
 - **While loading**: a placeholder with the height reserved (no jump when the plan arrives).
 - **The plan**: by default as tall as its rows, up to `max-height` (70% of the window), then it scrolls inside. It takes the width of its container and follows it (container queries: a 340 px column gets the narrow layout, whatever the window).
-- **Narrow columns**: below 720 px the toolbar wraps onto more rows, so every action stays on screen down to 320 px. The task-name column is sized to the longest name, up to about a third of the width. The grid takes at most 60% of the width (and leaves the chart 220 px), and the other columns give way when they do not fit, in this order: duration, number, end, owner, start. The layout follows a change of width until the reader resizes a column.
+- **The plan's columns**: the viewer shows the columns as the plan was saved (the editor's **Columns** chooser: order, hidden columns, widths). `data-columns` overrides which columns show; they keep the plan's order.
+- **Narrow columns**: below 720 px the toolbar wraps onto more rows, so every action stays on screen down to 320 px. The task-name column is sized to the longest name, up to about a third of the width. The grid takes at most 60% of the width (and leaves the chart 220 px), and the other shown columns give way when they do not fit, in this order: duration, number, end, owner, start (a column the plan hides stays hidden at any width). The layout follows a change of width until the reader resizes a column. Printing and the PNG export show the plan's columns, also those a narrow viewer leaves out.
+- **Progress**: a plan saved with progress not followed (the editor's project properties) shows no progress: plain bars, no progress in the details or the tooltips.
 - **Errors**, in the page's language, in place of the plan: file not found, network error (or another server refusing with CORS), HTTP error, not JSON, not a valid plan (with the loader's reason: a dependency loop, a missing parent…), a plan saved by a newer version ("the site's viewer needs to be updated"), an address refused (see [Security](#security)). The same text goes to the console as a warning. Nothing is thrown at the page.
 - **Full screen**: the button at the right of the toolbar (Fullscreen API; where the browser refuses it, the viewer covers the window instead). Escape leaves it.
 - **Printing**: each viewer prints its whole plan, light whatever the theme, as images split by rows to fit the page width, not the part scrolled into view.
@@ -75,14 +77,14 @@ Each option is a `data-*` attribute and a property of the object given to `mount
 | `data-zoom`       | `zoom`      | `day`, `week`, `month`, `quarter`, `fit`                                                                       | `week`                                           |
 | `data-grid`       | `grid`      | `true`, `false`                                                                                                | `true`                                           |
 | `data-grid-width` | `gridWidth` | pixels, 100 to 2400                                                                                            | sized to the names (see Narrow columns)          |
-| `data-columns`    | `columns`   | a list of `no`, `name`, `owner`, `start`, `end`, `duration` (comma or space separated; an array in the object) | those that fit (see Narrow columns)              |
+| `data-columns`    | `columns`   | a list of `no`, `name`, `owner`, `start`, `end`, `duration` (comma or space separated; an array in the object) | the plan's columns that fit (see Narrow columns) |
 | `data-collapsed`  | `collapsed` | `file` (as saved), `all`, `none`                                                                               | `file`                                           |
 | `data-toolbar`    | `toolbar`   | `true`, `false`                                                                                                | `true`                                           |
 | `data-png`        | `png`       | `true`, `false` (the PNG export button)                                                                        | `true`                                           |
 | `data-download`   | `download`  | `true`, `false` (a link to the JSON file; needs `src`)                                                         | `false`                                          |
 | `data-remember`   | `remember`  | `true`, `false` (the view memory above)                                                                        | `true`                                           |
 
-Booleans also accept `yes`/`no`, `on`/`off`, `1`/`0`, and an empty attribute for true. `data-columns` always shows the task name, keeps the grid's order whatever the order given (`data-columns="end, owner"` shows Task, Owner, End), and is ignored with a warning when it names an unknown column.
+Booleans also accept `yes`/`no`, `on`/`off`, `1`/`0`, and an empty attribute for true. `data-columns` always shows the task name, keeps the plan's column order whatever the order given (`data-columns="end, owner"` shows Task, Owner, End when the plan has the default order), shows a column even if the plan hides it, and is ignored with a warning when it names an unknown column.
 
 ### JavaScript API
 
@@ -231,14 +233,14 @@ node scripts/serve.mjs 8000 /=integrations/mkdocs/example/site
 
 ## Authoring workflow
 
-1. Open the plan file in the editor (`gantt.html`, from disk), edit, save over the same file (Ctrl+S). The editor writes format 2 in canonical form: one task per line, stable key order, so a change is a small diff.
+1. Open the plan file in the editor (`gantt.html`, from disk), edit, save over the same file (Ctrl+S). The editor writes format 3 in canonical form: one task per line, stable key order, so a change is a small diff.
 2. Check it, and commit:
 
    ```sh
    node gantt-validate.mjs 'docs/plans/**/*.gantt.json'
    ```
 
-   It uses the viewer's own loader, so it also catches what the schema cannot (dependency loops, unknown tasks, a parent that is a milestone, dates in the wrong order). Each failure names its file and reason; the exit code is 1. Options: `--format` rewrites valid files in canonical form (format 1 files become format 2), `--check` fails when a valid file is not canonical, `--lang fr`, `--quiet`. Globs: `*`, `?`, and `**` across folders (quote them so the shell leaves them).
+   It uses the viewer's own loader, so it also catches what the schema cannot (dependency loops, unknown tasks, a parent that is a milestone, dates in the wrong order). Each failure names its file and reason; the exit code is 1. Options: `--format` rewrites valid files in canonical form (format 1 and 2 files become format 3), `--check` fails when a valid file is not canonical, `--lang fr`, `--quiet`. Globs: `*`, `?`, and `**` across folders (quote them so the shell leaves them).
 
 3. In CI (GitHub Actions; the command is what `tests/e2e/embed.spec.ts` and the repository's own `mkdocs` job run, the workflow itself was not run here):
 

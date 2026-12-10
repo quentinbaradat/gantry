@@ -14,6 +14,8 @@ import { swatchesHTML } from './popups';
 
 const q = <E extends HTMLElement = HTMLElement>(c: EditorCtx, sel: string) => c.host.querySelector<E>(sel);
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+/** The project settings with a checkbox in the project panel. */
+type ProjectFlag = 'workingDays' | 'autoPush' | 'progress';
 
 const dateField = (c: EditorCtx, f: string, label: string, dis: boolean) =>
   `<div class="f"><label>${label}</label><div class="datew"><input type="text" data-f="${f}" placeholder="${c.t.datePlaceholder}" ${dis ? 'disabled' : ''}>${dis ? '' : `<button type="button" data-pick="${f}" title="${c.t.calendar}" data-ic="cal"></button><input type="date" tabindex="-1" data-date="${f}">`}</div></div>`;
@@ -37,7 +39,8 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
   }
   const sum = isSummary(idx, t),
     ms = t.kind === 'milestone';
-  buildOnce(c, `task:${t.id}:${sum}:${ms}`, () => {
+  const prog = P.settings.progress;
+  buildOnce(c, `task:${t.id}:${sum}:${ms}:${prog}`, () => {
     els.panelTitle.textContent =
       t.kind === 'group' ? T.kindGroup : ms ? T.kindMilestone : sum ? T.kindSummaryLong : T.kindTask;
     els.panelBody.innerHTML = `
@@ -48,12 +51,14 @@ function fillTaskPanel(c: EditorCtx, id: string | null): void {
       ${
         ms
           ? ''
-          : `<div class="f"><label id="durLabel">${T.fieldDuration}</label><input type="number" min="0" data-f="dur" ${sum ? 'disabled' : ''}></div>
-      <div class="f"><label>${T.fieldProgress}</label><div class="range"><input type="range" min="0" max="100" step="5" data-f="progress" ${sum ? 'disabled' : ''}><output id="progOut"></output></div></div>`
+          : `<div class="f"><label id="durLabel">${T.fieldDuration}</label><input type="number" min="0" data-f="dur" ${sum ? 'disabled' : ''}></div>` +
+            (prog
+              ? `<div class="f"><label>${T.fieldProgress}</label><div class="range"><input type="range" min="0" max="100" step="5" data-f="progress" ${sum ? 'disabled' : ''}><output id="progOut"></output></div></div>`
+              : '')
       }
       <div class="f"><span class="flabel">${T.fieldColor}</span><div id="colorBox"></div></div>
       <div class="f"><label>${T.fieldNotes}</label><textarea data-f="notes"></textarea></div>
-      ${sum ? `<p class="hint">${T.summaryHint}</p>` : `<div class="f"><span class="flabel">${T.fieldPreds}</span><div class="chips" id="predList"></div><select id="predAdd"></select></div>`}`;
+      ${sum ? `<p class="hint">${prog ? T.summaryHint : T.summaryHintNoProgress}</p>` : `<div class="f"><span class="flabel">${T.fieldPreds}</span><div class="chips" id="predList"></div><select id="predAdd"></select></div>`}`;
   });
   const sv = (k: string, v: unknown) => setIn(c, 'data-f', k, v);
   sv('name', t.name);
@@ -110,19 +115,20 @@ function fillProjectPanel(c: EditorCtx): void {
   buildOnce(c, 'project', () => {
     els.panelTitle.textContent = T.projectProps;
     els.panelBody.innerHTML = `
-      <div class="f"><label>${T.projectName}</label><input type="text" data-p="name"></div>
+      <div class="f"><label>${T.projectName}</label><input type="text" data-p="name" placeholder="${T.untitled}"></div>
       <div class="f"><label>${T.projectStart}</label><div class="datew"><input type="text" data-p="start" placeholder="${T.datePlaceholder}"><button type="button" data-pickp="start" title="${T.calendar}" data-ic="cal"></button><input type="date" tabindex="-1" data-datep="start"></div></div>
       <label class="chk"><input type="checkbox" id="pShift"> ${T.projectShift}</label>
       <div class="f"><label>${T.description}</label><textarea data-p="description"></textarea></div>
       <label class="chk"><input type="checkbox" data-s="workingDays"> ${T.workingDays}</label>
       <label class="chk"><input type="checkbox" data-s="autoPush"> ${T.autoPush}</label>
+      <label class="chk"><input type="checkbox" data-s="progress"> ${T.followProgress}</label>
       <p class="hint" id="pStats"></p>`;
   });
   setIn(c, 'data-p', 'name', P.name);
   setIn(c, 'data-p', 'start', T.date(P.start));
   setIn(c, 'data-p', 'description', P.description);
   for (const cb of els.panelBody.querySelectorAll<HTMLInputElement>('[data-s]'))
-    cb.checked = !!P.settings[cb.dataset.s as 'workingDays' | 'autoPush'];
+    cb.checked = !!P.settings[cb.dataset.s as ProjectFlag];
   const e = projectExtent(P);
   q(c, '#pStats')!.textContent = e.hasTasks
     ? T.projectStats(T.date(e.taskMin), T.date(e.taskMax), P.tasks.length, P.deps.length)
@@ -258,7 +264,7 @@ export function installEditPanels(c: EditorCtx): void {
       });
     }
     if (ds.s) {
-      const k = ds.s as 'workingDays' | 'autoPush',
+      const k = ds.s as ProjectFlag,
         v = el.checked;
       return void mutate(c, () => {
         c.P.settings[k] = v;

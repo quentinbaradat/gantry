@@ -17,7 +17,7 @@ test.skip(!!process.env.GANTT_URL, 'format 2 compatibility checks apply to the c
 test('Format 1 compatibility', async ({ browser }) => {
   const { ok, eq } = checks();
 
-  // 1. A format 1 file saved by the original app opens, and re-saves as format 2
+  // 1. A format 1 file saved by the original app opens, and re-saves as format 3
   const { ctx, page } = await fresh(browser, { init: SAVE_STUB });
   await page.setInputFiles('#fileInput', join(FIX, 'format', 'v1', 'sample.gantt.json'));
   await page.waitForTimeout(200);
@@ -28,8 +28,8 @@ test('Format 1 compatibility', async ({ browser }) => {
   await page.keyboard.press('Control+s');
   await page.waitForTimeout(150);
   const saved = (await page.evaluate(() => window.__writes.at(-1))) as string;
-  eq(JSON.parse(saved).version, 2, 'format 1 file re-saves as format 2');
-  eq(saved, fixture('format', 'v1-to-v2', 'sample.gantt.json'), 'format 2 output is the expected file, byte for byte');
+  eq(JSON.parse(saved).version, 3, 'format 1 file re-saves as format 3');
+  eq(saved, fixture('format', 'v2-to-v3', 'sample.gantt.json'), 'format 3 output is the expected file, byte for byte');
   await ctx.close();
 
   // 2. An autosave left by the original app (key gantt.autosave.v1, unsaved changes) is restored
@@ -49,11 +49,42 @@ test('Format 1 compatibility', async ({ browser }) => {
   eq(await p2.evaluate(() => [ganttApp.view.start, ganttApp.view.end, document.querySelector('#scroller')!.scrollLeft]), [ui.vs, ui.ve, ui.sl], 'restored format 1 autosave keeps the view');
   eq(await p2.evaluate(rowIds('#pinRows')), ['t312'], 'restored format 1 autosave keeps the pins');
   await p2.evaluate(() => ganttApp.flushAutosave());
-  const keys = await p2.evaluate(() => ({ v1: localStorage.getItem('gantt.autosave.v1'), v2: localStorage.getItem('gantt.autosave.v2') }));
+  const keys = await p2.evaluate(() => ({ v1: localStorage.getItem('gantt.autosave.v1'), v3: localStorage.getItem('gantt.autosave.v3') }));
   eq(keys.v1, v1Autosave, 'the format 1 autosave is left for the original app');
-  eq(keys.v2 && JSON.parse(JSON.parse(keys.v2).doc).version, 2, 'the new autosave is format 2, under its own key');
+  eq(keys.v3 && JSON.parse(JSON.parse(keys.v3).doc).version, 3, 'the new autosave is format 3, under its own key');
   await p2.reload();
   await p2.waitForTimeout(300);
-  ok(await p2.evaluate(() => ganttApp.project.name === 'Modifié sans enregistrer' && ganttApp.isDirty()), 'format 2 autosave restores after a reload');
+  ok(await p2.evaluate(() => ganttApp.project.name === 'Modifié sans enregistrer' && ganttApp.isDirty()), 'format 3 autosave restores after a reload');
+  await ctx2.close();
+});
+
+test('Format 2 compatibility (release 1.0)', async ({ browser }) => {
+  const { ok, eq } = checks();
+
+  // 1. A format 2 file saved by release 1.0 opens, and re-saves as format 3
+  const { ctx, page } = await fresh(browser, { init: SAVE_STUB });
+  await page.setInputFiles('#fileInput', join(FIX, 'format', 'v1-to-v2', 'working-days.gantt.json'));
+  await page.waitForTimeout(200);
+  eq(await page.evaluate(() => [ganttApp.project.name, ganttApp.project.tasks.length, ganttApp.project.settings.progress]), ['Jours ouvrés « test »', 22, true], 'format 2 file opens, progress followed');
+  ok(await page.evaluate(() => !ganttApp.isDirty()), 'not dirty after opening a format 2 file');
+  await page.keyboard.press('Control+s');
+  await page.waitForTimeout(150);
+  const saved = (await page.evaluate(() => window.__writes.at(-1))) as string;
+  eq(saved, fixture('format', 'v2-to-v3', 'working-days.gantt.json'), 'format 3 output is the expected file, byte for byte');
+  await ctx.close();
+
+  // 2. A release 1.0 autosave (key gantt.autosave.v2) is restored; it is left as it was, for release 1.0
+  const v2doc = fixture('format', 'v1-to-v2', 'sample.gantt.json');
+  const v2Autosave = JSON.stringify({ doc: v2doc, dirty: true, fileName: 'portail.gantt.json', ui: {} });
+  const ctx2 = await browser.newContext({ viewport: { width: 1500, height: 860 }, colorScheme: 'light', timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+  await ctx2.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('gantt.autosave.v2', v); } }, v2Autosave);
+  const p2 = await ctx2.newPage();
+  await p2.goto(GANTT_URL);
+  await p2.waitForTimeout(300);
+  eq(await p2.evaluate(() => [ganttApp.startedEmpty, ganttApp.project.tasks.length, ganttApp.state.fileName, ganttApp.isDirty()]), [false, 22, 'portail.gantt.json', true], 'format 2 autosave is restored, with its file name and unsaved state');
+  await p2.evaluate(() => ganttApp.flushAutosave());
+  const keys = await p2.evaluate(() => ({ v2: localStorage.getItem('gantt.autosave.v2'), v3: localStorage.getItem('gantt.autosave.v3') }));
+  eq(keys.v2, v2Autosave, 'the release 1.0 autosave is left as it was');
+  eq(keys.v3 && JSON.parse(JSON.parse(keys.v3).doc).version, 3, 'the new autosave is format 3, under its own key');
   await ctx2.close();
 });

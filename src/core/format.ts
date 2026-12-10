@@ -7,18 +7,39 @@
  * validate and build the in-memory Project. Unknown fields are ignored at every level.
  * Problems are FormatError (code + params; src/i18n gives the text in the UI language).
  *
- * Version 2 (current) differs from version 1 in two ways:
+ * Version 2 differs from version 1 in two ways:
  * - folding and pinning are view state: they moved from each task (`collapsed`,
  *   `pinned`) to a `view` block of id lists;
  * - the dates and progress of summaries (groups, tasks with children) are derived, so
  *   they are written as null / 0; editing a task changes one line of the file.
- * The JSON Schema of version 2 is gantt.schema.json (shipped next to the app).
+ * Version 3 (current) adds, all optional with defaults that give the version 2 plan:
+ * - settings `progress` (progress is followed) and `effort` (its unit: none, points, days);
+ * - per task `effort` (a number or null) and `custom` (values of the custom fields);
+ * - `fields` (custom fields) and `iterations` (planning increments and sprints);
+ * - in `view`: `columns` (grid columns: order, hidden, width) and `filters`.
+ * The JSON Schema of version 3 is gantt.schema.json (shipped next to the app).
  */
 import { HEX, PALETTE } from './colors';
 import { iso, parseIso, type DayNumber } from './dates';
 import type { NewId } from './ids';
 import { where as at, type MessageCode, type Params, type Problem } from './messages';
-import type { Dependency, Marker, MarkerStyle, Project, Task, TaskKind } from './model';
+import {
+  EFFORT_UNITS,
+  FIELD_TYPES,
+  ITERATION_LEVELS,
+  type ColumnView,
+  type CustomField,
+  type Dependency,
+  type EffortUnit,
+  type FieldType,
+  type Iteration,
+  type IterationLevel,
+  type Marker,
+  type MarkerStyle,
+  type Project,
+  type Task,
+  type TaskKind,
+} from './model';
 import { FORMAT_VERSION } from './project';
 import { clamp } from './text';
 
@@ -53,6 +74,8 @@ export interface ReadContext {
 }
 
 const KINDS: readonly TaskKind[] = ['task', 'group', 'milestone'];
+/** A column key in `view`: a built-in column ('owner'…) or 'field:<custom field id>'. */
+const COLUMN_KEY = /^(?:[a-z][a-zA-Z0-9]*|field:.+)$/s;
 const STYLES: readonly MarkerStyle[] = ['solid', 'dashed', 'dotted'];
 
 type Obj = Record<string, unknown>;
@@ -133,8 +156,40 @@ function v1ToV2(o: Obj): Obj {
   };
 }
 
+/**
+ * Version 2 -> 3. Every new field has a default that gives the version 2 plan, so this only
+ * removes what a version 2 reader ignored under the new names (a version 2 file opens the
+ * same way as before, whatever it holds besides).
+ */
+function v2ToV3(o: Obj): Obj {
+  const out: Obj = { ...o, version: 3 };
+  delete out.fields;
+  delete out.iterations;
+  if (isObj(o.settings) && !Array.isArray(o.settings)) {
+    const s = { ...o.settings };
+    delete s.progress;
+    delete s.effort;
+    out.settings = s;
+  }
+  if (Array.isArray(o.tasks))
+    out.tasks = o.tasks.map((t: unknown) => {
+      if (!isObj(t)) return t;
+      const r = { ...t };
+      delete r.effort;
+      delete r.custom;
+      return r;
+    });
+  if (isObj(o.view) && !Array.isArray(o.view)) {
+    const v = { ...o.view };
+    delete v.columns;
+    delete v.filters;
+    out.view = v;
+  }
+  return out;
+}
+
 /** MIGRATIONS[v] turns a version v object into a version v + 1 object. */
-const MIGRATIONS: Record<number, (o: Obj) => Obj> = { 1: v1ToV2 };
+const MIGRATIONS: Record<number, (o: Obj) => Obj> = { 1: v1ToV2, 2: v2ToV3 };
 
 /* --- Reading ---------------------------------------------------------- */
 
@@ -173,6 +228,23 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
     if (val === undefined) return dflt;
     return typeof val === 'string' ? val : fail('invalidField', { field, where });
   };
+  const rawF = or(o.fields, []);
+  if (!Array.isArray(rawF)) return fail('invalidFields');
+  const fieldIds = new Set<string>();
+  const fields = rawF.map((f: unknown, i): CustomField => {
+    const where = at.field(i);
+    if (!isObj(f)) return fail('invalidElement', { where });
+    if (typeof f.id !== 'string' || !f.id) return fail('missingId', { where });
+    if (fieldIds.has(f.id)) fail('duplicateId', { id: f.id });
+    fieldIds.add(f.id);
+    if (typeof f.name !== 'string') return fail('missingName', { where });
+    const type = f.type as FieldType;
+    if (!FIELD_TYPES.includes(type)) fail('invalidField', { field: 'type', where });
+    const opts = or(f.options, []);
+    if (!Array.isArray(opts) || !opts.every((x) => typeof x === 'string'))
+      fail('invalidField', { field: 'options', where });
+    return { id: f.id, name: f.name, type, options: type === 'list' ? [...(opts as string[])] : [] };
+  });
   const ids = new Set<string>();
   const tasks = (o.tasks as unknown[]).map((t, i): Task => {
     const where = at.task(i);
@@ -195,6 +267,20 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
     const color = or(t.color, null);
     if (color !== null && !(typeof color === 'string' && HEX.test(color)))
       fail('invalidField', { field: 'color', where });
+    const effort = or(t.effort, null);
+    if (effort !== null && !(typeof effort === 'number' && Number.isFinite(effort) && effort >= 0))
+      fail('invalidField', { field: 'effort', where });
+    const cu = or(t.custom, {});
+    if (!isObj(cu) || Array.isArray(cu)) return fail('invalidField', { field: 'custom', where });
+    // values of unknown fields are dropped; null is an empty value
+    const custom: Record<string, string | number> = {};
+    for (const f of fields) {
+      const val = cu[f.id];
+      if (val == null) continue;
+      if (f.type === 'number' ? !(typeof val === 'number' && Number.isFinite(val)) : typeof val !== 'string')
+        fail('invalidField', { field: 'custom.' + f.id, where });
+      custom[f.id] = val as string | number;
+    }
     return {
       id: t.id,
       name: t.name,
@@ -204,8 +290,10 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
       start,
       end,
       progress: pr as number,
+      effort: effort as number | null,
       color: color as string | null,
       notes: str(t.notes, '', 'notes', where),
+      custom,
       collapsed: false,
       pinned: false,
     };
@@ -285,11 +373,31 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
     const val = or(s[k], dflt);
     return typeof val === 'boolean' ? val : fail('invalidField', { field: k, where: at.project });
   };
+  const unit = or(s.effort, 'none') as EffortUnit;
+  if (!EFFORT_UNITS.includes(unit)) fail('invalidField', { field: 'effort', where: at.project });
   const settings = {
     workingDays: flag('workingDays', false),
     autoPush: flag('autoPush', true),
     showToday: flag('showToday', true),
+    progress: flag('progress', true),
+    effort: unit,
   };
+  const rawI = or(o.iterations, []);
+  if (!Array.isArray(rawI)) return fail('invalidIterations');
+  const itIds = new Set<string>();
+  const iterations = rawI.map((x: unknown, i): Iteration => {
+    const where = at.iteration(i);
+    if (!isObj(x)) return fail('invalidElement', { where });
+    if (typeof x.id !== 'string' || !x.id) return fail('missingId', { where });
+    if (itIds.has(x.id)) fail('duplicateId', { id: x.id });
+    itIds.add(x.id);
+    const st = date(x.start, where, false)!,
+      en = date(x.end, where, false)!;
+    if (en < st) fail('invalidRange', { where });
+    const level = or(x.level, 'sprint') as IterationLevel;
+    if (!ITERATION_LEVELS.includes(level)) fail('invalidField', { field: 'level', where });
+    return { id: x.id, name: str(x.name, '', 'name', where), start: st, end: en, level };
+  });
   const view = or(o.view, {});
   const idList = (val: unknown): string[] =>
     val === undefined
@@ -300,6 +408,33 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
   if (!isObj(view) || Array.isArray(view)) fail('invalidView');
   for (const id of idList((view as Obj).collapsed)) if (byId.has(id)) byId.get(id)!.collapsed = true;
   for (const id of idList((view as Obj).pinned)) if (byId.has(id)) byId.get(id)!.pinned = true;
+  // a column or a filter of an unknown custom field is dropped, as its values are
+  const knownKey = (k: string) => !k.startsWith('field:') || fieldIds.has(k.slice(6));
+  const rawC = or((view as Obj).columns, []);
+  if (!Array.isArray(rawC)) fail('invalidView');
+  const columns: ColumnView[] = [];
+  for (const x of rawC as unknown[]) {
+    if (!isObj(x) || typeof x.key !== 'string' || !COLUMN_KEY.test(x.key)) return fail('invalidView');
+    const hidden = or(x.hidden, false),
+      width = or(x.width, null);
+    if (typeof hidden !== 'boolean') fail('invalidView');
+    if (width !== null && !(typeof width === 'number' && Number.isFinite(width) && width > 0))
+      fail('invalidView');
+    if (!knownKey(x.key) || columns.some((y) => y.key === x.key)) continue;
+    columns.push({
+      key: x.key,
+      ...(hidden ? { hidden: true } : {}),
+      ...(width !== null ? { width: width as number } : {}),
+    });
+  }
+  const rawFl = or((view as Obj).filters, {});
+  if (!isObj(rawFl) || Array.isArray(rawFl)) fail('invalidView');
+  const filters: Record<string, (string | number)[]> = {};
+  for (const [k, vals] of Object.entries(rawFl as Obj)) {
+    const okVal = (x: unknown) => typeof x === 'string' || (typeof x === 'number' && Number.isFinite(x));
+    if (!COLUMN_KEY.test(k) || !Array.isArray(vals) || !vals.every(okVal)) fail('invalidView');
+    if (knownKey(k)) filters[k] = [...(vals as (string | number)[])];
+  }
   return {
     version: CURRENT_VERSION,
     name: str(o.name, DEFAULT_NAME, 'name', at.project),
@@ -309,18 +444,23 @@ function readCurrent(o: Obj, ctx: ReadContext): Project {
     tasks,
     deps,
     markers,
+    fields,
+    iterations,
+    view: { columns, filters },
   };
 }
 
 /* --- Writing ---------------------------------------------------------- */
 
-/** One object on one line, keys in the given order: `{"id": "a", "n": 1}`. */
+/** One object on one line, keys in the given order: `{"id": "a", "n": [1, 2], "o": {"k": 1}}`. */
 const line = (o: Obj): string =>
   '{' +
   Object.entries(o)
-    .map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+    .map(([k, v]) => `${JSON.stringify(k)}: ${value(v)}`)
     .join(', ') +
   '}';
+const value = (v: unknown): string =>
+  Array.isArray(v) ? '[' + v.map(value).join(', ') + ']' : isObj(v) ? line(v) : JSON.stringify(v);
 const list = (name: string, items: string[], indent: string, last = false): string =>
   `${indent}${JSON.stringify(name)}: ` +
   (items.length ? `[\n${items.map((x) => indent + '  ' + x).join(',\n')}\n${indent}]` : '[]') +
@@ -328,8 +468,9 @@ const list = (name: string, items: string[], indent: string, last = false): stri
 
 /**
  * The project as a current-version file. Deterministic: fixed key order, one task,
- * dependency or marker per line in document order, no volatile field, LF line ends
- * and a final newline. Summaries are written without dates or progress (derived).
+ * dependency, marker, custom field or iteration per line in document order, no volatile
+ * field, LF line ends and a final newline. Summaries are written without dates, progress
+ * or effort (derived). Custom values follow the order of the fields.
  */
 export function writeProject(p: Project): string {
   const hasKids = new Set(p.tasks.map((t) => t.parent).filter((x): x is string => x != null));
@@ -344,11 +485,35 @@ export function writeProject(p: Project): string {
       start: sum ? null : iso(t.start),
       end: sum ? null : iso(t.end),
       progress: sum ? 0 : t.progress,
+      effort: sum ? null : t.effort,
       color: t.color,
       notes: t.notes,
+      custom: Object.fromEntries(
+        p.fields.filter((f) => t.custom[f.id] != null).map((f) => [f.id, t.custom[f.id]]),
+      ),
     });
   });
   const deps = p.deps.map((d) => line({ id: d.id, from: d.from, to: d.to }));
+  const fields = p.fields.map((f) =>
+    line({ id: f.id, name: f.name, type: f.type, ...(f.type === 'list' && { options: f.options }) }),
+  );
+  const iterations = p.iterations.map((x) =>
+    line({ id: x.id, name: x.name, level: x.level, start: iso(x.start), end: iso(x.end) }),
+  );
+  const columns = p.view.columns.map((x) =>
+    line({
+      key: x.key,
+      ...(x.hidden ? { hidden: true } : {}),
+      ...(x.width != null ? { width: x.width } : {}),
+    }),
+  );
+  const filters = line(
+    Object.fromEntries(
+      Object.keys(p.view.filters)
+        .sort()
+        .map((k) => [k, p.view.filters[k]]),
+    ),
+  );
   const markers = p.markers.map((m) =>
     line({ id: m.id, label: m.label, date: iso(m.date), end: iso(m.end), color: m.color, style: m.style }),
   );
@@ -366,13 +531,17 @@ export function writeProject(p: Project): string {
     `  "name": ${JSON.stringify(p.name)},\n` +
     `  "start": ${JSON.stringify(iso(p.start))},\n` +
     `  "description": ${JSON.stringify(p.description)},\n` +
-    `  "settings": ${line({ workingDays: !!p.settings.workingDays, autoPush: !!p.settings.autoPush, showToday: !!p.settings.showToday })},\n` +
+    `  "settings": ${line({ workingDays: !!p.settings.workingDays, autoPush: !!p.settings.autoPush, showToday: !!p.settings.showToday, progress: !!p.settings.progress, effort: p.settings.effort })},\n` +
+    list('fields', fields, '  ') +
+    list('iterations', iterations, '  ') +
     list('tasks', tasks, '  ') +
     list('dependencies', deps, '  ') +
     list('markers', markers, '  ') +
     '  "view": {\n' +
     `    "collapsed": ${ids((t) => !!t.collapsed)},\n` +
-    `    "pinned": ${ids((t) => !!t.pinned)}\n` +
+    `    "pinned": ${ids((t) => !!t.pinned)},\n` +
+    `    "columns": [${columns.join(', ')}],\n` +
+    `    "filters": ${filters}\n` +
     '  }\n' +
     '}\n'
   );

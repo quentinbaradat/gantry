@@ -37,7 +37,9 @@ export const EDIT_MARKUP: EditMarkup = {
       hv +
       `<rect class="z z-move" data-z="move" x="${bodyX}" y="0" width="${bodyW}" height="20"/>` +
       `<rect class="z z-l" data-z="l" x="${lz}" y="-2" width="${zw}" height="24"/><rect class="z z-r" data-z="r" x="${rz}" y="-2" width="${zw}" height="24"/>` +
-      `<path class="hv prog-h" d="M${p} 21l4.5 6.5h-9z"/><rect class="z z-prog" data-z="prog" x="${p - 8}" y="20" width="16" height="10"/>` +
+      (p == null
+        ? ''
+        : `<path class="hv prog-h" d="M${p} 21l4.5 6.5h-9z"/><rect class="z z-prog" data-z="prog" x="${p - 8}" y="20" width="16" height="10"/>`) +
       `<circle class="z z-dep" data-z="dep" cx="${dotX}" cy="10" r="9"/><circle class="hv dot-v" cx="${dotX}" cy="10" r="4.5"/>`
     );
   },

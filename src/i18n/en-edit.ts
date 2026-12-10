@@ -44,7 +44,7 @@ export const enEdit: EditStrings = {
   bPin: 'Pin / unpin the row (P)',
   bPush: 'Auto-shift',
   bPushTitle: 'Shift successors automatically when a predecessor moves',
-  emptyEditor: '<strong>Your plan is empty</strong>Draw a bar on the timeline, or click “Add a task”.',
+  emptyEditor: '<strong>Your plan is empty</strong>Draw a bar on the timeline, or start here:',
   hintEditor:
     'Drag on the timeline: create  ·  Shift+drag on empty space: lasso  ·  Alt: snap to weeks  ·  Shift: snap to edges  ·  Ctrl+drag a bar: reorder  ·  Esc: cancel',
   dropFile: 'Drop the .json file to open it',
@@ -56,6 +56,7 @@ export const enEdit: EditStrings = {
   calendar: 'Calendar',
   editToolbar: 'Editing tools',
   summaryHint: 'Dates and progress are computed from the subtasks.',
+  summaryHintNoProgress: 'Dates are computed from the subtasks.',
   removePred: 'Remove',
   addPred: '+ Add a predecessor…',
   projectName: 'Project name',
@@ -64,6 +65,26 @@ export const enEdit: EditStrings = {
   description: 'Description',
   workingDays: 'Durations in working days (Monday to Friday)',
   autoPush: 'Shift successors automatically',
+  followProgress: 'Follow task progress',
+  /* --- Empty start, example --- */
+  emptyAdd: 'Add a first task',
+  emptyOpen: 'Open a file',
+  emptyDrop: 'or drop one here',
+  loadExample: 'Load the example',
+  exampleTitle: 'Load the example',
+  exampleBody: (nameHtml) =>
+    `The project <b>${nameHtml}</b> will be replaced by the example project. Unsaved changes will be lost.`,
+  exampleReplace: 'Replace',
+  /* --- Column chooser --- */
+  bColumns: 'Columns',
+  columnsTitle: 'Choose and order the columns',
+  columnsHint: 'Drag a row to change the order.',
+  columnsReset: 'Reset',
+  columnsResetTitle: 'Every column, in the default order',
+  columnUp: (name) => `Move “${name}” up`,
+  columnDown: (name) => `Move “${name}” down`,
+  columnAlways: 'always shown',
+  helpBarNoProgress: 'Move (edges: start / end, dot: link)',
   projectStats: (a, b, n, d) => `${a} to ${b}, ${n} item${pl(n)}, ${d} link${pl(d)}.`,
   markers: 'Markers',
   showToday: 'Show the “Today” line',
@@ -186,6 +207,7 @@ export const enEdit: EditStrings = {
     planningTitle: (mode, a, b, stamp) =>
       `Schedule ${mode === 'day' ? 'by day' : mode === 'week' ? 'by week' : 'by month'} · ${a} to ${b} · ${stamp}`,
     legend: 'Solid colour: done  ·  light colour: remaining  ·  ◆ milestone',
+    legendNoProgress: 'Coloured cells: the task’s dates  ·  ◆ milestone',
     planningHeads: (working) => [
       'No.',
       'Task',

@@ -20,6 +20,8 @@ export interface Els {
   pinWrap: HTMLElement;
   gridRows: HTMLElement;
   corner: HTMLElement;
+  /** The header row of the grid (its cells follow the display order of the columns). */
+  colHead: HTMLElement;
   split: HTMLElement;
   empty: HTMLElement;
   lyBg: SVGGElement;

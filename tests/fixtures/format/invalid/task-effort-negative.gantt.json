@@ -1,0 +1,13 @@
+{
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Corpus",
+  "start": "2026-01-05",
+  "tasks": [
+    {
+      "id": "a",
+      "name": "A",
+      "effort": -1
+    }
+  ]
+}

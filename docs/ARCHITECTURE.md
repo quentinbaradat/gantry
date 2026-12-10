@@ -84,9 +84,9 @@ The tables are plain typed objects, no runtime library. `fr.ts` is the reference
 
 ## The editor
 
-`createEditor(container, { autosaveKey, title, project, lang, theme })`. Options: `autosaveKey` (default `gantt.autosave.v2`; `null` for none), `title` (write `document.title`), `project` (a file, text or object, to open instead of the autosave or the sample), `lang` (`'fr'` or `'en'`), `theme` (`'auto'`, `'light'`, `'dark'`). Handle: `{ element, destroy(), destroyed, active, lang, setLanguage(), theme, setTheme(), debug }`; `debug` is the test surface that `src/app/debug-api.ts` turns into `window.ganttApp` (not a public API).
+`createEditor(container, { autosaveKey, title, project, lang, theme })`. Options: `autosaveKey` (default `gantt.autosave.v3`; `null` for none), `title` (write `document.title`), `project` (a file, text or object, to open instead of the autosave; with neither, the editor opens an empty plan, and `editor/start.ts` offers the example), `lang` (`'fr'` or `'en'`), `theme` (`'auto'`, `'light'`, `'dark'`). Handle: `{ element, destroy(), destroyed, active, lang, setLanguage(), theme, setTheme(), debug }`; `debug` is the test surface that `src/app/debug-api.ts` turns into `window.ganttApp` (not a public API).
 
-Every document change goes through `mutate(c, fn)` (`editor/model.ts`): snapshot, edit, re-index and summaries, undo record when the canonical form changed, autosave, render. The edits themselves are in `core/commands.ts` and return a `Problem` when refused (`message(c.t, problem)` is shown). View preferences (zoom, widths, folding, pins, theme, language) are not document changes: they go through `hooks.viewChanged` (autosave only).
+Every document change goes through `mutate(c, fn)` (`editor/model.ts`): snapshot, edit, re-index and summaries, undo record when the canonical form changed, autosave, render. The edits themselves are in `core/commands.ts` and return a `Problem` when refused (`message(c.t, problem)` is shown). View preferences (zoom, widths, folding, pins, theme, language) are not document changes: they go through `hooks.viewChanged` (autosave only). The grid columns (order, hidden, widths: `viewer/columns.ts`) are view state too, held in `S.colOrder`, `S.hiddenCols` and `S.colW`, applied from `Project.view.columns` when a document opens and written back into it when the file is written; the column chooser (`editor/columns-pop.ts`) changes them without an undo step.
 
 ## The read-only viewer
 
@@ -98,12 +98,52 @@ Core functions take what they work on as parameters: the project, its index, the
 
 ## The file format
 
-`core/format.ts`: `readProject(textOrObject, { today, newId })` and `writeProject(project)`. Format 2 is current; version 1 files and autosaves are still read.
+`core/format.ts`: `readProject(textOrObject, { today, newId })` and `writeProject(project)`. Format 3 is current; version 1 and 2 files and autosaves are still read.
+
+Format 3 adds to format 2, every field optional with a default that gives the format 2 plan (`MIGRATIONS[2]` only removes what a format 2 reader ignored under these names):
+
+- `settings.progress` (boolean, default true: progress is followed; false hides it everywhere and keeps the values) and `settings.effort` (`none`, `points` or `days`, default `none`);
+- per task, `effort` (a number >= 0 or null: not estimated; written null for summaries, whose effort is the sum of their leaves) and `custom` (values by custom field id: a number for a number field, a string otherwise; values of unknown fields are dropped);
+- `fields`: custom fields `{id, name, type: text | number | list, options}` (options for lists only);
+- `iterations`: `{id, name, level: pi | sprint, start, end}`, dates included; a sprint belongs to the increment that contains its start. Unknown properties (a later `capacity`) are ignored;
+- in `view`: `columns` (`[{key, hidden?, width?}]` in display order, a built-in key or `field:<id>`; columns not listed follow in default order; a repeated key and the columns of unknown fields are dropped) and `filters` (`{columnKey: values[]}`). Like folding and pinning, they are view state: not in the canonical form, not undone.
+
+An example, as the editor writes it:
+
+<!-- prettier-ignore -->
+```json
+{
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Agile",
+  "start": "2026-01-05",
+  "description": "",
+  "settings": {"workingDays": false, "autoPush": true, "showToday": true, "progress": false, "effort": "points"},
+  "fields": [
+    {"id": "team", "name": "Team", "type": "list", "options": ["Web", "API"]}
+  ],
+  "iterations": [
+    {"id": "pi1", "name": "PI 1", "level": "pi", "start": "2026-01-05", "end": "2026-03-27"},
+    {"id": "s1", "name": "Sprint 1", "level": "sprint", "start": "2026-01-05", "end": "2026-01-16"}
+  ],
+  "tasks": [
+    {"id": "a", "name": "Story A", "kind": "task", "parent": null, "owner": "", "start": "2026-01-05", "end": "2026-01-09", "progress": 0, "effort": 3, "color": null, "notes": "", "custom": {"team": "Web"}}
+  ],
+  "dependencies": [],
+  "markers": [],
+  "view": {
+    "collapsed": [],
+    "pinned": [],
+    "columns": [{"key": "owner", "hidden": true}, {"key": "field:team", "width": 120}],
+    "filters": {"field:team": ["Web"]}
+  }
+}
+```
 
 - **Reading**: parse, version checks, then `MIGRATIONS[v]` step by step up to the current version, then one strict validation of the current version, which builds the project. A newer version is refused with a clear message; unknown fields are ignored. Errors are `FormatError` with `code` and `params` (its `message` is for developers: the code and the parameters); `errorText(t, err)` gives the UI text, in French unchanged from the original app for every version 1 error.
-- **Writing** is deterministic, for diffs and version control: fixed key order, one task, dependency or marker per line in document order, no volatile field, LF, final newline. Summary rows (groups, tasks with children) are written with null dates and progress 0, since they are derived: moving a task changes one line. Folding and pinning are in a `view` block, not on the tasks.
-- **Schema**: `src/core/gantt.schema.json` (JSON Schema 2020-12) describes format 2 and is copied to `dist/` by the build. `tests/unit/core/format.test.ts` checks that schema and loader agree on the corpus in `tests/fixtures/format/`: `valid/` and `v1-to-v2/` (both accept), `invalid/` (both refuse), `invalid-semantic/` (the schema accepts, the loader refuses: unique ids, parents, cycles, date order). `v1/` holds real files saved by the original app (see `tests/fixtures/README.md`).
-- **Autosave** (`io/autosave.ts`): key `gantt.autosave.v2`. The original app's key `gantt.autosave.v1` is read only when there is no v2 entry, and never written: the original app cannot read format 2, and both share `localStorage` when opened from `file://`. The timeline range is saved with the view (`ui.vs`, `ui.ve`); an autosave without it (format 1) gets the plan's range.
+- **Writing** is deterministic, for diffs and version control: fixed key order, one task, dependency, marker, custom field or iteration per line in document order, custom values in the order of the fields, filters by key, no volatile field, LF, final newline. Summary rows (groups, tasks with children) are written with null dates and effort and progress 0, since they are derived: moving a task changes one line. Folding, pinning, columns and filters are in a `view` block, not on the tasks. Columns are written only when they differ from the default (order, hidden, width).
+- **Schema**: `src/core/gantt.schema.json` (JSON Schema 2020-12) describes format 3 and is copied to `dist/` by the build. `tests/unit/core/format.test.ts` checks that schema and loader agree on the corpus in `tests/fixtures/format/`: `valid/` and `v2-to-v3/` (both accept), `invalid/` (both refuse), `invalid-semantic/` (the schema accepts, the loader refuses: unique ids, parents, cycles, date order, custom value types). `v1/` holds real files saved by the original app, `v1-to-v2/` what release 1.0.0 saved for them (real format 2 files), `v2-to-v3/` what this version saves for both (see `tests/fixtures/README.md`).
+- **Autosave** (`io/autosave.ts`): key `gantt.autosave.v3`. The keys of earlier releases, `gantt.autosave.v2` (1.0.x, format 2) then `gantt.autosave.v1` (the original app), are read only when there is no v3 entry, and never written: those releases cannot read format 3, and they share `localStorage` when opened from `file://`; each finds its own autosave as it left it. The timeline range is saved with the view (`ui.vs`, `ui.ve`); an autosave without it (format 1) gets the plan's range.
 - **Changing the format**: bump `FORMAT_VERSION` (`core/project.ts`), add `MIGRATIONS[old]`, update the reader, the writer and the schema, add fixtures (a real file of the old version, and its expected conversion in a `vN-to-vM/` folder).
 
 ## Changing code

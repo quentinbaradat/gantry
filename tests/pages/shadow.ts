@@ -1,4 +1,5 @@
 import { installProbe } from './probe';
+import { startFromSample } from './pages';
 import { createEditor } from '../../src/editor/editor';
 import { createDebugApi } from '../../src/app/debug-api';
 
@@ -12,7 +13,7 @@ window.gantts = [];
 window.remount = (i: number) => {
   const h = createEditor(box, { autosaveKey: null });
   window.handles[i] = h;
-  window.gantts[i] = createDebugApi(h);
+  window.gantts[i] = startFromSample(createDebugApi(h));
   window.ganttApp = window.gantts[i];
 };
 window.remount(0);

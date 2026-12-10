@@ -29,3 +29,12 @@ declare global {
     viewerDoc: string;
   }
 }
+
+/**
+ * The editor starts on an empty plan; the test pages start from the example project, as
+ * the specs expect, unless the URL has ?empty. An instance given a project keeps it.
+ */
+export function startFromSample(api: GanttDebugApi): GanttDebugApi {
+  if (api.startedEmpty && !new URLSearchParams(location.search).has('empty')) api.loadSample();
+  return api;
+}

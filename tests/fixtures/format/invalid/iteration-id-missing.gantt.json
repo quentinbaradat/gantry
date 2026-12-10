@@ -1,0 +1,20 @@
+{
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Corpus",
+  "start": "2026-01-05",
+  "tasks": [
+    {
+      "id": "a",
+      "name": "A",
+      "start": "2026-01-05",
+      "end": "2026-01-09"
+    }
+  ],
+  "iterations": [
+    {
+      "start": "2026-01-05",
+      "end": "2026-01-09"
+    }
+  ]
+}

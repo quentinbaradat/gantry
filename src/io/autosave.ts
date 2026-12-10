@@ -61,12 +61,12 @@ export function flushAutosave(c: IoCtx): void {
   }
 }
 
-/** The last autosave, or null. The format-1 key is read only when there is no format-2 autosave. */
-export function readAutosave(c: Pick<IoCtx, 'autosaveKey' | 'autosaveKeyV1'>): Autosave | null {
+/** The last autosave, or null. The keys of earlier releases are read, newest first, only when there is none under the current key. */
+export function readAutosave(c: Pick<IoCtx, 'autosaveKey' | 'autosaveOlder'>): Autosave | null {
   if (!c.autosaveKey) return null;
   try {
-    const raw =
-      localStorage.getItem(c.autosaveKey) ?? (c.autosaveKeyV1 && localStorage.getItem(c.autosaveKeyV1));
+    let raw = localStorage.getItem(c.autosaveKey);
+    for (const k of c.autosaveOlder) raw ??= localStorage.getItem(k);
     return raw ? (JSON.parse(raw) as Autosave) : null;
   } catch {
     return null;

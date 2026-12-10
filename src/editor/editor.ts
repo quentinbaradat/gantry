@@ -1,15 +1,14 @@
 /**
  * The editor: the navigation base (src/viewer) plus editing. It registers its hooks,
  * panel modes, gestures, keys, toolbar, and io (files, autosave, exports, print), then
- * opens the autosave, the given project, or the sample.
+ * opens the given project, the autosave, or an empty plan (src/editor/start.ts).
  */
 import { todayN } from '../core/dates';
 import { createIdGenerator } from '../core/ids';
 import type { Project, Task } from '../core/model';
-import { blankProject, sampleProject } from '../core/project';
+import { blankProject } from '../core/project';
 import { LANGS, LANG_NAMES, type Lang, browserLang, isLang } from '../i18n';
 import { editStrings } from '../i18n/edit';
-import { SAMPLE } from '../i18n/sample';
 import { isSummary, projectExtent, taskColor } from '../core/project-index';
 import { durationOf } from '../core/schedule';
 import { clamp } from '../core/text';
@@ -23,12 +22,15 @@ import { type XlsxWorkbook, buildXLSX, exportXLSX } from '../io/xlsx';
 import { exportPNG } from '../viewer/export-png';
 import { type Instance, createBase, setLanguage } from '../viewer/instance';
 import { maxPins, onScroll, reindex, renderAll, resetView, vpH, vpW } from '../viewer/draw';
-import { COL_MIN, scrollToProject, togglePin } from '../viewer/navigation';
+import { COL_MIN, togglePin } from '../viewer/navigation';
 import { type ThemeMode, isThemeMode, setThemeMode } from '../viewer/theme';
 import { closePanel, openPanel } from '../viewer/panel';
 import { selectOnly, selectRange, toggleSel } from '../viewer/selection';
 import { busy, chartPt, dayAt, rowAt } from '../viewer/drag';
 import { EDITOR_CHROME } from './chrome';
+import { installColumnChooser } from './columns-pop';
+import { installEmptyStart, loadSample, startEmpty } from './start';
+import { applyPlanColumns } from '../viewer/columns';
 import type { EditorCtx, EditorOptions } from './context';
 import EDIT_CSS from './editor.css?inline';
 import { clearFeedback } from './feedback';
@@ -70,7 +72,13 @@ import {
   showModal,
 } from './popups';
 
-export const DEFAULT_AUTOSAVE_KEY = 'gantt.autosave.v2';
+/**
+ * The autosave key since file format 3. The keys of earlier releases are read when this one
+ * is absent, never written: an earlier release that cannot read format 3 finds its own
+ * autosave as it left it.
+ */
+export const DEFAULT_AUTOSAVE_KEY = 'gantt.autosave.v3';
+const OLDER_AUTOSAVE_KEYS = ['gantt.autosave.v2', 'gantt.autosave.v1'];
 
 /** The test and debug surface of an editor instance (src/app/debug-api.ts). Not a stable API. */
 export interface EditorDebug {
@@ -95,6 +103,10 @@ export interface EditorDebug {
   exportXLSX(): Promise<void>;
   buildXLSX(): XlsxWorkbook;
   buildExportSVG(ppd: number): { svg: string; W: number; H: number };
+  /** Opens the example project now, without asking (the tests start from it). */
+  loadSample(): void;
+  /** The editor started on an empty plan: no project given, no autosave to restore. */
+  readonly startedEmpty: boolean;
 }
 
 export interface EditorInstance extends Instance {
@@ -128,9 +140,9 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
     ...options,
   };
   const key = opts.autosaveKey ?? null,
-    keyV1 = key === DEFAULT_AUTOSAVE_KEY ? 'gantt.autosave.v1' : null;
+    older: readonly string[] = key === DEFAULT_AUTOSAVE_KEY ? OLDER_AUTOSAVE_KEYS : [];
   // Language: the option, else the one chosen with the switch (UI preference), else the browser's
-  const ui = readAutosave({ autosaveKey: key, autosaveKeyV1: keyV1 })?.ui;
+  const ui = readAutosave({ autosaveKey: key, autosaveOlder: older })?.ui;
   const langPref = isLang(ui?.lang) ? ui.lang : null;
   const lang = isLang(opts.lang) ? opts.lang : (langPref ?? browserLang());
   // Theme: the option, else the one chosen with the button (older autosaves: dark: true), else 'auto'
@@ -150,7 +162,7 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
   const c = Object.assign(base.c, {
     newId: createIdGenerator(),
     autosaveKey: key,
-    autosaveKeyV1: keyV1,
+    autosaveOlder: older,
     langPref,
     themePref,
     autosaveTimer: 0,
@@ -170,8 +182,10 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
   installFileInput(c);
   installAutosave(c);
   installPrint(c);
+  installEmptyStart(c);
+  installColumnChooser(c);
   bindToolbar(c);
-  boot(c, opts.project);
+  const startedEmpty = boot(c, opts.project);
   base.observeResize();
 
   const debug: EditorDebug = {
@@ -201,6 +215,8 @@ export function createEditor(container: Element | ShadowRoot, options: EditorOpt
     exportXLSX: () => exportXLSX(c),
     buildXLSX: () => buildXLSX(c),
     buildExportSVG: (ppd) => buildExportSVG(c, ppd),
+    loadSample: () => loadSample(c),
+    startedEmpty,
   };
   // Live getters: Object.assign would copy their current values
   return Object.defineProperties(base.inst, {
@@ -475,8 +491,8 @@ function chooseLanguage(c: EditorCtx, lang: Lang): void {
   flushAutosave(c);
 }
 
-/** Opens the given project, the autosave (with its view preferences), or the sample. */
-function boot(c: EditorCtx, project: unknown): void {
+/** Opens the given project, the autosave (with its view preferences), or an empty plan. Returns whether it is the empty plan. */
+function boot(c: EditorCtx, project: unknown): boolean {
   const { S, V, els } = c;
   S.gw = clamp(Math.round((c.host.clientWidth || innerWidth) * 0.42), 200, 640);
   let saved = readAutosave(c);
@@ -500,6 +516,7 @@ function boot(c: EditorCtx, project: unknown): void {
         if (fin(w)) S.colW[k] = clamp(w, COL_MIN[k], 2400);
       }
     c.P = doc;
+    applyPlanColumns(c); // after the autosave's widths: the plan's own win
     resetView(c);
     S.fileName = saved.fileName || null;
     reindex(c);
@@ -512,13 +529,8 @@ function boot(c: EditorCtx, project: unknown): void {
     if (fin(ui.sl)) els.sc.scrollLeft = ui.sl;
     if (fin(ui.st)) els.sc.scrollTop = ui.st;
     onScroll(c);
-  } else {
-    c.P = sampleProject(todayN(), c.newId, SAMPLE[c.lang]);
-    resetView(c);
-    reindex(c);
-    S.savedCanon = canon(c);
-    renderAll(c);
-    scrollToProject(c);
-    flushAutosave(c);
+    return false;
   }
+  startEmpty(c);
+  return true;
 }

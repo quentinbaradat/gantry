@@ -10,6 +10,7 @@ import { exportPNG } from '../viewer/export-png';
 import { applyIcons, placeAt } from '../viewer/ui';
 import type { EditorCtx } from './context';
 import { deleteSelection, setField } from './model';
+import { loadExample } from './start';
 
 const q = <E extends HTMLElement = HTMLElement>(c: EditorCtx, id: string) =>
   c.host.querySelector<E>('#' + id)!;
@@ -81,6 +82,8 @@ export function showHelp(c: EditorCtx): void {
     c.t.helpTitle,
     `<div class="keys">
 ${c.t.helpRows
+  // the first row is dragging a bar: without progress, its triangle is not there
+  .map(([k, d], i): [string, string] => [k, i === 0 && !c.P.settings.progress ? c.t.helpBarNoProgress : d])
   .map(
     ([k, d]) =>
       '  ' +
@@ -92,8 +95,13 @@ ${c.t.helpRows
   .join('\n')}
   </div>
   <p class="hint">${c.t.helpVersion(VERSION, CURRENT_VERSION)}</p>`,
-    [{ label: c.t.close, value: 1, cls: 'primary' }],
-  );
+    [
+      { label: c.t.loadExample, value: 'example' },
+      { label: c.t.close, value: 1, cls: 'primary' },
+    ],
+  ).then((v) => {
+    if (v === 'example') void loadExample(c);
+  });
 }
 
 /** The control that opened a menu or popover: it gets the focus back when the menu closes with the focus in it. */
@@ -109,9 +117,14 @@ export function closeMenus(c: EditorCtx): void {
   }
 }
 
+/** The control that opened a popover gets the focus back when the popover closes with the focus in it. */
+export function trackOpener(m: Element, opener: Element): void {
+  if (opener instanceof HTMLElement) menuOpener.set(m, opener);
+}
+
 /** A menu by keyboard: the focus goes to its first item, the arrows move it, Tab leaves (and closes it). */
 function menuKeys(c: EditorCtx, m: HTMLElement, opener: Element): void {
-  if (opener instanceof HTMLElement) menuOpener.set(m, opener);
+  trackOpener(m, opener);
   const items = () => [...m.querySelectorAll<HTMLElement>('button')];
   m.addEventListener('keydown', (e) => {
     const list = items(),
@@ -132,7 +145,7 @@ export function closeLinkPop(c: EditorCtx): void {
   c.host.querySelector('#linkPop')?.remove();
 }
 
-function placePop(c: EditorCtx, el: HTMLElement, x: number, y: number): void {
+export function placePop(c: EditorCtx, el: HTMLElement, x: number, y: number): void {
   c.host.appendChild(el);
   placeAt(c, el, x, y);
 }
@@ -202,7 +215,7 @@ export function installPopupDismiss(c: EditorCtx): void {
     'pointerdown',
     (e) => {
       const tg = e.composedPath()[0] as Element;
-      if (!tg.closest?.('.menu,.pop,#bExport')) {
+      if (!tg.closest?.('.menu,.pop,#bExport,#bColumns')) {
         closeMenus(c);
         closeLinkPop(c);
       }

@@ -4,7 +4,7 @@ import { childrenOf, getTask, isSummary, taskColor } from '../core/project-index
 import { durationOf } from '../core/schedule';
 import { esc, norm } from '../core/text';
 import type { ViewStrings } from '../i18n';
-import { type RenderCtx, type Row, ROW } from './view';
+import { type ColKey, type RenderCtx, type Row, ROW, showsProgress } from './view';
 
 /** A duration in the grid ("5 j"); a milestone is 0. */
 export const durText = (t: ViewStrings, n: number | null | undefined): string => (n == null ? '' : t.days(n));
@@ -84,21 +84,30 @@ export function rowHTML(r: RenderCtx, row: Row, i: number, pin = false): string 
     : r.edit
       ? r.edit.grip(r.t)
       : '<span style="width:14px;flex:none"></span>';
+  // the editor's reorder grip goes with the task name when the number column is hidden
+  const gripInName = !pin && !!r.edit && r.S.hiddenCols.has('wbs');
   const pinTitle = t.pinned ? r.t.unpinRow : r.t.pinRow;
   // Assistive structure (src/viewer/shell.ts): a table row, named by the task cell, which
   // also says what the chart shows of it (kind, progress); the row's buttons have keys
   // (arrows fold, P pins) and stay out of the Tab order
   const what = [
     t.kind === 'milestone' ? r.t.kindMilestone : sum ? r.t.kindGroup : '',
-    t.kind !== 'milestone' && t.progress > 0 ? `${r.t.fieldProgress} ${t.progress} %` : '',
+    t.kind !== 'milestone' && t.progress > 0 && showsProgress(r)
+      ? `${r.t.fieldProgress} ${t.progress} %`
+      : '',
   ].filter(Boolean);
+  const cell: Record<ColKey, string> = {
+    wbs: `<div class="c c-wbs" role="cell">${gripInName ? '' : lead}<span>${esc(r.idx.wbs.get(t.id))}</span></div>`,
+    name: `<div class="c c-name" data-f="name" role="rowheader">${gripInName ? lead : ''}<span style="width:${row.lvl * 16}px;flex:none"></span>${tw}${ic}<span class="lbl" title="${esc(t.name)}">${esc(t.name)}</span>${what.length ? `<span class="sr">, ${what.join(', ')}</span>` : ''}<button class="pinb${t.pinned ? ' on' : ''}" data-act="pin" title="${pinTitle}" aria-label="${pinTitle}" aria-pressed="${!!t.pinned}" tabindex="-1">${PIN}</button></div>`,
+    owner: `<div class="c c-owner" data-f="owner" role="cell">${esc(t.owner)}</div>`,
+    start: `<div class="c c-start" data-f="start" role="cell">${r.t.date(t.start)}</div>`,
+    end: `<div class="c c-end" data-f="end" role="cell">${r.t.date(t.end)}</div>`,
+    dur: `<div class="c c-dur" data-f="dur" role="cell">${t.kind === 'milestone' ? r.t.days(0) : durText(r.t, durationOf(r.P.settings, t, t.start, t.end))}</div>`,
+  };
   return (
     `<div class="row cols${sum ? ' group' : ''}${r.S.sel.has(t.id) ? ' sel' : ''}${dim ? ' dim' : ''}" data-id="${esc(t.id)}" style="top:${i * ROW}px"${pin ? '' : ` role="row" aria-rowindex="${i + 2}"`}>` +
-    `<div class="c c-wbs" role="cell">${lead}<span>${esc(r.idx.wbs.get(t.id))}</span></div>` +
-    `<div class="c c-name" data-f="name" role="rowheader"><span style="width:${row.lvl * 16}px;flex:none"></span>${tw}${ic}<span class="lbl" title="${esc(t.name)}">${esc(t.name)}</span>${what.length ? `<span class="sr">, ${what.join(', ')}</span>` : ''}<button class="pinb${t.pinned ? ' on' : ''}" data-act="pin" title="${pinTitle}" aria-label="${pinTitle}" aria-pressed="${!!t.pinned}" tabindex="-1">${PIN}</button></div>` +
-    `<div class="c c-owner" data-f="owner" role="cell">${esc(t.owner)}</div>` +
-    `<div class="c c-start" data-f="start" role="cell">${r.t.date(t.start)}</div><div class="c c-end" data-f="end" role="cell">${r.t.date(t.end)}</div>` +
-    `<div class="c c-dur" data-f="dur" role="cell">${t.kind === 'milestone' ? r.t.days(0) : durText(r.t, durationOf(r.P.settings, t, t.start, t.end))}</div></div>`
+    r.S.colOrder.map((k) => cell[k]).join('') +
+    '</div>'
   );
 }
 

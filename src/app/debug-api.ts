@@ -40,6 +40,13 @@ export interface GanttDebugApi {
   isDirty(): boolean;
   /** Writes the autosave now instead of after the debounce. */
   flushAutosave(): void;
+  /**
+   * Opens the example project now, without asking, as "Load the example" does on an empty
+   * plan. The editor starts empty; the tests that need a plan start from this one.
+   */
+  loadSample(): void;
+  /** The editor started on an empty plan (no project given, no autosave restored). */
+  readonly startedEmpty: boolean;
   /** Rebuilds the indexes and re-renders everything (after changing `project` directly). */
   reindex(): void;
   exportPNG(): Promise<HTMLCanvasElement | null>;
@@ -95,6 +102,8 @@ export function createDebugApi(inst: EditorInstance): GanttDebugApi {
     deserialize: (text) => d.deserialize(text),
     isDirty: () => d.isDirty(),
     flushAutosave: () => d.flushAutosave(),
+    loadSample: () => d.loadSample(),
+    startedEmpty: d.startedEmpty,
     reindex: () => d.renderAll(),
     exportPNG: () => d.exportPNG(),
     exportXLSX: () => d.exportXLSX(),

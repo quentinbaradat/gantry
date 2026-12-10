@@ -1,5 +1,7 @@
 /** The editor's chrome around the plan: file bar, edit toolbar, drag feedback, dialogs. */
 import type { Chrome } from '../viewer/shell';
+import { COLUMNS_BUTTON } from './columns-pop';
+import { EMPTY_ACTS } from './start';
 
 export const EDITOR_CHROME: Chrome = {
   bars: `  <header id="topbar" class="bar-top">
@@ -46,6 +48,8 @@ export const EDITOR_CHROME: Chrome = {
   </div>`,
   gridExtras: '<div id="dropRow" aria-hidden="true"></div><div id="dropLine" aria-hidden="true"></div>',
   empty: 'emptyEditor',
+  emptyActs: EMPTY_ACTS,
+  nameHead: COLUMNS_BUTTON,
   overlays: `<div id="float"></div><div id="tip"></div><div id="dragChip"></div><div id="toasts" aria-live="polite"></div>
 <div id="modalBack"><div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalFoot"></div></div></div>
 <div id="dropZone" data-i18n="dropFile"></div>

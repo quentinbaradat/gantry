@@ -506,3 +506,123 @@
     max-height: 178mm;
   }
 }
+
+/* Empty plan: the ways to start, under the message (src/editor/start.ts) */
+.gantt .empty-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  pointer-events: auto;
+}
+.gantt .empty-drop {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+/* Column chooser (src/editor/columns-pop.ts): its button in the task name's header, its popover */
+.gantt .colsb {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--tx3);
+  cursor: pointer;
+}
+.gantt .colsb:hover,
+.gantt .colsb[aria-expanded='true'] {
+  background: var(--bg3);
+  color: var(--tx);
+}
+.gantt .colsb svg {
+  width: 15px;
+  height: 15px;
+}
+.gantt .colpop {
+  min-width: 250px;
+  padding: 8px 8px 10px;
+}
+.gantt .cc-title {
+  font-weight: 600;
+  color: var(--tx2);
+  font-size: 12px;
+  padding: 2px 6px 6px;
+}
+.gantt .cc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gantt .cc-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+.gantt .cc-row:hover {
+  background: var(--bg3);
+}
+.gantt .cc-row.dragging {
+  background: var(--acc-s);
+  cursor: grabbing;
+}
+.gantt .cc-grip {
+  width: 8px;
+  height: 14px;
+  flex: none;
+  background: radial-gradient(circle, var(--tx3) 1.2px, transparent 1.4px) 0 0 / 4px 4px;
+}
+.gantt .cc-row label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gantt .cc-row small {
+  color: var(--tx3);
+}
+.gantt .cc-mv {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--tx2);
+  cursor: pointer;
+}
+.gantt .cc-mv:hover:not(:disabled) {
+  background: var(--line);
+  color: var(--tx);
+}
+.gantt .cc-mv:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.gantt .colpop .hint {
+  margin: 8px 6px;
+}
+.gantt .colpop .btn {
+  margin-left: 2px;
+}
+.gantt #corner .cols > .hc-name {
+  padding-right: 36px;
+}

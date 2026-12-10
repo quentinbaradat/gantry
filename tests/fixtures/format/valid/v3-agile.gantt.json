@@ -1,0 +1,138 @@
+{
+  "$schema": "./gantt.schema.json",
+  "format": "gantt-planner",
+  "version": 3,
+  "name": "Agile",
+  "start": "2026-01-05",
+  "settings": {
+    "progress": false,
+    "effort": "points"
+  },
+  "fields": [
+    {
+      "id": "team",
+      "name": "Équipe",
+      "type": "list",
+      "options": [
+        "Web",
+        "API"
+      ]
+    },
+    {
+      "id": "risk",
+      "name": "Risque",
+      "type": "number"
+    },
+    {
+      "id": "ref",
+      "name": "Ticket",
+      "type": "text",
+      "options": [
+        "ignored"
+      ]
+    }
+  ],
+  "iterations": [
+    {
+      "id": "pi1",
+      "name": "PI 1",
+      "level": "pi",
+      "start": "2026-01-05",
+      "end": "2026-03-27",
+      "capacity": 40
+    },
+    {
+      "id": "s1",
+      "name": "Sprint 1",
+      "level": "sprint",
+      "start": "2026-01-05",
+      "end": "2026-01-16"
+    },
+    {
+      "id": "s2",
+      "start": "2026-01-19",
+      "end": "2026-01-30"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "g",
+      "name": "Epic",
+      "kind": "group",
+      "effort": 99,
+      "custom": {
+        "team": "Web"
+      }
+    },
+    {
+      "id": "a",
+      "name": "Story A",
+      "parent": "g",
+      "start": "2026-01-05",
+      "end": "2026-01-09",
+      "effort": 3,
+      "custom": {
+        "team": "Web",
+        "risk": 2.5,
+        "ref": "T-1",
+        "gone": "x"
+      }
+    },
+    {
+      "id": "b",
+      "name": "Story B",
+      "parent": "g",
+      "start": "2026-01-12",
+      "end": "2026-01-16",
+      "effort": 0.5,
+      "custom": {
+        "risk": null
+      }
+    },
+    {
+      "id": "c",
+      "name": "Story C",
+      "effort": null
+    }
+  ],
+  "view": {
+    "collapsed": [],
+    "pinned": [],
+    "columns": [
+      {
+        "key": "owner",
+        "hidden": true
+      },
+      {
+        "key": "field:team",
+        "width": 120
+      },
+      {
+        "key": "dur"
+      },
+      {
+        "key": "dur",
+        "hidden": true
+      },
+      {
+        "key": "field:gone"
+      },
+      {
+        "key": "effort"
+      }
+    ],
+    "filters": {
+      "field:team": [
+        "Web"
+      ],
+      "owner": [],
+      "field:gone": [
+        1
+      ],
+      "start": [
+        "2026-01-05",
+        3
+      ]
+    }
+  }
+}

@@ -43,6 +43,8 @@ export const MESSAGE_CODES = [
   'invalidMarkers',
   'invalidRange',
   'invalidView',
+  'invalidFields',
+  'invalidIterations',
 ] as const;
 
 export type MessageCode = (typeof MESSAGE_CODES)[number];
@@ -52,9 +54,14 @@ export interface Problem {
   params?: Params;
 }
 
-/** Where in a file, as a `where` parameter: "task:3", "marker:1", "dependency:2" (1-based), "projectStart", "project". */
+/**
+ * Where in a file, as a `where` parameter: "task:3", "marker:1", "dependency:2", "field:1",
+ * "iteration:2" (1-based), "projectStart", "project".
+ */
 export const where = {
   task: (i: number) => `task:${i + 1}`,
+  field: (i: number) => `field:${i + 1}`,
+  iteration: (i: number) => `iteration:${i + 1}`,
   marker: (i: number) => `marker:${i + 1}`,
   dependency: (i: number) => `dependency:${i + 1}`,
   projectStart: 'projectStart',

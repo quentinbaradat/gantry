@@ -1,7 +1,7 @@
 // Not a legacy section (milestone 5): printing is always light (paper), whatever the theme;
 // the PNG export keeps the theme in use. The reporter counts these checks apart.
 import { test } from '@playwright/test';
-import { checks, GANTT_URL } from './helpers';
+import { checks, GANTT_URL, startFromSample } from './helpers';
 
 test('Print is light in a dark editor; PNG export stays dark', async ({ browser }) => {
   const { ok, eq } = checks();
@@ -9,6 +9,7 @@ test('Print is light in a dark editor; PNG export stays dark', async ({ browser 
   const page = await ctx.newPage();
   await page.goto(GANTT_URL);
   await page.waitForTimeout(250);
+  await startFromSample(page);
   eq(await page.evaluate(() => (document.querySelector('.gantt') as HTMLElement).dataset.theme === 'dark'), true, 'the editor is dark (theme auto, dark system setting)');
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
   const svg = await page.evaluate(() => document.querySelector('#printRoot svg')?.outerHTML ?? '');

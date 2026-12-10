@@ -23,7 +23,7 @@ What it does:
 ## Use it
 
 1. Download `gantt.html` from the latest release.
-2. Open it in Chrome, Edge, Firefox or Safari. It starts with a demo project.
+2. Open it in Chrome, Edge, Firefox or Safari. It starts with an empty plan; **Load the example** opens a demo project.
 3. Save your plan with Ctrl+S, and open it again with Ctrl+O.
 
 The [user guide](docs/guide.md) ([en français](docs/guide.fr.md)) covers the features and the keyboard shortcuts.
@@ -68,7 +68,7 @@ npm run test:e2e  # the browser suite in Chrome, Edge, Firefox and WebKit
 ## Status
 
 - Version 1.0.0. The built files are on the [releases page](https://github.com/quentinbaradat/gantry/releases). See [CHANGELOG.md](CHANGELOG.md), including what changed from the original single-file app.
-- Plans are saved in format 2. Format 1 files from the original still open; the original cannot open format 2 files.
+- Plans are saved in format 3 (since 1.1.0, not yet released; 1.0.0 saves format 2). Format 1 and 2 files still open; earlier versions cannot open format 3 files.
 - Tested:
   - in current Chrome, Edge, Firefox and WebKit, on Windows;
   - the MkDocs integration with MkDocs 1.6 and Material 9.8.

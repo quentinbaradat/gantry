@@ -16,6 +16,8 @@ const where = (w: unknown): string => {
   if (kind === 'task') return `tâche n° ${n}`;
   if (kind === 'marker') return `repère n° ${n}`;
   if (kind === 'dependency') return `dépendance n° ${n}`;
+  if (kind === 'field') return `champ personnalisé n° ${n}`;
+  if (kind === 'iteration') return `itération n° ${n}`;
   if (kind === 'projectStart') return 'début du projet';
   if (kind === 'project') return 'projet';
   return String(w);
@@ -59,6 +61,8 @@ const messages: Record<MessageCode, (p: Params) => string> = {
   invalidMarkers: () => 'La liste « markers » est invalide.',
   invalidRange: (p) => `Plage invalide : ${where(p.where)}.`,
   invalidView: () => 'Le bloc « view » est invalide.',
+  invalidFields: () => 'La liste « fields » est invalide.',
+  invalidIterations: () => 'La liste « iterations » est invalide.',
 };
 
 export const fr = {

@@ -1,6 +1,8 @@
 /**
  * CSV export of the task list, UTF-8 with a BOM for Excel. The separator follows the UI
- * language (what Excel expects with that locale): ';' in French, ',' in English.
+ * language (what Excel expects with that locale): ';' in French, ',' in English. Every data
+ * column is written, whatever the grid shows (hiding a grid column is a screen layout);
+ * the progress column only when the plan follows progress.
  */
 import type { Task } from '../core/model';
 import { childrenOf, isSummary } from '../core/project-index';
@@ -18,7 +20,15 @@ const field = (v: unknown, sep: string): string => {
 export function exportCSV(c: IoCtx): void {
   const { idx, P, t: T } = c,
     sep = T.csvSeparator;
-  const lines = [T.csvHeaders.map((h) => field(h, sep)).join(sep)];
+  /** The progress column's place in a row (csvHeaders), left out when progress is not followed. */
+  const PROGRESS = 7,
+    keep = (_v: unknown, i: number) => P.settings.progress || i !== PROGRESS;
+  const lines = [
+    T.csvHeaders
+      .filter(keep)
+      .map((h) => field(h, sep))
+      .join(sep),
+  ];
   const walk = (list: Task[]) =>
     list.forEach((t) => {
       const preds = (idx.pred.get(t.id) || []).map((d) => idx.wbs.get(d.from)).join(', ');
@@ -43,6 +53,7 @@ export function exportCSV(c: IoCtx): void {
           preds,
           t.notes,
         ]
+          .filter(keep)
           .map((v) => field(v, sep))
           .join(sep),
       );

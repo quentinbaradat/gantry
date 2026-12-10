@@ -16,7 +16,13 @@ import { getTask } from '../../../src/core/project-index';
 import type { ProjectSettings } from '../../../src/core/model';
 import { MON, day, indexed, project, span } from './helpers';
 
-const CAL: ProjectSettings = { workingDays: false, autoPush: true, showToday: true };
+const CAL: ProjectSettings = {
+  workingDays: false,
+  autoPush: true,
+  showToday: true,
+  progress: true,
+  effort: 'none',
+};
 const WD: ProjectSettings = { ...CAL, workingDays: true };
 const over = (o: Record<string, [number, number]>): DateOverrides =>
   new Map(Object.entries(o).map(([id, [s, e]]) => [id, { start: day(s), end: day(e) }]));

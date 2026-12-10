@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { editStrings } from '../../src/i18n/edit';
-import { GANTT_URL, checks, downloadNames, unzip } from './helpers';
+import { GANTT_URL, checks, downloadNames, unzip, startFromSample } from './helpers';
 
 test.skip(!!process.env.GANTT_URL, 'language checks use the bundles built from the current sources');
 
@@ -24,6 +24,7 @@ async function open(browser: Browser, locale: string, url = GANTT_URL, init = SA
   if (init) await page.addInitScript(init);
   await page.goto(url);
   await page.waitForTimeout(250);
+  if (url === GANTT_URL) await startFromSample(page);
   return { ctx, page, errors };
 }
 
@@ -147,7 +148,7 @@ test('English UI: browser language, switch, walk-through, no French left', async
   eq(await page.textContent('#modalTitle'), 'Help and shortcuts', 'help title');
   ok((await page.textContent('#modalBody'))!.includes('Lasso selection'), 'help rows in English');
   await noFrench('help');
-  await page.click('#modalFoot button'); await page.waitForTimeout(60);
+  await page.click('#modalFoot button.primary'); await page.waitForTimeout(60); // Close (since 1.1.0 the help also offers the example, before it)
 
   // Unsaved changes guard
   await page.click('#bNew'); await page.waitForTimeout(80);

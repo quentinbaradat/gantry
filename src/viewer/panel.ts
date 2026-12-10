@@ -117,7 +117,7 @@ function fillTaskDetails(c: Ctx, id: string | null): void {
   }
   const sum = isSummary(idx, t),
     ms = t.kind === 'milestone';
-  const key = `ro:${t.id}:${P.tasks.length}:${t.name}:${t.start}:${t.end}:${t.progress}:${t.owner}:${t.notes}`;
+  const key = `ro:${t.id}:${P.tasks.length}:${t.name}:${t.start}:${t.end}:${P.settings.progress && t.progress}:${t.owner}:${t.notes}`;
   buildOnce(c, key, () => {
     els.panelTitle.textContent =
       t.kind === 'group' ? T.kindGroup : ms ? T.kindMilestone : sum ? T.kindSummaryLong : T.kindTask;
@@ -134,7 +134,7 @@ function fillTaskDetails(c: Ctx, id: string | null): void {
         ? f(T.fieldDate, T.date(t.start))
         : `<div class="f2">${f(T.fieldStart, T.date(t.start))}${f(T.fieldEnd, T.date(t.end))}</div>` +
           f(T.fieldDurationUnit(P.settings.workingDays), dur == null ? '' : String(dur)) +
-          f(T.fieldProgress, t.start == null ? '' : T.percent(t.progress))) +
+          (P.settings.progress ? f(T.fieldProgress, t.start == null ? '' : T.percent(t.progress)) : '')) +
       f(T.fieldNotes, t.notes) +
       (sum ? '' : f(T.fieldPreds, preds.join('\n')));
   });

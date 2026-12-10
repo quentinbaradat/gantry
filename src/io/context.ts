@@ -9,6 +9,7 @@ import type { NewId } from '../core/ids';
 import type { Project } from '../core/model';
 import type { ViewState } from '../render/view';
 import type { Lang, Strings } from '../i18n';
+import { storeColumns } from '../viewer/columns';
 import type { Ctx } from '../viewer/context';
 
 /** Document state that is not in the document: undo stacks, saved state, file. */
@@ -33,9 +34,9 @@ export type IoCtx = Ctx & {
   t: Strings;
   S: ViewState & DocState;
   newId: NewId;
-  /** localStorage key of the autosave (null: no autosave), and the format-1 key read once. */
+  /** localStorage key of the autosave (null: no autosave), and the keys of earlier releases, read when it is absent. */
   autosaveKey: string | null;
-  autosaveKeyV1: string | null;
+  autosaveOlder: readonly string[];
   autosaveTimer: number;
   /** UI language chosen with the switch, saved with the UI preferences; null when never chosen. */
   langPref: Lang | null;
@@ -57,7 +58,11 @@ export const createDocState = (): DocState => ({
 
 export const canon = (c: IoCtx): string => canonical(c.P);
 export const isDirty = (c: IoCtx): boolean => c.S.savedCanon !== canon(c);
-export const serialize = (c: IoCtx): string => writeProject(c.P);
+/** The file text; the grid columns (order, hidden, widths) are written from the view state. */
+export const serialize = (c: IoCtx): string => {
+  storeColumns(c);
+  return writeProject(c.P);
+};
 /** Strict validation: throws a FormatError (code + params; src/i18n `errorText` gives the text). */
 export const deserialize = (c: IoCtx, input: unknown): Project =>
   readProject(input, { today: todayN(), newId: c.newId });

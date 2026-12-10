@@ -3,6 +3,7 @@
 // instance, ?hostile: enable the host's type-wide rules, ?theme=auto|light|dark,
 // ?tokens: the host sets --gantt-* tokens on the mount element.
 import { installProbe } from './probe';
+import { startFromSample } from './pages';
 import { createViewer } from '../../src/viewer/viewer';
 import { createEditor } from '../../src/editor/editor';
 import { createDebugApi } from '../../src/app/debug-api';
@@ -37,7 +38,7 @@ if (!q.has('none')) {
   if (q.get('kind') === 'editor') {
     const h = createEditor(box, { autosaveKey: null, ...opts });
     window.handles = [h];
-    window.gantts = [createDebugApi(h)];
+    window.gantts = [startFromSample(createDebugApi(h))];
     window.ganttApp = window.gantts[0]!;
   } else {
     window.viewerDoc = writeProject(sampleProject(todayN(), createIdGenerator(), SAMPLE.fr));

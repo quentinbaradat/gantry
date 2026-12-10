@@ -23,6 +23,13 @@ export interface Task {
   end: DayNumber | null;
   /** Integer 0-100. */
   progress: number;
+  /**
+   * Effort (story points or person-days, settings.effort), >= 0, decimals allowed; null:
+   * not estimated. A summary's effort is the sum of its leaves (written null).
+   */
+  effort: number | null;
+  /** Custom field values by field id (Project.fields); an absent key is an empty value. */
+  custom: Record<string, string | number>;
   /** '#rrggbb', or null to inherit (group colour, then palette). */
   color: string | null;
   notes: string;
@@ -56,6 +63,56 @@ export interface ProjectSettings {
   /** Moving a task pushes its successors. */
   autoPush: boolean;
   showToday: boolean;
+  /** Task progress is followed (shown, edited, exported). Off: the values stay in the file. */
+  progress: boolean;
+  /** The unit of Task.effort: not followed, story points, or person-days. */
+  effort: EffortUnit;
+}
+
+export type EffortUnit = 'none' | 'points' | 'days';
+export const EFFORT_UNITS: readonly EffortUnit[] = ['none', 'points', 'days'];
+
+export type FieldType = 'text' | 'number' | 'list';
+export const FIELD_TYPES: readonly FieldType[] = ['text', 'number', 'list'];
+
+/** A custom column: its values are in Task.custom under its id. */
+export interface CustomField {
+  id: string;
+  name: string;
+  type: FieldType;
+  /** The choices of a 'list' field (empty for the other types). */
+  options: string[];
+}
+
+export type IterationLevel = 'pi' | 'sprint';
+export const ITERATION_LEVELS: readonly IterationLevel[] = ['pi', 'sprint'];
+
+/** A planning increment or a sprint: a named period, first and last day included. */
+export interface Iteration {
+  id: string;
+  name: string;
+  start: DayNumber;
+  end: DayNumber;
+  level: IterationLevel;
+}
+
+/**
+ * One grid column in the saved view: a built-in key ('wbs', 'name', 'owner', 'start',
+ * 'end', 'dur'…) or 'field:<id>' for a custom field.
+ */
+export interface ColumnView {
+  key: string;
+  hidden?: boolean;
+  /** Width in pixels, when it was set. */
+  width?: number;
+}
+
+/** View state saved with the plan (not an edit: no undo step, no unsaved change). */
+export interface ProjectView {
+  /** Grid columns in display order; columns that are not listed follow, in default order. */
+  columns: ColumnView[];
+  /** Values kept by column key (an empty plan of filters: {}). */
+  filters: Record<string, (string | number)[]>;
 }
 
 export interface Project {
@@ -69,6 +126,12 @@ export interface Project {
   tasks: Task[];
   deps: Dependency[];
   markers: Marker[];
+  /** Custom fields, in display order. */
+  fields: CustomField[];
+  /** Planning increments and sprints. */
+  iterations: Iteration[];
+  /** Saved view state other than folding and pinning (which are on the tasks). */
+  view: ProjectView;
 }
 
 /**
@@ -81,8 +144,8 @@ export interface ProjectFileV1 {
   name: string;
   start: string;
   description: string;
-  settings: ProjectSettings;
-  tasks: (Omit<Task, 'start' | 'end'> & { start: string | null; end: string | null })[];
+  settings: Pick<ProjectSettings, 'workingDays' | 'autoPush' | 'showToday'>;
+  tasks: (Omit<Task, 'start' | 'end' | 'effort' | 'custom'> & { start: string | null; end: string | null })[];
   dependencies: Dependency[];
   markers: (Omit<Marker, 'date' | 'end'> & { date: string; end: string | null })[];
 }
@@ -98,12 +161,35 @@ export interface ProjectFileV2 {
   name: string;
   start: string;
   description: string;
-  settings: ProjectSettings;
-  tasks: (Omit<Task, 'start' | 'end' | 'collapsed' | 'pinned'> & {
+  settings: Pick<ProjectSettings, 'workingDays' | 'autoPush' | 'showToday'>;
+  tasks: (Omit<Task, 'start' | 'end' | 'collapsed' | 'pinned' | 'effort' | 'custom'> & {
     start: string | null;
     end: string | null;
   })[];
   dependencies: Dependency[];
   markers: (Omit<Marker, 'date' | 'end'> & { date: string; end: string | null })[];
   view: { collapsed: string[]; pinned: string[] };
+}
+
+/**
+ * A `.gantt.json` file, version 3, as format.ts writes it: version 2 plus the progress
+ * and effort settings, task effort and custom values, custom fields, iterations, and the
+ * grid columns and filters in `view`. The full rules: gantt.schema.json.
+ */
+export interface ProjectFileV3 {
+  format: 'gantt-planner';
+  version: 3;
+  name: string;
+  start: string;
+  description: string;
+  settings: ProjectSettings;
+  fields: CustomField[];
+  iterations: (Omit<Iteration, 'start' | 'end'> & { start: string; end: string })[];
+  tasks: (Omit<Task, 'start' | 'end' | 'collapsed' | 'pinned'> & {
+    start: string | null;
+    end: string | null;
+  })[];
+  dependencies: Dependency[];
+  markers: (Omit<Marker, 'date' | 'end'> & { date: string; end: string | null })[];
+  view: { collapsed: string[]; pinned: string[] } & ProjectView;
 }

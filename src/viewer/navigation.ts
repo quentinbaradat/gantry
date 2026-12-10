@@ -109,7 +109,8 @@ export function togglePin(c: Ctx, ids: Iterable<string>): void {
 
 /* --- Grid width and columns: the grid grows or shrinks with a column, so the others stay put --- */
 export const COL_MIN: Record<ColKey, number> = { wbs: 40, name: 80, owner: 40, start: 60, end: 60, dur: 36 };
-const COL_HEAD = {
+/** Each column's header text. */
+export const COL_HEAD = {
   wbs: 'colWbs',
   name: 'colName',
   owner: 'colOwner',
@@ -140,8 +141,9 @@ export interface ColContext {
 }
 
 export function colContext(c: Ctx, key: ColKey): ColContext {
-  const i = COL_KEYS.indexOf(key),
-    shown = COL_KEYS.map((k) => shownColW(c, k));
+  const order = c.S.colOrder,
+    i = order.indexOf(key),
+    shown = order.map((k) => shownColW(c, k));
   return {
     key,
     w0: shown[i]!,

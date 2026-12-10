@@ -2,6 +2,25 @@
 
 All notable changes, from the user's point of view. Versions follow [Semantic Versioning](https://semver.org/); the version is in `package.json`.
 
+## 1.1.0 (unreleased)
+
+### Files
+
+- **Plans are saved in format 3.** It adds, for this release and the next ones: whether progress is followed, an effort per task (story points or person-days), custom fields, planning increments and sprints, and the grid's columns and filters. Every addition is optional: a format 2 plan reads as before.
+- Files and autosaves of earlier versions (formats 1 and 2) open, and are saved in format 3 from then on. **Version 1.0 cannot open format 3 files**: it says the file is newer than it supports. The autosave moved to a new key, so that version 1.0, opened in the same browser, finds its own autosave as it left it.
+- `gantt-validate` and `gantt.schema.json` follow format 3.
+
+### Editor
+
+- **No more demo plan on first start**: the editor opens an empty plan (no name yet, starting today). Under the empty chart: add a first task, open a file (or drop one), or load the example. "Load the example" is also in the help, and asks before replacing a plan that is not empty.
+- **Progress can be turned off** for a project ("Follow task progress" in the project properties). Progress then shows nowhere: bars (one solid colour), the progress handle, the details panel, tooltips, the help, print, PNG, CSV and Excel (columns, figures, data bars; "late" needs progress, so a past task is "past"). The values stay in the file.
+- **Columns**: the **Columns** button in the task name's header (or a right click on the header) shows or hides any column but the task name and reorders them (drag, or the up and down buttons, also by keyboard). The choice is saved with the plan, like the folding, and is not an undo step. CSV and Excel keep every column; print and PNG show the columns the list shows.
+
+### Viewer and embed
+
+- The viewer shows a plan's columns as saved (order, hidden columns, widths); `data-columns` still overrides which show, and a narrow viewer gives up columns among those shown.
+- A plan saved with progress turned off shows no progress.
+
 ## 1.0.0 (2026-12-10)
 
 The first release built from sources, and the first under the name Gantry and the MIT licence. It follows the original single-file app, which had no name, version number or licence (it is in the git history, at the first commit). The files keep generic names (`gantt.html`, `gantt-viewer.js`, `gantt-viewer.html`, `gantt-validate.mjs`), and the file format keeps its id `gantt-planner`.

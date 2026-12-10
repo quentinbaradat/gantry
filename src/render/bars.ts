@@ -3,7 +3,7 @@ import { mix, safeColor } from '../core/colors';
 import type { Task } from '../core/model';
 import { isSummary, taskColor } from '../core/project-index';
 import { clamp, esc } from '../core/text';
-import { type RenderCtx, ROW, Xr, barW, barY } from './view';
+import { type RenderCtx, ROW, Xr, barW, barY, showsProgress } from './view';
 
 interface Shade {
   soft: string;
@@ -57,12 +57,14 @@ export function barInner(r: RenderCtx, t: Task, w: number, prog: number, exp = f
     if (ed) return ed.summary(w, s);
     return `<path class="b-ring" d="M0 -2H${w}V16H0Z"/>${s}<rect class="z" data-z="move" x="0" y="-5" width="${w}" height="24"/>`;
   }
-  const p = Math.round((w * clamp(prog, 0, 100)) / 100);
-  let s = `<rect width="${w}" height="20" rx="5" fill="${c.soft}"/>`;
+  const p = Math.round((w * clamp(prog, 0, 100)) / 100),
+    on = showsProgress(r);
+  // without progress, a task is one solid colour (the light one reads as "nothing done")
+  let s = `<rect width="${w}" height="20" rx="5" fill="${on ? c.soft : c.prog}"/>`;
   if (p > 0) s += `<path d="${progressPath(p, w, 20, 5)}" fill="${c.prog}"/>`;
   s += `<text class="b-label" x="${w + (linked ? 20 : 8)}" y="14.5">${name}</text>`;
   if (exp) return s;
-  if (ed) return ed.task(w, p, s);
+  if (ed) return ed.task(w, on ? p : null, s);
   return `<rect class="b-ring" x="-1.5" y="-1.5" width="${w + 3}" height="23" rx="6.5"/>${s}<rect class="z" data-z="move" x="0" y="0" width="${w}" height="20"/>`;
 }
 
@@ -78,5 +80,5 @@ export function barMarkup(r: RenderCtx, t: Task, i: number, exp = false): string
     (sum ? ' sum' : ms ? ' ms' : '') +
     (!ms && !sum && w < 26 ? ' short' : '') +
     (r.S.sel.has(t.id) && !exp ? ' sel' : '');
-  return `<g class="${cls}" data-id="${esc(t.id)}" data-w="${w}" transform="translate(${x} ${i * ROW + barY(r, t)})">${barInner(r, t, w, t.progress, exp)}</g>`;
+  return `<g class="${cls}" data-id="${esc(t.id)}" data-w="${w}" transform="translate(${x} ${i * ROW + barY(r, t)})">${barInner(r, t, w, showsProgress(r) ? t.progress : 0, exp)}</g>`;
 }

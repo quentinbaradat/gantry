@@ -25,4 +25,8 @@ export const EDITOR_ICONS: Record<string, string> = {
   sheet: 'M4 4h16v16H4zM4 9h16M9 9v11M12 13h5M12 16.5h3',
   print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
   back: 'M15 6l-6 6 6 6',
+  sample: 'M4 6h9M8 12h12M6 18h8',
+  columns: 'M4 5h16v14H4zM10 5v14M15 5v14',
+  up: 'M6 15l6-6 6 6',
+  down: 'M6 9l6 6 6-6',
 };
