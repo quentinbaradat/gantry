@@ -2,7 +2,7 @@
 
 All notable changes, from the user's point of view. Versions follow [Semantic Versioning](https://semver.org/); the version is in `package.json`.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-10)
 
 Agile planning: effort, custom columns, filters, and iterations (planning increments and sprints).
 
